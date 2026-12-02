@@ -89,9 +89,10 @@ fun groupVariants(entries: List<RawChannelEntry>, makeId: (String) -> String = {
         for ((name, listed) in family) {
             val key = if (name == leads[familyKey]) familyKey else "$familyKey\u0000$name"
             val variants = mutableListOf<ChannelVariant>()
+            val seen = HashSet<String>()
             for ((entry, parsed) in listed.map { it.entry to it.parsed }) {
                 val variant = ChannelVariant(makeId("variant:$key:${entry.providerStreamId}"), entry.sourceId, entry.providerStreamId, parsed.quality, parsed.isOffline)
-                if (variants.none { it.id == variant.id }) variants.add(variant)
+                if (seen.add(variant.id)) variants.add(variant)
             }
             val tvgId = listed.firstOrNull { !it.entry.tvgId.isNullOrEmpty() }?.entry?.tvgId ?: familyTvgId
             val entry = listed[0].entry
