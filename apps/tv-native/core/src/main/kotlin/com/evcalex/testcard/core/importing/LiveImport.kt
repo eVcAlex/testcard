@@ -106,18 +106,44 @@ private const val UPSERT_CHANNEL = """INSERT INTO channels (
 
 private fun variantKey(id: String, stream: String, quality: String?, offline: Boolean) = "$id|$stream|${quality ?: ""}|${if (offline) 1 else 0}"
 
+/**
+ * A channel's variant list reduced to a fixed-size signature (two 64-bit hashes and a count), so comparing stored and
+ * fetched variants never builds a string as long as the list: a channel with thousands of streams used to make
+ * megabyte strings, quadratically, and ran a TV out of memory.
+ */
+private class VariantSignature {
+    private var a = -0x340d631b7bdddcdbL // FNV-1a offset basis
+    private var b = 0x1234567L
+    private var count = 0
+
+    fun add(key: String) {
+        for (ch in key) {
+            a = (a xor ch.code.toLong()) * 0x100000001b3L
+            b = (b + ch.code) * -0x61c8864680b583ebL
+            b = b xor (b ushr 29)
+        }
+        // Entry boundary, so ["ab", "c"] and ["a", "bc"] differ.
+        a = (a xor 10L) * 0x100000001b3L
+        b = (b + 10L) * -0x61c8864680b583ebL
+        count += 1
+    }
+
+    override fun equals(other: Any?) = other is VariantSignature && a == other.a && b == other.b && count == other.count
+    override fun hashCode() = a.hashCode()
+}
+
 /** The write half of a live import, shared by Xtream and M3U: the same SQL as `importSource.ts`. */
 internal suspend fun storeLivePages(db: Db, sourceId: String, pages: List<Pair<XCategory, List<Channel>>>, startedAt: Long): ImportResult {
     val now = startedAt
     // Each channel's streams as stored, so a channel whose streams are unchanged is left alone.
     val storedVariants = db.read { connection ->
-        val byChannel = LinkedHashMap<String, String>()
+        val byChannel = HashMap<String, VariantSignature>()
         connection.query(
             "SELECT v.channel_id, v.id, v.provider_stream_id, v.quality, v.is_offline FROM channel_variants v JOIN channels c ON c.id = v.channel_id WHERE c.source_id = ? ORDER BY v.channel_id, v.sort_order",
             sourceId,
         ) { row ->
             val entry = variantKey(row.getText(1).replace('\u0001', '\u0000'), row.getText(2), if (row.isNull(3)) null else row.getText(3), row.getLong(4) != 0L)
-            byChannel.merge(row.getText(0), entry) { before, add -> "$before\n$add" }
+            byChannel.getOrPut(row.getText(0)) { VariantSignature() }.add(entry)
         }
         byChannel
     }
@@ -138,8 +164,8 @@ internal suspend fun storeLivePages(db: Db, sourceId: String, pages: List<Pair<X
                 )
                 channelCount += 1
                 variantCount += channel.variants.size
-                val wanted = channel.variants.joinToString("\n") { variantKey(it.id, it.providerStreamId, it.quality, it.isOffline) }
-                if (storedVariants[channel.id.replace('\u0000', '\u0001')] == wanted) continue
+                val wanted = VariantSignature().also { sig -> channel.variants.forEach { sig.add(variantKey(it.id, it.providerStreamId, it.quality, it.isOffline)) } }
+                if (channel.variants.isNotEmpty() && storedVariants[channel.id.replace('\u0000', '\u0001')] == wanted) continue
                 connection.run("DELETE FROM channel_variants WHERE channel_id = ?", channel.id)
                 channel.variants.forEachIndexed { index, variant ->
                     connection.run(
