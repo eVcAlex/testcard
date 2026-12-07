@@ -1,6 +1,6 @@
 import type Database from "better-sqlite3";
 import { categoryShown } from "../sync/hidden.js";
-import { GENRE_LABELS } from "../normalise/genres.js";
+import { GENRE_LABELS, SERVICE_LABELS } from "../normalise/genres.js";
 import { titleKey } from "../normalise/titleKey.js";
 import { MOVIE_COLUMNS, type MovieRow } from "./vodQueries.js";
 import { SERIES_COLUMNS, type SeriesRow } from "./seriesQueries.js";
@@ -16,8 +16,10 @@ export interface HomeOptions {
   readonly sourceId?: string;
   /** Titles per row. */
   readonly perShelf?: number;
-  /** How many genre rows follow "Recently added" and "Top rated". */
+  /** How many genre rows follow the service rows. */
   readonly genres?: number;
+  /** How many streaming service rows ("Netflix", "Prime Video") follow "Top rated", biggest first. */
+  readonly services?: number;
   /** A row with fewer titles than this (after de-duplication) is left out. */
   readonly minTitles?: number;
   /** The viewer's language, ISO 639-1 ("en"). Categories labelled with a different language stay off the page; unlabelled and multi-language ones stay on. */
@@ -105,6 +107,27 @@ function build<T extends { readonly id: string; readonly name: string }>(db: Dat
     add("rated", "Top rated", pick([rated, notEvents], ratedOrder));
   } else {
     add("top", "Top rated", pick([rated, notEvents], ratedOrder));
+  }
+
+  // A row per streaming service the categories belong to, biggest first, across every source the page shows: one
+  // provider's "NETFLIX" and another's "EN| NETFLIX SERIES" make one Netflix row, each title once.
+  const services = db
+    .prepare(`SELECT c.service AS service, COUNT(*) AS n ${from} WHERE ${[...clean, "c.service IS NOT NULL"].join(" AND ")} GROUP BY c.service ORDER BY n DESC, c.service`)
+    .all(params) as { service: string; n: number }[];
+  let serviceShelves = 0;
+  for (const { service } of services) {
+    const label = SERVICE_LABELS[service];
+    if (label === undefined) continue;
+    if (serviceShelves === (opts.services ?? 4)) break;
+    const before = shelves.length;
+    add(
+      `service:${service}`,
+      label,
+      db
+        .prepare(`SELECT ${kind.columns} ${from} WHERE ${[...clean, "c.service = @service"].join(" AND ")} ORDER BY (CAST(${a}.rating AS REAL) > 0) DESC, CAST(${a}.rating AS REAL) DESC, ${a}.rowid LIMIT ${limit}`)
+        .all({ ...params, service }) as T[],
+    );
+    if (shelves.length > before) serviceShelves += 1;
   }
 
   // A series also has its own genres (series.genres), since providers file most series under catch-alls like "SERIES".

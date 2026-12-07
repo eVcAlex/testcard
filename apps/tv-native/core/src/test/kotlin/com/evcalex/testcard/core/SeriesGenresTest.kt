@@ -60,6 +60,37 @@ class SeriesGenresTest {
     }
 
     @Test
+    fun serviceRowsAreOnePerServiceAcrossEverySourceEachTitleOnce() = runBlocking {
+        val db = tempDb()
+        val (all, one) = db.write { c ->
+            c.run("INSERT INTO sources (id, kind, name, base_url, created_at) VALUES ('a', 'xtream', 'a', 'http://x', 1), ('b', 'xtream', 'b', 'http://x', 1)")
+            c.run(
+                "INSERT INTO movie_categories (id, source_id, provider_id, raw_name, service, tags) VALUES " +
+                    "('a:1', 'a', '1', 'NETFLIX', 'netflix', ''), ('b:1', 'b', '1', 'EN| NETFLIX MOVIES', 'netflix', ''), " +
+                    "('b:2', 'b', '2', 'PRIME', 'prime', ''), ('b:3', 'b', '3', 'DAZN', 'dazn', '')",
+            )
+            var n = 0
+            fun add(source: String, category: String, name: String) {
+                n += 1
+                c.run(
+                    "INSERT INTO movies (id, source_id, category_id, provider_stream_id, name, poster_url, rating, first_seen_at, last_seen_at) VALUES (?, ?, ?, ?, ?, 'http://p', NULL, 1, 1)",
+                    "$source:m$n", source, category, n.toString(), name,
+                )
+            }
+            for (i in 1..3) add("a", "a:1", "Stream Film $i (2020)")
+            for (i in 1..3) add("b", "b:1", "Stream Film $i (2020)") // the same films at the other provider
+            for (i in 4..5) add("b", "b:1", "Stream Film $i (2020)")
+            for (i in 1..4) add("b", "b:2", "Prime Film $i (2021)")
+            for (i in 1..9) add("b", "b:3", "Match $i")
+            c.movieHome(com.evcalex.testcard.core.db.HomeOptions(perShelf = 10, minTitles = 3)) to
+                c.movieHome(com.evcalex.testcard.core.db.HomeOptions(perShelf = 10, minTitles = 3, sourceId = "a"))
+        }
+        assertEquals(listOf(Triple("service:netflix", "Netflix", 5), Triple("service:prime", "Prime Video", 4)), all.map { Triple(it.key, it.label, it.items.size) })
+        // One source alone shows only its own titles.
+        assertEquals(listOf("service:netflix" to 3), one.map { it.key to it.items.size })
+    }
+
+    @Test
     fun theTopRowsLeaveOutSportsEventsAndConcerts() = runBlocking {
         val db = tempDb()
         val shelves = db.write { c ->

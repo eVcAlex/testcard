@@ -164,6 +164,37 @@ describe("seriesHome", () => {
   });
 });
 
+describe("the service rows", () => {
+  it("make one row per service across every source, each title once, biggest first", () => {
+    const db = migrateDatabase(new Database(":memory:"));
+    const now = Date.now();
+    for (const id of ["a", "b"]) db.prepare("INSERT INTO sources (id, kind, name, base_url, created_at) VALUES (?, 'xtream', ?, 'http://x', ?)").run(id, id, now);
+    const category = db.prepare("INSERT INTO movie_categories (id, source_id, provider_id, raw_name, service, tags) VALUES (?, ?, ?, ?, ?, '')");
+    category.run("a:1", "a", "1", "NETFLIX", "netflix");
+    category.run("b:1", "b", "1", "EN| NETFLIX MOVIES", "netflix");
+    category.run("b:2", "b", "2", "PRIME", "prime");
+    category.run("b:3", "b", "3", "DAZN", "dazn");
+    const movie = db.prepare("INSERT INTO movies (id, source_id, category_id, provider_stream_id, name, poster_url, rating, first_seen_at, last_seen_at) VALUES (?, ?, ?, ?, ?, 'http://p', NULL, ?, ?)");
+    let n = 0;
+    const add = (source: string, cat: string, name: string) => {
+      n += 1;
+      movie.run(`${source}:m${n}`, source, cat, String(n), name, now, now);
+    };
+    for (let i = 1; i <= 3; i += 1) add("a", "a:1", `Stream Film ${i} (2020)`);
+    for (let i = 1; i <= 3; i += 1) add("b", "b:1", `Stream Film ${i} (2020)`); // the same films at the other provider
+    for (let i = 4; i <= 5; i += 1) add("b", "b:1", `Stream Film ${i} (2020)`);
+    for (let i = 1; i <= 4; i += 1) add("b", "b:2", `Prime Film ${i} (2021)`);
+    for (let i = 1; i <= 9; i += 1) add("b", "b:3", `Match ${i}`);
+    const shelves = movieHome(db, { perShelf: 10, minTitles: 3 });
+    expect(shelves.map((shelf) => [shelf.key, shelf.label, shelf.items.length])).toEqual([
+      ["service:netflix", "Netflix", 5],
+      ["service:prime", "Prime Video", 4],
+    ]);
+    // One source alone shows only its own titles.
+    expect(movieHome(db, { perShelf: 10, minTitles: 3, sourceId: "a" }).map((shelf) => [shelf.key, shelf.items.length])).toEqual([["service:netflix", 3]]);
+  });
+});
+
 describe("the top rows", () => {
   it("leave out sports events and concerts", () => {
     const db = migrateDatabase(new Database(":memory:"));

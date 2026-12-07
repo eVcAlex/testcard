@@ -22,6 +22,28 @@ export const GENRE_LABELS: Readonly<Record<string, string>> = {
 };
 
 /**
+ * The streaming services that get a row of their own on the Movies and Series pages, keyed by classifyCategory's
+ * `service`. Sports services (DAZN, ESPN) are left out: their categories are live events, not a catalogue.
+ */
+export const SERVICE_LABELS: Readonly<Record<string, string>> = {
+  netflix: "Netflix",
+  "disney+": "Disney+",
+  prime: "Prime Video",
+  apple: "Apple TV+",
+  hbo: "HBO",
+  "paramount+": "Paramount+",
+  peacock: "Peacock",
+  hulu: "Hulu",
+  "discovery+": "Discovery+",
+  viaplay: "Viaplay",
+  "osn+": "OSN+",
+  showtime: "Showtime",
+  nickelodeon: "Nickelodeon",
+  sky: "Sky",
+  bbc: "BBC",
+};
+
+/**
  * A provider's genre words for one title ("Crime, Mystery", "Sci-Fi &amp; Fantasy", "Drame") turned into the keys of
  * GENRE_LABELS. Each word is matched whole after lower-casing, so an unknown word is simply dropped.
  */

@@ -315,6 +315,7 @@ Paths: `m/` = `apps/mobile/`, `c/` = `packages/core/src/`, `s/` = `packages/sync
     - New releases (this or last year from the title, "(2025)" or "- 2025", by year then first seen),
     - Top rated (0 < rating < 9.9),
     - (the three rows above leave out sports and music categories: events and concerts crowded out the films),
+    - up to 4 streaming service rows (Netflix, Prime Video, Disney+, HBO and so on, from the categories' `service`; sports services left out), biggest first; with every source shown, one row per service across all of them, each title once,
     - up to 8 genre rows (most populous genres).
   - An **All categories** button.
 - **MOV-02 Browse.**

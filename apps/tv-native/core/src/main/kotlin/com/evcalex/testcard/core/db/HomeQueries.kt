@@ -3,6 +3,7 @@ package com.evcalex.testcard.core.db
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.SQLiteStatement
 import com.evcalex.testcard.core.normalise.GENRE_LABELS
+import com.evcalex.testcard.core.normalise.SERVICE_LABELS
 import com.evcalex.testcard.core.normalise.titleKey
 
 /** One row on the Movies or Series landing page. */
@@ -12,8 +13,10 @@ class HomeOptions(
     val sourceId: String? = null,
     /** Titles per row. */
     val perShelf: Int = 16,
-    /** How many genre rows follow "Top rated". */
+    /** How many genre rows follow the service rows. */
     val genres: Int = 8,
+    /** How many streaming service rows ("Netflix", "Prime Video") follow "Top rated", biggest first. */
+    val services: Int = 4,
     /** A row with fewer titles than this (after de-duplication) is left out. */
     val minTitles: Int = 6,
     /** The viewer's language, ISO 639-1 ("en"). Categories labelled with a different language stay off the page. */
@@ -92,6 +95,28 @@ private fun <T> SQLiteConnection.build(kind: Kind, opts: HomeOptions, nameOf: (T
         add("rated", "Top rated", pick(listOf(rated, notEvents), ratedOrder))
     } else {
         add("top", "Top rated", pick(listOf(rated, notEvents), ratedOrder))
+    }
+
+    // A row per streaming service the categories belong to, biggest first, across every source the page shows: one
+    // provider's "NETFLIX" and another's "EN| NETFLIX SERIES" make one Netflix row, each title once.
+    val services = query(
+        "SELECT c.service AS service, COUNT(*) AS n $from WHERE ${(clean + "c.service IS NOT NULL").joinToString(" AND ")} GROUP BY c.service ORDER BY n DESC, c.service",
+        *params.toTypedArray(),
+    ) { it.getText(0) }
+    var serviceShelves = 0
+    for (service in services) {
+        val label = SERVICE_LABELS[service] ?: continue
+        if (serviceShelves == opts.services) break
+        val before = shelves.size
+        add(
+            "service:$service",
+            label,
+            query(
+                "SELECT ${kind.columns} $from WHERE ${(clean + "c.service = ?").joinToString(" AND ")} ORDER BY (CAST($a.rating AS REAL) > 0) DESC, CAST($a.rating AS REAL) DESC, $a.rowid LIMIT $limit",
+                *params.toTypedArray(), service,
+            ) { read(it) },
+        )
+        if (shelves.size > before) serviceShelves += 1
     }
 
     // A series also has its own genres (series.genres), since providers file most series under catch-alls like "SERIES".

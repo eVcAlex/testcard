@@ -124,6 +124,28 @@ val GENRE_LABELS: Map<String, String> = mapOf(
 )
 
 /**
+ * The streaming services that get a row of their own on the Movies and Series pages, keyed by classifyCategory's
+ * `service`. Sports services (DAZN, ESPN) are left out: their categories are live events, not a catalogue.
+ */
+val SERVICE_LABELS: Map<String, String> = mapOf(
+    "netflix" to "Netflix",
+    "disney+" to "Disney+",
+    "prime" to "Prime Video",
+    "apple" to "Apple TV+",
+    "hbo" to "HBO",
+    "paramount+" to "Paramount+",
+    "peacock" to "Peacock",
+    "hulu" to "Hulu",
+    "discovery+" to "Discovery+",
+    "viaplay" to "Viaplay",
+    "osn+" to "OSN+",
+    "showtime" to "Showtime",
+    "nickelodeon" to "Nickelodeon",
+    "sky" to "Sky",
+    "bbc" to "BBC",
+)
+
+/**
  * A provider's genre words for one title ("Crime, Mystery", "Sci-Fi &amp; Fantasy", "Drame") turned into the keys of
  * [GENRE_LABELS]. Each word is matched whole after lower-casing, so an unknown word is simply dropped.
  */
