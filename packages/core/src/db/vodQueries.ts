@@ -147,6 +147,12 @@ export function removeMovieFromHistory(db: Database.Database, movieId: string): 
   clearPlaybackProgress(db, "movie", [movieId]);
 }
 
+/** A film's wide art for its page, once `ensureMovieDetails` has fetched it; null before then or when the provider has none. */
+export function getMovieBackdrop(db: Database.Database, movieId: string): string | null {
+  const row = db.prepare(`SELECT backdrop_url FROM movies WHERE id = ?`).get(movieId) as { backdrop_url: string | null } | undefined;
+  return row?.backdrop_url ?? null;
+}
+
 /** A single movie row by id, for the detail pane after `ensureMovieDetails` has run. */
 export function getMovieById(db: Database.Database, movieId: string): MovieRow | undefined {
   return db.prepare(`SELECT ${MOVIE_COLUMNS} FROM movies m WHERE m.id = ?`).get(movieId) as MovieRow | undefined;

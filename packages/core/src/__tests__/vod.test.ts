@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mapMovieDto, mapSeriesDetailsDto, mapSeriesDto } from "../source/xtream/vod.js";
+import { backdropOf, mapMovieDto, mapSeriesDetailsDto, mapSeriesDto, mapVodDetailsDto } from "../source/xtream/vod.js";
 import type { Category, Series, Source } from "../source/types.js";
 
 const source: Source = { id: "src1", kind: "xtream", name: "Test", baseUrl: "http://example.com" };
@@ -128,5 +128,21 @@ describe("mapSeriesDetailsDto", () => {
     // episodes.season_id requires it.
     const seasonIds = new Set(seasons.map((s) => s.id));
     for (const episode of episodes) expect(seasonIds.has(episode.seasonId)).toBe(true);
+  });
+});
+
+describe("mapVodDetailsDto", () => {
+  it("takes the first web address of a backdrop list", () => {
+    const details = mapVodDetailsDto({ info: { plot: "A plot", duration_secs: "5400", backdrop_path: ["", "https://img/wide.jpg", "https://img/other.jpg"] } });
+    expect(details).toEqual({ plot: "A plot", durationSecs: 5400, backdropUrl: "https://img/wide.jpg" });
+  });
+
+  it("takes a single backdrop address and leaves out what is not one", () => {
+    expect(mapVodDetailsDto({ info: { backdrop_path: " http://img/one.jpg " } }).backdropUrl).toBe("http://img/one.jpg");
+    expect(backdropOf("/abc123.jpg")).toBe("https://image.tmdb.org/t/p/w1280/abc123.jpg");
+    expect(backdropOf(["", "/x/../y"])).toBeUndefined();
+    expect(backdropOf([])).toBeUndefined();
+    expect(backdropOf(null)).toBeUndefined();
+    expect(backdropOf([42, "ftp://x"])).toBeUndefined();
   });
 });

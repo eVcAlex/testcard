@@ -356,6 +356,12 @@ CREATE TABLE IF NOT EXISTS hidden_channels (
         val columns = db.columnsOf("series")
         if (columns.isNotEmpty() && "release_year" !in columns) db.execSQL("ALTER TABLE series ADD COLUMN release_year INTEGER")
     },
+    Migration(19) { db ->
+        // A film's wide art, for its page; fetched with its plot, so films already fetched are fetched again when next opened.
+        val columns = db.columnsOf("movies")
+        if (columns.isNotEmpty() && "backdrop_url" !in columns) db.execSQL("ALTER TABLE movies ADD COLUMN backdrop_url TEXT")
+        db.execSQL("UPDATE movies SET details_fetched_at = NULL")
+    },
 )
 
 /** The migrations still needed to bring a database at [from] up to date. */

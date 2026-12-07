@@ -298,11 +298,34 @@ fun mapSeriesDetails(reply: JsonObject, series: XSeries): SeriesDetails {
     return SeriesDetails(seasons, episodes)
 }
 
-class VodDetails(val plot: String?, val durationSecs: Double?, val containerExtension: String?)
+class VodDetails(val plot: String?, val durationSecs: Double?, val containerExtension: String?, val backdropUrl: String? = null)
+
+private val WEB_ADDRESS = Regex("^https?://\\S+$", RegexOption.IGNORE_CASE)
+private val TMDB_PATH = Regex("^/[\\w\\-./]+\\.(?:jpe?g|png|webp)$", RegexOption.IGNORE_CASE)
+
+/** Where a bare TMDB image path (`/abc.jpg`, which most panels send for a backdrop) is served, at a size for a TV. */
+const val TMDB_BACKDROP_BASE = "https://image.tmdb.org/t/p/w1280"
+
+/**
+ * A film's wide art (`vod.ts` `backdropOf`): `backdrop_path` is a list on most panels and a single value on some, each
+ * either a web address or a bare TMDB image path. The first usable one wins.
+ */
+fun backdropOf(value: JsonElement?): String? {
+    val candidates = if (value is JsonArray) value.toList() else listOf(value)
+    for (candidate in candidates) {
+        val text = (candidate as? JsonPrimitive)?.takeIf { it.isString }?.content?.jsTrim() ?: continue
+        if (WEB_ADDRESS.matches(text)) return text
+        if (TMDB_PATH.matches(text)) return TMDB_BACKDROP_BASE + text
+    }
+    return null
+}
 
 fun mapVodDetails(reply: JsonObject): VodDetails {
     val info = reply["info"].obj()
-    return VodDetails(info?.get("plot").nonEmpty(), info?.get("duration_secs").positiveNumber(), reply["movie_data"].obj()?.get("container_extension").nonEmpty())
+    return VodDetails(
+        info?.get("plot").nonEmpty(), info?.get("duration_secs").positiveNumber(), reply["movie_data"].obj()?.get("container_extension").nonEmpty(),
+        backdropOf(info?.get("backdrop_path")),
+    )
 }
 
 suspend fun XtreamApi.fetchVodCategories(sourceId: String) = mapCategories(call("get_vod_categories"), sourceId, "its movies")

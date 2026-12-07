@@ -32,9 +32,10 @@ export async function ensureMovieDetails(
        plot                = COALESCE(?, plot),
        duration_secs       = COALESCE(?, duration_secs),
        container_extension = COALESCE(?, container_extension),
+       backdrop_url        = COALESCE(?, backdrop_url),
        details_fetched_at  = ?
      WHERE id = ?`,
-  ).run(details.plot ?? null, details.durationSecs ?? null, details.containerExtension ?? null, Date.now(), movieId);
+  ).run(details.plot ?? null, details.durationSecs ?? null, details.containerExtension ?? null, details.backdropUrl ?? null, Date.now(), movieId);
 }
 
 /**

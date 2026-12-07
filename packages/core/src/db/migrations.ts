@@ -414,6 +414,14 @@ CREATE TABLE IF NOT EXISTS hidden_channels (
       addColumn(db, "series", "release_year INTEGER");
     },
   },
+  {
+    version: 19,
+    up: (db) => {
+      // A film's wide art, for its page; fetched with its plot, so films already fetched are fetched again when next opened.
+      addColumn(db, "movies", "backdrop_url TEXT");
+      db.exec("UPDATE movies SET details_fetched_at = NULL");
+    },
+  },
 ];
 
 /** The migrations still needed to bring a database at `fromVersion` up to date. Pure. */

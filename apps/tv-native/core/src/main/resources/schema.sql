@@ -156,7 +156,8 @@ CREATE TABLE IF NOT EXISTS movies (
   details_fetched_at  INTEGER,             -- NULL = never fetched or refresh invalidated it
   first_seen_at       INTEGER NOT NULL,
   last_seen_at        INTEGER NOT NULL,
-  remote_key          TEXT   -- sha1(normalizedHost + providerStreamId), see sync/remoteKey.ts
+  remote_key          TEXT,  -- sha1(normalizedHost + providerStreamId), see sync/remoteKey.ts
+  backdrop_url        TEXT   -- the film's wide art, from get_vod_info; NULL until lazily fetched
 );
 CREATE INDEX IF NOT EXISTS idx_movies_category ON movies(category_id);
 CREATE INDEX IF NOT EXISTS idx_movies_remote_key ON movies(remote_key);

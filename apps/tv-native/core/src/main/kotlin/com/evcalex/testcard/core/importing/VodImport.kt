@@ -184,9 +184,10 @@ suspend fun ensureMovieDetails(db: Db, api: XtreamApi, movieId: String) {
                  plot                = COALESCE(?, plot),
                  duration_secs       = COALESCE(?, duration_secs),
                  container_extension = COALESCE(?, container_extension),
+                 backdrop_url        = COALESCE(?, backdrop_url),
                  details_fetched_at  = ?
                WHERE id = ?""",
-            details.plot, details.durationSecs, details.containerExtension, nowMs(), movieId,
+            details.plot, details.durationSecs, details.containerExtension, details.backdropUrl, nowMs(), movieId,
         )
     }
 }

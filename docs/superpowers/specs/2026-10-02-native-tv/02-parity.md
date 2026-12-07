@@ -322,6 +322,12 @@ Paths: `m/` = `apps/mobile/`, `c/` = `packages/core/src/`, `s/` = `packages/sync
     - Other versions (n): a sheet of "4K/HD · tag · source"
     - Remove from Continue watching (then back)
   - The focused icon's name shows beneath. Missing film: "That movie is no longer in your library." with **Back**.
+  - *Native TV only (2026-12):* the page is laid out like the big streaming apps:
+    - the film's wide picture fills the screen, faded into the page on the left and at the foot;
+    - the title, facts, plot and actions sit at the lower left;
+    - a "More like this" row (other films from its category, deduplicated) peeks below, and the picture dims when it has focus;
+    - the facts are one quiet line rather than pills, on the series page too.
+  - The wide picture is `movies.backdrop_url` (schema 19, both cores). It is fetched with the plot from `get_vod_info` `backdrop_path`, which is a list or a single value: a web address, or a bare TMDB path, which is served from `image.tmdb.org/t/p/w1280`. Migration 19 resets `details_fetched_at`, so films fetched before it get their picture on the next open. With no picture, the page falls back to the blurred poster, with the poster at the right.
 - **MOV-04 Poster card.** Art (TMDB `w342`), a 4K badge, a source badge (when mixed), a progress bar or watched tick, and the title (2 lines, or 1 with a note).
 
 ### 4.10 Series (SER)

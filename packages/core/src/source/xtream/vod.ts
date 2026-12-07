@@ -71,7 +71,7 @@ interface XtreamSeriesInfoDTO {
 }
 
 interface XtreamVodInfoDTO {
-  readonly info?: { readonly plot?: string; readonly duration_secs?: number | string };
+  readonly info?: { readonly plot?: string; readonly duration_secs?: number | string; readonly backdrop_path?: unknown };
   readonly movie_data?: { readonly container_extension?: string };
 }
 
@@ -178,6 +178,38 @@ export function mapSeriesDetailsDto(dto: XtreamSeriesInfoDTO, series: Series): {
   return { seasons, episodes };
 }
 
+/** Where a bare TMDB image path (`/abc.jpg`, which most panels send for a backdrop) is served, at a size for a TV. */
+export const TMDB_BACKDROP_BASE = "https://image.tmdb.org/t/p/w1280";
+
+/**
+ * A film's wide art: `backdrop_path` is a list on most panels and a single value on some, each either a web address or a
+ * bare TMDB image path. The first usable one wins.
+ */
+export function backdropOf(value: unknown): string | undefined {
+  const candidates = Array.isArray(value) ? value : [value];
+  for (const candidate of candidates) {
+    if (typeof candidate !== "string") continue;
+    const text = candidate.trim();
+    if (/^https?:\/\/\S+$/i.test(text)) return text;
+    if (/^\/[\w\-.\/]+\.(?:jpe?g|png|webp)$/i.test(text)) return TMDB_BACKDROP_BASE + text;
+  }
+  return undefined;
+}
+
+/** Pure `get_vod_info` mapper, exported so the tests (and the Kotlin vectors) exercise it without `fetch`. */
+export function mapVodDetailsDto(dto: XtreamVodInfoDTO): { plot?: string; durationSecs?: number; containerExtension?: string; backdropUrl?: string } {
+  const durationSecs = toFiniteNumber(dto.info?.duration_secs);
+  const backdropUrl = backdropOf(dto.info?.backdrop_path);
+  return {
+    ...(dto.info?.plot !== undefined && dto.info.plot !== "" ? { plot: dto.info.plot } : {}),
+    ...(durationSecs !== undefined ? { durationSecs } : {}),
+    ...(dto.movie_data?.container_extension !== undefined && dto.movie_data.container_extension !== ""
+      ? { containerExtension: dto.movie_data.container_extension }
+      : {}),
+    ...(backdropUrl !== undefined ? { backdropUrl } : {}),
+  };
+}
+
 export async function fetchVodCategories(source: Source, getCredentials: CredentialsLookup): Promise<Category[]> {
   const reply = await call<unknown>(source, "get_vod_categories", {}, getCredentials);
   const dtos = asReplyList<XtreamCategoryDTO>(reply, "its movies");
@@ -221,16 +253,9 @@ export async function fetchVodDetails(
   source: Source,
   movie: Pick<Movie, "providerStreamId">,
   getCredentials: CredentialsLookup,
-): Promise<{ plot?: string; durationSecs?: number; containerExtension?: string }> {
+): Promise<{ plot?: string; durationSecs?: number; containerExtension?: string; backdropUrl?: string }> {
   const dto = await call<XtreamVodInfoDTO>(source, "get_vod_info", { vod_id: movie.providerStreamId }, getCredentials);
-  const durationSecs = toFiniteNumber(dto.info?.duration_secs);
-  return {
-    ...(dto.info?.plot !== undefined && dto.info.plot !== "" ? { plot: dto.info.plot } : {}),
-    ...(durationSecs !== undefined ? { durationSecs } : {}),
-    ...(dto.movie_data?.container_extension !== undefined && dto.movie_data.container_extension !== ""
-      ? { containerExtension: dto.movie_data.container_extension }
-      : {}),
-  };
+  return mapVodDetailsDto(dto);
 }
 
 export async function buildMovieStreamUrl(

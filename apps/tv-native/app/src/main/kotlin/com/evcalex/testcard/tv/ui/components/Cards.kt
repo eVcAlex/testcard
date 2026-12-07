@@ -314,11 +314,8 @@ fun ChannelShelf(
 @Composable
 fun Facts(facts: List<String>, modifier: Modifier = Modifier) {
     if (facts.isEmpty()) return
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        for (fact in facts) Box(Modifier.height(44.dp).background(Color(0x14FFFFFF), CircleShape).padding(horizontal = 20.dp), contentAlignment = Alignment.Center) {
-            AppText(fact, 23, Palette.foreground, FontWeight.Medium, maxLines = 1)
-        }
-    }
+    // One quiet line, "2023 · 1h 52m · 7.1 rating", as the streaming apps set it.
+    AppText(facts.joinToString("   ·   "), 24, Color(0xB3F2EEE7), FontWeight.Medium, modifier, maxLines = 1)
 }
 
 /** The poster, blurred and dimmed, filling the page behind the content. */

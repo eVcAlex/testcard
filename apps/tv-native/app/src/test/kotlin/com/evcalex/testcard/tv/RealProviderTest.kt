@@ -46,7 +46,7 @@ class RealProviderTest {
         // The lists, by country and subject.
         Screens.press(rule, listOf(Key.DirectionLeft, Key.DirectionLeft, Key.DirectionLeft), settleMs = 1200)
         Screens.shoot(rule, "provider-03b-live-lists")
-        Screens.press(rule, listOf(Key.Back), settleMs = 800)
+        Screens.back(rule, 800)
         Screens.openSection(rule, 1)
         Screens.shoot(rule, "provider-04-movies")
         // Into the first row and along it: the focused poster and the row gliding under it.
@@ -54,7 +54,12 @@ class RealProviderTest {
         Screens.shoot(rule, "provider-06-movies-row")
         Screens.press(rule, listOf(Key.DirectionDown), settleMs = 1200)
         Screens.shoot(rule, "provider-07-movies-next-row")
-        Screens.press(rule, listOf(Key.Back), settleMs = 800)
+        // A film's page (its details and picture are fetched from the provider on open), then down to More like this.
+        Screens.press(rule, listOf(Key.DirectionCenter), settleMs = 6000)
+        Screens.shoot(rule, "provider-08-movie-page")
+        Screens.press(rule, listOf(Key.DirectionDown), settleMs = 1500)
+        Screens.shoot(rule, "provider-09-movie-more")
+        Screens.back(rule, 1500)
         Screens.openSection(rule, 1)
         Screens.shoot(rule, "provider-05-series")
         val s = app.sources.single()
