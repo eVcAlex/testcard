@@ -90,6 +90,15 @@ class RealProviderTest {
         Screens.shoot(rule, "provider-14-home-films-first")
         val after = runBlocking { app.db.read { c -> c.one("SELECT COUNT(*) FROM movies WHERE details_fetched_at IS NOT NULL") { r -> r.getLong(0) } } }!!
         org.junit.Assert.assertTrue("Home's hero fetched the focused film's details", after > before)
+        // A channel full screen: it opens with the slim banner (number, logo, now and next), and down changes channel keeping it.
+        Screens.openSection(rule, 1, settleMs = 2000)
+        Screens.press(rule, listOf(Key.DirectionDown, Key.DirectionDown, Key.DirectionCenter), settleMs = 5000)
+        Screens.shoot(rule, "provider-15-channel-banner")
+        Screens.press(rule, listOf(Key.DirectionDown), settleMs = 5000)
+        Screens.shoot(rule, "provider-16-channel-banner-next")
+        // Any other key trades the banner for the full controls.
+        Screens.press(rule, listOf(Key.DirectionCenter), settleMs = 1500)
+        Screens.shoot(rule, "provider-17-player-controls")
         val s = app.sources.single()
         println("provider imported in ${imported}ms: ${s.channels} channels, ${s.movies} movies, ${s.series} series")
     }

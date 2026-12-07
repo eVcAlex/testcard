@@ -13,6 +13,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -63,6 +68,11 @@ import com.evcalex.testcard.core.db.recordRecent
 import com.evcalex.testcard.core.db.recordSeriesRecent
 import com.evcalex.testcard.core.db.setPlaybackProgress
 import com.evcalex.testcard.core.guide.Airing
+import com.evcalex.testcard.core.guide.ChannelGuide
+import com.evcalex.testcard.core.db.ChannelRow
+import com.evcalex.testcard.core.db.channelsByIds
+import com.evcalex.testcard.core.text.plainTitle
+import com.evcalex.testcard.tv.ui.components.ChannelLogo
 import com.evcalex.testcard.core.nowMs
 import com.evcalex.testcard.core.playback.AUTO_NEXT_SECS
 import com.evcalex.testcard.core.playback.CAPTION_SETTINGS
@@ -266,13 +276,19 @@ fun Playing(
     val saved = remember { doubleArrayOf(stream.resumeSecs ?: 0.0, nowMs().toDouble()) }
 
     // ---- what is on now (live)
-    val airing by produceState<Airing?>(null, item.id, timeshift, vod) {
+    val onNow by produceState<ChannelGuide?>(null, item.id, timeshift, vod) {
         if (vod || timeshift) return@produceState
         while (true) {
-            val found = try { withContext(Dispatchers.Default) { app.guides.fetchGuide(item.id) }?.now } catch (error: Exception) { if (error is kotlinx.coroutines.CancellationException) throw error else null }
+            val found = try { withContext(Dispatchers.Default) { app.guides.fetchGuide(item.id) } } catch (error: Exception) { if (error is kotlinx.coroutines.CancellationException) throw error else null }
             value = found
-            delay(if (found != null) Math.min(30 * 60_000L, Math.max(30_000L, found.end - nowMs() + 2000)) else 5 * 60_000L)
+            val now = found?.now
+            delay(if (now != null) Math.min(30 * 60_000L, Math.max(30_000L, now.end - nowMs() + 2000)) else 5 * 60_000L)
         }
+    }
+    val airing: Airing? = onNow?.now
+    // The channel's number and logo, for the banner a live channel opens with.
+    val channelRow by produceState<ChannelRow?>(null, item.id) {
+        if (item.kind == PlayKind.Channel) value = app.db.read { it.channelsByIds(listOf(item.id)).firstOrNull() }
     }
 
     // ---- captions
@@ -371,6 +387,9 @@ fun Playing(
     fun wake() { muted = false; awake = true; wakeStamp += 1 }
     LaunchedEffect(wakeStamp) { delay(CHROME_HIDES_AFTER_MS); awake = false }
     val chrome = !muted && (awake || !isPlaying)
+    // A live channel opens with a slim banner (what it is, what's on and what's next) in place of the controls, as it does after
+    // each change of channel. The first other key brings the full controls; until then OK does not pause, it opens them.
+    var banner by remember { mutableStateOf(item.kind == PlayKind.Channel && !vod && !timeshift) }
     val fade by animateFloatAsState(if (chrome) 1f else 0f, tween(200), label = "chrome")
     var flash by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(flash) { if (flash != null) { delay(350); flash = null } }
@@ -463,7 +482,7 @@ fun Playing(
     val nextKey = next != null
     val rows = controlRows(vod, timeshift, zapping, vod && captionsKey, nextKey, previousChannel != null, archive != null, audioOptions.size > 1, multi = onMultiView != null && !vod && !timeshift)
     val ctx = KeyContext(
-        vod, timeshift, zapping, chrome, panel, finished, rows, health.behindLive, previousChannel != null,
+        vod, timeshift, zapping, chrome && !banner, panel, finished, rows, health.behindLive, previousChannel != null,
         captionOnSetting = captionAt > captionOptions.size, guideReady = guide is GuideState.Ready,
     )
     fun perform(action: KeyAction) {
@@ -577,6 +596,11 @@ fun Playing(
     // Live TV's bar is how far through the programme the broadcast is (or, in catch-up, the picture). Films and episodes use their own length.
     val programme = if (vod) null else if (catchup != null) Triple(catchup.title, catchup.startMs, catchup.endMs) else airing?.let { Triple(it.title, it.start, it.end) }
     val programmeRatio = if (programme == null || programme.third <= programme.second) null else Math.min(1.0, Math.max(0.0, (if (timeshift) position * 1000 else (nowMs() - programme.second).toDouble()) / (programme.third - programme.second))).toFloat()
+    // Changing channel keeps the banner (the next channel opens with its own); any other key trades it for the full controls.
+    fun act(actions: List<KeyAction>) {
+        if (banner && actions.none { it is KeyAction.Zap }) banner = false
+        actions.forEach(::perform)
+    }
     val atEdge = !vod && !timeshift && programmeRatio == null
     val barRatio = if (vod) ratio else if (atEdge) 1f else (programmeRatio ?: 0f)
 
@@ -590,12 +614,12 @@ fun Playing(
                         // Holding a direction: the system flags the first repeat as a long press; key-down duplicates are otherwise ignored (PLY-25).
                         if (holdable(key) && native.isLongPress && held[0] != key) {
                             held[0] = key
-                            keys.handle(KeyInput(key, KeyPhase.HoldStart), ctx).forEach(::perform)
+                            act(keys.handle(KeyInput(key, KeyPhase.HoldStart), ctx))
                         }
                     }
                     KeyEventType.KeyUp -> {
-                        if (held[0] == key) { held[0] = null; keys.handle(KeyInput(key, KeyPhase.HoldEnd), ctx).forEach(::perform) }
-                        else keys.handle(KeyInput(key), ctx).forEach(::perform)
+                        if (held[0] == key) { held[0] = null; act(keys.handle(KeyInput(key, KeyPhase.HoldEnd), ctx)) }
+                        else act(keys.handle(KeyInput(key), ctx))
                     }
                     else -> {}
                 }
@@ -636,7 +660,8 @@ fun Playing(
         pickedUp?.let { Note(it) }
         if (health.fellBackShown && fellBack != null) Note("${if (vod) "That copy" else "That feed"} wouldn't play. $fellBack.")
 
-        Box(Modifier.fillMaxSize().alpha(fade)) {
+        if (banner) ChannelBanner(channelRow, stream.title, airing, onNow?.next, health.behindLive, Modifier.align(Alignment.BottomCenter).alpha(fade))
+        Box(Modifier.fillMaxSize().alpha(if (banner) 0f else fade)) {
             Box(Modifier.fillMaxWidth().align(Alignment.TopCenter)) {
                 Scrim(true, Modifier.matchParentSize())
                 Row(Modifier.fillMaxWidth().padding(start = 96.dp, end = 96.dp, top = 48.dp, bottom = 90.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Top) {
@@ -771,3 +796,48 @@ fun Playing(
 }
 
 
+
+/**
+ * The slim banner a live channel opens with (native TV only): its logo, number and name, what's on with how far through it is and
+ * how long is left, and what's next. It stands in for the controls until a key other than a change of channel is pressed.
+ */
+@Composable
+private fun ChannelBanner(channel: ChannelRow?, title: String, now: Airing?, next: Airing?, behindLive: Boolean, modifier: Modifier) {
+    Box(modifier.fillMaxWidth()) {
+        Scrim(false, Modifier.matchParentSize())
+        Row(
+            Modifier.fillMaxWidth().padding(start = 96.dp, end = 96.dp, top = 200.dp, bottom = 64.dp),
+            horizontalArrangement = Arrangement.spacedBy(36.dp), verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(Modifier.size(224.dp, 126.dp).clip(RoundedCornerShape(16.dp)).background(Color(0x66000000)).padding(18.dp), contentAlignment = Alignment.Center) {
+                ChannelLogo(channel?.logoUrl, channel?.normalisedName ?: title, 34)
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        Modifier.background(if (behindLive) Color(0x33FFFFFF) else Palette.live, RoundedCornerShape(7.dp)).padding(horizontal = 12.dp, vertical = 4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        if (!behindLive) Box(Modifier.size(8.dp).background(Color.White, CircleShape))
+                        AppText(if (behindLive) "BEHIND LIVE" else "LIVE", 17, Color.White, FontWeight.SemiBold, letterSpacing = 1.5f)
+                    }
+                    channel?.channelNumber?.let { AppText(it.toString(), 28, Palette.foreground.copy(alpha = 0.6f), FontWeight.Medium) }
+                    AppText(title, 30, Palette.foreground.copy(alpha = 0.9f), FontWeight.SemiBold, maxLines = 1)
+                }
+                if (now != null) {
+                    val at = nowMs()
+                    val ratio = if (now.end > now.start) ((at - now.start).toFloat() / (now.end - now.start)).coerceIn(0f, 1f) else 0f
+                    val left = Math.max(1, Math.round((now.end - at) / 60_000.0))
+                    AppText(plainTitle(now.title), 44, Palette.foreground, FontWeight.Bold, maxLines = 1, letterSpacing = -0.5f)
+                    Row(horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.width(420.dp).height(6.dp).clip(RoundedCornerShape(3.dp)).background(Color(0x40FFFFFF))) {
+                            Box(Modifier.fillMaxHeight().fillMaxWidth(ratio).background(Palette.accent))
+                        }
+                        AppText("${clock24(now.start)} to ${clock24(now.end)} · $left min left", 24, Palette.foreground.copy(alpha = 0.7f), maxLines = 1)
+                    }
+                } else AppText("No programme guide for this channel", 28, Palette.foreground.copy(alpha = 0.7f), maxLines = 1)
+                if (next != null) AppText("Next: ${clock24(next.start)}  ${plainTitle(next.title)}", 24, Palette.foreground.copy(alpha = 0.6f), maxLines = 1)
+            }
+        }
+    }
+}

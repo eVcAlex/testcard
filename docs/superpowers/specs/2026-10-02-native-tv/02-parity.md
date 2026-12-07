@@ -281,6 +281,7 @@ Paths: `m/` = `apps/mobile/`, `c/` = `packages/core/src/`, `s/` = `packages/sync
   - Up/Down change channel when the controls are hidden or the viewer is "surfing" (stays true across channel changes until another key).
   - Prev/next keys on the transport row; the list wraps; "x of n".
   - The **Last** key flips to the previous channel (label "Last: <name>", truncated to 16).
+  - *Native TV only (2026-12): a channel banner.* A live channel opens, and each change of channel arrives, with a slim banner at the foot of the picture in place of the controls. It shows the logo, the LIVE (or BEHIND LIVE) pill, the channel number and name, what's on with a progress bar and "HH:MM to HH:MM · n min left", and "Next: HH:MM Title" (from the guide's now/next). It fades with the controls. Up/Down keep changing channel; any other key brings the full controls, and OK does not pause while only the banner is up.
 - **PLY-13 Play/pause.** The media key toggles once (a 450 ms check defers to the media session); OK on the Play key toggles; 500 ms debounce; a pulse flash.
 - **PLY-14 Rewind and fast-forward keys** step (seek, or zap on live).
 - **PLY-15 Captions (VOD only).**
