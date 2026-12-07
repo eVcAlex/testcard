@@ -989,6 +989,90 @@
  {
   "fn": "guideKey",
   "in": [
+   "EN| Millionaire Hot Seat"
+  ],
+  "out": "millionairehotseat"
+ },
+ {
+  "fn": "guideKey",
+  "in": [
+   "EN | Babies (2024)"
+  ],
+  "out": "babies2024"
+ },
+ {
+  "fn": "guideKey",
+  "in": [
+   "4K-EN|The Box"
+  ],
+  "out": "thebox"
+ },
+ {
+  "fn": "guideKey",
+  "in": [
+   "The Grand Tour (2026) [MULTI-SUB]"
+  ],
+  "out": "thegrandtour2026multisub"
+ },
+ {
+  "fn": "guideKey",
+  "in": [
+   "EN| Dune [4K] (2021)"
+  ],
+  "out": "dune4k2021"
+ },
+ {
+  "fn": "guideKey",
+  "in": [
+   "Heat (1995) (US) [MULTI-SUB]"
+  ],
+  "out": "heat1995usmultisub"
+ },
+ {
+  "fn": "guideKey",
+  "in": [
+   "Love | Death (2019)"
+  ],
+  "out": "lovedeath2019"
+ },
+ {
+  "fn": "guideKey",
+  "in": [
+   "[MULTI-SUB]"
+  ],
+  "out": "multisub"
+ },
+ {
+  "fn": "guideKey",
+  "in": [
+   "EN| Heat - 1995"
+  ],
+  "out": "heat1995"
+ },
+ {
+  "fn": "guideKey",
+  "in": [
+   "EN| The Box - 2024 [4K]"
+  ],
+  "out": "thebox2024"
+ },
+ {
+  "fn": "guideKey",
+  "in": [
+   "Mission: Impossible - Dead Reckoning - 2023 [MULTI-SUB]"
+  ],
+  "out": "missionimpossibledeadreckoning2023multisub"
+ },
+ {
+  "fn": "guideKey",
+  "in": [
+   "Room - 1408"
+  ],
+  "out": "room1408"
+ },
+ {
+  "fn": "guideKey",
+  "in": [
    "TNT Sports Ultimate (OFFLINE)"
   ],
   "out": "tntsportsultimate"
@@ -2455,6 +2539,90 @@
    "##### PPV HD/4K #####"
   ],
   "out": "ppv"
+ },
+ {
+  "fn": "guideKey",
+  "in": [
+   "EN| Millionaire Hot Seat"
+  ],
+  "out": "millionairehotseat"
+ },
+ {
+  "fn": "guideKey",
+  "in": [
+   "EN | Babies (2024)"
+  ],
+  "out": "babies2024"
+ },
+ {
+  "fn": "guideKey",
+  "in": [
+   "4K-EN|The Box"
+  ],
+  "out": "thebox"
+ },
+ {
+  "fn": "guideKey",
+  "in": [
+   "The Grand Tour (2026) [MULTI-SUB]"
+  ],
+  "out": "thegrandtour2026multisub"
+ },
+ {
+  "fn": "guideKey",
+  "in": [
+   "EN| Dune [4K] (2021)"
+  ],
+  "out": "dune4k2021"
+ },
+ {
+  "fn": "guideKey",
+  "in": [
+   "Heat (1995) (US) [MULTI-SUB]"
+  ],
+  "out": "heat1995usmultisub"
+ },
+ {
+  "fn": "guideKey",
+  "in": [
+   "Love | Death (2019)"
+  ],
+  "out": "lovedeath2019"
+ },
+ {
+  "fn": "guideKey",
+  "in": [
+   "[MULTI-SUB]"
+  ],
+  "out": "multisub"
+ },
+ {
+  "fn": "guideKey",
+  "in": [
+   "EN| Heat - 1995"
+  ],
+  "out": "heat1995"
+ },
+ {
+  "fn": "guideKey",
+  "in": [
+   "EN| The Box - 2024 [4K]"
+  ],
+  "out": "thebox2024"
+ },
+ {
+  "fn": "guideKey",
+  "in": [
+   "Mission: Impossible - Dead Reckoning - 2023 [MULTI-SUB]"
+  ],
+  "out": "missionimpossibledeadreckoning2023multisub"
+ },
+ {
+  "fn": "guideKey",
+  "in": [
+   "Room - 1408"
+  ],
+  "out": "room1408"
  },
  {
   "fn": "guideKey",

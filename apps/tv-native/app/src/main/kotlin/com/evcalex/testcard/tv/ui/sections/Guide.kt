@@ -66,6 +66,9 @@ import com.evcalex.testcard.core.db.guideListLabel
 import com.evcalex.testcard.core.db.listGuideCountries
 import com.evcalex.testcard.core.db.parseGuideListId
 import com.evcalex.testcard.core.db.listCategories
+import com.evcalex.testcard.core.db.browseLiveList
+import com.evcalex.testcard.core.db.listLiveLists
+import com.evcalex.testcard.core.db.parseLiveListId
 import com.evcalex.testcard.core.db.listFavouriteChannels
 import com.evcalex.testcard.core.db.listRecentChannels
 import com.evcalex.testcard.core.db.removeChannelFromRecents
@@ -136,6 +139,19 @@ private fun dayLabel(at: Long, now: Long): String {
     }
 }
 
+/** Two capitals ("UK", "EU", "DE") or "USA"; not "UFC" or "NBA", which name what is in the list. */
+private val CODE_WORD = Regex("^(?:[A-Z]{2}|USA)$")
+
+/**
+ * The two letters a list shows in the closed rail. A leading country or region code is skipped when more follows, as a
+ * provider's lists mostly share it: "UK General", "UK Sport" and "UK Kids" read "Ge", "Sp" and "Ki", not "UK" three times.
+ */
+internal fun railLetters(label: String): String {
+    val words = label.split(Regex("[^\\p{L}\\p{N}]+")).filter { it.isNotEmpty() }
+    val word = if (words.size > 1 && CODE_WORD.matches(words[0])) words[1] else label.trim()
+    return word.take(2).replaceFirstChar { it.uppercase() }
+}
+
 /**
  * Live TV: the TV guide, channels down the side, time across the top, what is on and what is coming as blocks the remote moves
  * over, and a rail of lists (favourites, recents, categories) at the left that Left from the first block opens. OK on any block
@@ -165,10 +181,12 @@ fun GuideScreen(ctx: SectionContext) {
         val tidy = app.db.read { c -> if (bySource != null) emptyList() else c.listTidyCategories(sourceId) }.filter { it.count > 0 }
         // The leagues ("NFL") and each network's local stations, from what channel names say.
         val facets = app.db.read { c -> if (bySource != null) emptyList() else c.listFacetLists(sourceId) }.filter { it.count > 0 }
+        // Every channel by country, then subject (LiveLists.kt): what the rail leads with, so nobody starts in the provider's own order.
+        val live = if (bySource != null) emptyList() else app.memoByCatalogue("live-lists", sourceId) { it.listLiveLists(sourceId, java.util.Locale.getDefault().country) }
         // Categories pinned to Home come first in the rail (in the order they were pinned), then the rest as the provider lists them.
         val pinOrder = app.db.read { c -> c.pinnedCategoryIds(CategoryKind.Live).toList() }
         fun <T> pinnedFirst(items: List<T>, idOf: (T) -> String): List<T> = items.sortedBy { item -> pinOrder.indexOf(idOf(item)).let { if (it < 0) Int.MAX_VALUE else it } }
-        fun mark(label: String) = RailMark.Letters(label.trim().take(2).replaceFirstChar { it.uppercase() })
+        fun mark(label: String) = RailMark.Letters(railLetters(label))
         value = buildList {
             add(GuideList("favourites", "Favourites", favourites, RailMark.Icon(Glyph.Star)))
             add(GuideList("recent", "Recently watched", recents, RailMark.Icon(Glyph.Restart)))
@@ -183,13 +201,14 @@ fun GuideScreen(ctx: SectionContext) {
             } else {
                 // With any pins, the rail reads Pinned, then Categories: two named sections, so pins are easy to tell apart.
                 val ordered = pinnedFirst(categories.filter { it.count > 0 }) { it.id }
-                val sectioned = guideCountries.isNotEmpty() || tidy.isNotEmpty() || facets.isNotEmpty() || ordered.any { it.id in pinOrder }
+                val sectioned = live.isNotEmpty() || guideCountries.isNotEmpty() || tidy.isNotEmpty() || facets.isNotEmpty() || ordered.any { it.id in pinOrder }
                 for (c in ordered) if (c.id in pinOrder) add(GuideList(c.id, c.label, c.count, mark(c.label), PINNED_SECTION))
+                for (l in live) add(GuideList(l.id, l.topic.label, l.count, RailMark.None, l.country?.let(::guideCountryHeading) ?: WORLDWIDE_SECTION))
                 for (g in guideCountries) add(GuideList(guideListId(g.country), guideListLabel(g.country), g.count, RailMark.Icon(Glyph.Versions), GUIDE_SECTION))
                 for (f in facets) if (f.kind == "league") add(GuideList(f.id, f.label, f.count, mark(f.label), SPORTS_SECTION))
                 for (f in facets) if (f.kind == "local") add(GuideList(f.id, f.label, f.count, mark(f.label), LOCAL_SECTION))
                 for (c in tidy) add(GuideList(c.id, c.label, c.count, mark(c.label), if (c.ppv) "${guideCountryHeading(c.country)} · Events" else guideCountryHeading(c.country)))
-                for (c in ordered) if (c.id !in pinOrder) add(GuideList(c.id, c.label, c.count, mark(c.label), if (!sectioned) null else if (tidy.isNotEmpty() || facets.isNotEmpty()) "Provider groups" else "Categories"))
+                for (c in ordered) if (c.id !in pinOrder) add(GuideList(c.id, c.label, c.count, mark(c.label), if (!sectioned) null else if (live.isNotEmpty() || tidy.isNotEmpty() || facets.isNotEmpty()) PROVIDER_SECTION else "Categories"))
                 add(GuideList("all", "All channels", categories.sumOf { it.count }, RailMark.Letters("All")))
             }
         }
@@ -199,6 +218,7 @@ fun GuideScreen(ctx: SectionContext) {
         listId?.takeIf { id -> all.any { it.id == id } }
             ?: all.firstOrNull { it.id == "favourites" && it.count > 0 }?.id
             ?: all.firstOrNull { it.id == "recent" && it.count > 0 }?.id
+            ?: all.firstOrNull { parseLiveListId(it.id) != null }?.id
             ?: all.firstOrNull { it.isAll() }?.id ?: "all"
     }
     // The starting list is chosen once: adding a first favourite must not swap the grid under the remote.
@@ -213,6 +233,7 @@ fun GuideScreen(ctx: SectionContext) {
                 "recent" -> c.listRecentChannels(60).filter(::own)
                 "all" -> c.browseChannels(limit = ALL_CHANNELS_MOST, sourceId = sourceId)
                 else -> if (id.startsWith("all:")) c.browseChannels(limit = ALL_CHANNELS_MOST, sourceId = id.removePrefix("all:"))
+                else if (parseLiveListId(id) != null) c.browseLiveList(id, sourceId, ALL_CHANNELS_MOST)
                 else if (parseTidyCategoryId(id) != null) c.browseTidyCategory(id, ALL_CHANNELS_MOST)
                 else if (parseFacetListId(id) != null) c.browseFacetList(id, sourceId, ALL_CHANNELS_MOST)
                 else parseGuideListId(id)?.let { g -> c.browseGuideChannels(g.country, g.sourceId ?: sourceId, ALL_CHANNELS_MOST) }
@@ -277,15 +298,16 @@ fun GuideScreen(ctx: SectionContext) {
     // The rail of lists.
     var railOpen by remember { mutableStateOf(false) }
     // Sections folded away in the rail (OK on a heading), so the next source or group is a press away rather than a long scroll.
-    var collapsed by remember { mutableStateOf(emptySet<String>()) }
+    var collapsed by remember { mutableStateOf(setOf(PROVIDER_SECTION)) }
     val railState = rememberLazyListState()
     val railRequesters = remember(lists) { lists.orEmpty().associate { it.id to FocusRequester() } }
     fun openRail() {
         val current = shownList ?: return
         railOpen = true
         scope.launch {
-            // The separator after "recent" is an item of its own.
-            railState.scrollToItem(railItemIndex(lists.orEmpty(), current, collapsed))
+            // The separator after "recent" is an item of its own. One item above the current list stays in view, so a list that
+            // starts its section still shows the section's heading (the country) over it.
+            railState.scrollToItem(Math.max(0, railItemIndex(lists.orEmpty(), current, collapsed) - 1))
             androidx.compose.runtime.withFrameNanos { }
             runCatching { railRequesters[current]?.requestFocus() }
         }
@@ -381,7 +403,7 @@ fun GuideScreen(ctx: SectionContext) {
     val shown = focused?.takeIf { f -> rows.any { it.id == f.channel.id } } ?: rows.firstOrNull()?.let { Focused(it, GuideSegment(from, to, null)) }
 
     Box(Modifier.fillMaxSize().padding(top = 104.dp)) {
-        Column(Modifier.fillMaxSize().padding(start = (RAIL_COLLAPSED_W + 24).dp, end = 44.dp)) {
+        Column(Modifier.fillMaxSize().padding(start = 52.dp, end = 44.dp)) {
             // The picture only runs while the remote is on a cell: opening Live TV alone never starts a stream.
             LiveHeader(shown, listings, now, Modifier.height(284.dp)) {
                 if (active && !railOpen) LivePreview(app, focused?.channel)
@@ -390,10 +412,14 @@ fun GuideScreen(ctx: SectionContext) {
                 val pxPerMs = (maxWidth.value - CHANNEL_W) / (WINDOW_MIN * MINUTE).toFloat()
                 Column(Modifier.fillMaxSize()) {
                     if (rows.isNotEmpty()) Box(Modifier.fillMaxWidth().height(44.dp)) {
-                        AppText(dayLabel(from, now), 22, Palette.foreground, FontWeight.SemiBold, Modifier.align(Alignment.CenterStart).padding(start = 8.dp))
+                        // Where the remote is: the list's country and subject. Left from the guide's first column opens the other lists.
+                        Row(Modifier.align(Alignment.CenterStart).width(CHANNEL_W.dp).padding(start = 4.dp, end = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            com.evcalex.testcard.tv.ui.components.GlyphIcon(Glyph.Back, Palette.faint, 20.dp)
+                            AppText(listTitle(all, shownList), 22, Palette.foreground, FontWeight.SemiBold, maxLines = 1)
+                        }
                         for (index in 0 until WINDOW_MIN / SLOT_MIN) {
                             val slot = from + index * SLOT_MIN * MINUTE
-                            AppText(clock24(slot), 20, Palette.muted, modifier = Modifier.align(Alignment.CenterStart).offset(x = (CHANNEL_W + (slot - from) * pxPerMs).dp).padding(start = 8.dp))
+                            AppText(if (index == 0 && dayLabel(from, now) != "Today") "${dayLabel(from, now)} ${clock24(slot)}" else clock24(slot), 20, Palette.muted, modifier = Modifier.align(Alignment.CenterStart).offset(x = (CHANNEL_W + (slot - from) * pxPerMs).dp).padding(start = 8.dp))
                         }
                     }
                     Box(Modifier.fillMaxSize()) {

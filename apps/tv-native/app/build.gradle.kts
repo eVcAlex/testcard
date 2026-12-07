@@ -79,10 +79,34 @@ android {
     }
     kotlin { jvmToolchain(17) }
 
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+            all { it.maxHeapSize = "2g"; it.systemProperty("robolectric.logging.enabled", "false")
+                // Where Robolectric fetches its Android jars from, when Maven Central is not reachable (a sandbox behind a shared address).
+                System.getenv("ROBOLECTRIC_REPO")?.let { repo -> it.systemProperty("robolectric.dependency.repo.url", repo); it.systemProperty("robolectric.dependency.repo.id", "mirror") } }
+        }
+    }
+
     buildFeatures {
         compose = true
         buildConfig = true
     }
+}
+
+// The app's SQLite is the Android build, which loads its native library from the device. Unit tests run on the JVM (Robolectric), so the
+// same library's desktop build supplies the file: pulled out of its jar for this machine and put on the tests' library path.
+val sqliteNative = configurations.detachedConfiguration(dependencies.create(libs.sqlite.bundled.jvm.get().toString()))
+val extractSqliteNative by tasks.registering(Sync::class) {
+    val os = System.getProperty("os.name").lowercase()
+    val arch = System.getProperty("os.arch").lowercase().let { if (it == "amd64" || it == "x86_64") "x64" else "arm64" }
+    val folder = (if (os.contains("mac")) "osx" else if (os.contains("win")) "windows" else "linux") + "_" + arch
+    from({ sqliteNative.files.map { zipTree(it) } }) { include("natives/$folder/*"); eachFile { path = name } ; includeEmptyDirs = false }
+    into(layout.buildDirectory.dir("sqlite-native"))
+}
+tasks.withType<Test>().configureEach {
+    dependsOn(extractSqliteNative)
+    systemProperty("java.library.path", layout.buildDirectory.dir("sqlite-native").get().asFile.path)
 }
 
 dependencies {
@@ -102,6 +126,15 @@ dependencies {
     implementation(libs.media3.exoplayer)
     implementation(libs.media3.ui)
     implementation(libs.media3.datasource.okhttp)
+
+    // Screens and flows run on the JVM under Robolectric, with screenshots (app/src/test, docs/agents/ui-loop.md).
+    testImplementation(libs.junit4)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.test.core)
+    testImplementation(platform(libs.compose.bom))
+    testImplementation(libs.compose.ui.test.junit4)
+    testImplementation(libs.okhttp.mockwebserver)
+    testImplementation(libs.kotlinx.coroutines.test)
 
     androidTestImplementation(platform(libs.compose.bom))
     androidTestImplementation(libs.compose.ui.test.junit4)

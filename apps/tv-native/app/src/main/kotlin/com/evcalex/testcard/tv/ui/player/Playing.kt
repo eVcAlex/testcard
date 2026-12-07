@@ -715,7 +715,8 @@ fun Playing(
         if (finished && upNext != null) Column(
             Modifier.align(Alignment.BottomEnd).padding(end = 96.dp, bottom = if (chrome) 330.dp else 110.dp), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            AppText("Next: S${upNext.seasonNumber} E${upNext.episodeNumber}  ${upNext.name}", 26, Palette.foreground, FontWeight.Medium, Modifier.padding(start = 0.dp), maxLines = 1)
+            val nextTitle = com.evcalex.testcard.core.text.episodeLabel(upNext.name, upNext.episodeNumber).takeUnless { it == "Episode ${upNext.episodeNumber}" }
+            AppText(listOfNotNull("Next: S${upNext.seasonNumber} E${upNext.episodeNumber}", nextTitle).joinToString("  "), 26, Palette.foreground, FontWeight.Medium, Modifier.padding(start = 0.dp), maxLines = 1)
             NextEpisodeKey(!chrome, countdown.value)
         }
 

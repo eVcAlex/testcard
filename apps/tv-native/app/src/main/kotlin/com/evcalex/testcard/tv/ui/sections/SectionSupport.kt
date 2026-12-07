@@ -18,6 +18,7 @@ import androidx.sqlite.SQLiteConnection
 import com.evcalex.testcard.core.db.CategoryKind
 import com.evcalex.testcard.core.db.CategoryRow
 import com.evcalex.testcard.core.db.getMovieById
+import com.evcalex.testcard.core.db.getMovieBackdrop
 import com.evcalex.testcard.core.db.getMoviePlaybackTarget
 import com.evcalex.testcard.core.db.getUpNextEpisode
 import com.evcalex.testcard.core.db.hideCategory
@@ -29,7 +30,7 @@ import com.evcalex.testcard.core.normalise.categoryDisplayName
 import com.evcalex.testcard.core.sync.pinCategory
 import com.evcalex.testcard.core.sync.pinnedCategoryIds
 import com.evcalex.testcard.core.sync.unpinCategory
-import com.evcalex.testcard.core.text.episodeTitle
+import com.evcalex.testcard.core.text.episodeLabel
 import com.evcalex.testcard.core.text.seriesTitle
 import com.evcalex.testcard.tv.AppController
 import com.evcalex.testcard.tv.ui.browse.BrowseCategory
@@ -112,7 +113,7 @@ suspend fun movieDetail(app: AppController, id: String): HomeDetail? {
     if (target.source.kind != "xtream") return null
     ensureMovieDetails(app.db, app.api(target.source.id), id)
     val movie = app.db.read { it.getMovieById(id) } ?: return null
-    return HomeDetail(movie.plot, movie.durationSecs)
+    return HomeDetail(movie.plot, movie.durationSecs, backdropUrl = app.db.read { it.getMovieBackdrop(id) })
 }
 
 /**
@@ -124,7 +125,7 @@ suspend fun seriesPrimaryAction(app: AppController, item: HomeItem, onOpenSeries
     val episode = upNext.episode
     return PrimaryAction(
         if (upNext.resume) "Resume" else "Play",
-        { onPlayEpisode(episode.id, "${seriesTitle(item.name)} · ${episodeTitle(episode.name)}", upNext.resume, item.id) },
+        { onPlayEpisode(episode.id, "${seriesTitle(item.name)} · ${episodeLabel(episode.name, episode.episodeNumber)}", upNext.resume, item.id) },
         if (upNext.resume) progressOf(episode.positionSecs, episode.durationSecs) else null,
     )
 }

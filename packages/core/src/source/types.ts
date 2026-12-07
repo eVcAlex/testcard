@@ -155,6 +155,8 @@ export interface Series {
   readonly posterUrl?: string;
   readonly rating?: string;
   readonly plot?: string;
+  /** The year it first aired, from the provider's release date. */
+  readonly releaseYear?: number;
 }
 
 /** One season of a Series, from the lazy `get_series_info` fetch (see `fetchSeriesDetails`). */

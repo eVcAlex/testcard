@@ -1877,7 +1877,8 @@
     "details_fetched_at": 1790942400000,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "83c0e31c6fac358dd5ad895532cba15b9c65faad"
+    "remote_key": "83c0e31c6fac358dd5ad895532cba15b9c65faad",
+    "backdrop_url": null
    },
    {
     "id": "x1:5002",
@@ -1893,7 +1894,8 @@
     "details_fetched_at": 1790942400000,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "3aea0d8611449db65f935399a3f954a26a04b5b2"
+    "remote_key": "3aea0d8611449db65f935399a3f954a26a04b5b2",
+    "backdrop_url": null
    },
    {
     "id": "x1:5003",
@@ -1909,7 +1911,8 @@
     "details_fetched_at": 1790942400000,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "8d976b992abce4f0d5cd3fe0f1e403df39bf55b3"
+    "remote_key": "8d976b992abce4f0d5cd3fe0f1e403df39bf55b3",
+    "backdrop_url": null
    },
    {
     "id": "x1:5004",
@@ -1925,7 +1928,8 @@
     "details_fetched_at": 1790942400000,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "7187ff87f1b56f8bcb002c583217ebc7e2945b6a"
+    "remote_key": "7187ff87f1b56f8bcb002c583217ebc7e2945b6a",
+    "backdrop_url": null
    },
    {
     "id": "x1:5005",
@@ -1941,7 +1945,8 @@
     "details_fetched_at": 1790942400000,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "c3f4588d0929698a5f3fac32963a37d1fa96684e"
+    "remote_key": "c3f4588d0929698a5f3fac32963a37d1fa96684e",
+    "backdrop_url": null
    },
    {
     "id": "x1:5006",
@@ -1957,7 +1962,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "53b8f023f4310dded0291cda4d0ebde1331806fe"
+    "remote_key": "53b8f023f4310dded0291cda4d0ebde1331806fe",
+    "backdrop_url": null
    },
    {
     "id": "x1:5007",
@@ -1973,7 +1979,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "5a09ffa586fa4eb5beff4b0ed96b4da88c896b59"
+    "remote_key": "5a09ffa586fa4eb5beff4b0ed96b4da88c896b59",
+    "backdrop_url": null
    },
    {
     "id": "x1:5008",
@@ -1989,7 +1996,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "13756af37016be645b4ee8bcdf79d3778cdacedf"
+    "remote_key": "13756af37016be645b4ee8bcdf79d3778cdacedf",
+    "backdrop_url": null
    },
    {
     "id": "x1:5009",
@@ -2005,7 +2013,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "dd63cb6e5e6d0ad6adf92e2b1a0c9818f1192bae"
+    "remote_key": "dd63cb6e5e6d0ad6adf92e2b1a0c9818f1192bae",
+    "backdrop_url": null
    },
    {
     "id": "x1:5010",
@@ -2021,7 +2030,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "dc20f4537014294873014756dd99f5aa4f143f55"
+    "remote_key": "dc20f4537014294873014756dd99f5aa4f143f55",
+    "backdrop_url": null
    },
    {
     "id": "x1:5011",
@@ -2037,7 +2047,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "b255b9a32a57a32ac70d8dca5fc68c56dbf57356"
+    "remote_key": "b255b9a32a57a32ac70d8dca5fc68c56dbf57356",
+    "backdrop_url": null
    },
    {
     "id": "x1:5012",
@@ -2053,7 +2064,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "bf440b7b3690058867efa484e7c8f98a721829b4"
+    "remote_key": "bf440b7b3690058867efa484e7c8f98a721829b4",
+    "backdrop_url": null
    },
    {
     "id": "x1:5013",
@@ -2069,7 +2081,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "6eff2c3a295c6077099ca4066f1ec748d13b3533"
+    "remote_key": "6eff2c3a295c6077099ca4066f1ec748d13b3533",
+    "backdrop_url": null
    },
    {
     "id": "x1:5014",
@@ -2085,7 +2098,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "53d2af07ca7f12e44d07d7cef9926977825fd964"
+    "remote_key": "53d2af07ca7f12e44d07d7cef9926977825fd964",
+    "backdrop_url": null
    },
    {
     "id": "x1:5015",
@@ -2101,7 +2115,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "521c83229dc3bafd23cad0794231df227392262d"
+    "remote_key": "521c83229dc3bafd23cad0794231df227392262d",
+    "backdrop_url": null
    },
    {
     "id": "x1:5016",
@@ -2117,7 +2132,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "a9094c61960f26edb749d577b6f593f8fd138e97"
+    "remote_key": "a9094c61960f26edb749d577b6f593f8fd138e97",
+    "backdrop_url": null
    },
    {
     "id": "x1:5017",
@@ -2133,7 +2149,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "0e9951948072221f9dfade2562624729ea50a9d1"
+    "remote_key": "0e9951948072221f9dfade2562624729ea50a9d1",
+    "backdrop_url": null
    },
    {
     "id": "x1:5018",
@@ -2149,7 +2166,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "b5a30a94ee8847c5d0981d31f1fff80ee68491dd"
+    "remote_key": "b5a30a94ee8847c5d0981d31f1fff80ee68491dd",
+    "backdrop_url": null
    },
    {
     "id": "x1:5019",
@@ -2165,7 +2183,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "537b2ccd57bf3bf6e2c7d99da7d6d48ce1eda512"
+    "remote_key": "537b2ccd57bf3bf6e2c7d99da7d6d48ce1eda512",
+    "backdrop_url": null
    },
    {
     "id": "x1:5020",
@@ -2181,7 +2200,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "2cd75a0043d7de9d659c1f0d3880120a07f7704a"
+    "remote_key": "2cd75a0043d7de9d659c1f0d3880120a07f7704a",
+    "backdrop_url": null
    },
    {
     "id": "x1:5021",
@@ -2197,7 +2217,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "6c8b6b1d264bfa46dcf6cc9071b0076f34e6ef77"
+    "remote_key": "6c8b6b1d264bfa46dcf6cc9071b0076f34e6ef77",
+    "backdrop_url": null
    },
    {
     "id": "x1:5022",
@@ -2213,7 +2234,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "5e0c6380e62b7175173a89bc5e0fe50e476f8ea6"
+    "remote_key": "5e0c6380e62b7175173a89bc5e0fe50e476f8ea6",
+    "backdrop_url": null
    },
    {
     "id": "x1:5023",
@@ -2229,7 +2251,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "ce8c0768bb863e7599ac76ce066b0c8151ebb692"
+    "remote_key": "ce8c0768bb863e7599ac76ce066b0c8151ebb692",
+    "backdrop_url": null
    },
    {
     "id": "x1:5024",
@@ -2245,7 +2268,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "e01a9379b416d301772c76d9c4010a0abdc36e69"
+    "remote_key": "e01a9379b416d301772c76d9c4010a0abdc36e69",
+    "backdrop_url": null
    },
    {
     "id": "x1:5025",
@@ -2261,7 +2285,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "74b49a96695d0be1671e09d456822d2c6fcc0aa4"
+    "remote_key": "74b49a96695d0be1671e09d456822d2c6fcc0aa4",
+    "backdrop_url": null
    },
    {
     "id": "x1:5026",
@@ -2277,7 +2302,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "260d3c1ccd50ca58cd9898cc4630c4c951b8d310"
+    "remote_key": "260d3c1ccd50ca58cd9898cc4630c4c951b8d310",
+    "backdrop_url": null
    },
    {
     "id": "x1:5027",
@@ -2293,7 +2319,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "ddab96d380cf5b98ada9583285ac729a55216f2a"
+    "remote_key": "ddab96d380cf5b98ada9583285ac729a55216f2a",
+    "backdrop_url": null
    },
    {
     "id": "x1:5028",
@@ -2309,7 +2336,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "f99c6540cf8902928507deb77d5dadc705356941"
+    "remote_key": "f99c6540cf8902928507deb77d5dadc705356941",
+    "backdrop_url": null
    },
    {
     "id": "x1:5029",
@@ -2325,7 +2353,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "d8ee208c72f78d90c4016bb27ad576325185b421"
+    "remote_key": "d8ee208c72f78d90c4016bb27ad576325185b421",
+    "backdrop_url": null
    },
    {
     "id": "x1:5030",
@@ -2341,7 +2370,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "4f2994629b4d6f1e15442447ce88c2c1fdf03bda"
+    "remote_key": "4f2994629b4d6f1e15442447ce88c2c1fdf03bda",
+    "backdrop_url": null
    },
    {
     "id": "x1:5031",
@@ -2357,7 +2387,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "a2a58177ed4aaa45d4a6412011ee1158661b7733"
+    "remote_key": "a2a58177ed4aaa45d4a6412011ee1158661b7733",
+    "backdrop_url": null
    },
    {
     "id": "x1:5032",
@@ -2373,7 +2404,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "a8a6fc7516b4adf7240cb51569d665ed9866a45b"
+    "remote_key": "a8a6fc7516b4adf7240cb51569d665ed9866a45b",
+    "backdrop_url": null
    },
    {
     "id": "x1:5033",
@@ -2389,7 +2421,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "e807132741bb3fa5d9fc2d4607d8f99ea0b05cb9"
+    "remote_key": "e807132741bb3fa5d9fc2d4607d8f99ea0b05cb9",
+    "backdrop_url": null
    },
    {
     "id": "x1:5034",
@@ -2405,7 +2438,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "dee20363ca6e57793e90b20aa64ad0f2d57d7b3c"
+    "remote_key": "dee20363ca6e57793e90b20aa64ad0f2d57d7b3c",
+    "backdrop_url": null
    },
    {
     "id": "x1:5035",
@@ -2421,7 +2455,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "51cda9553ad6bdb10250b285e4ed8be94a8ab792"
+    "remote_key": "51cda9553ad6bdb10250b285e4ed8be94a8ab792",
+    "backdrop_url": null
    },
    {
     "id": "x1:5036",
@@ -2437,7 +2472,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "07390f434746110d28bd754393d1aa644f984210"
+    "remote_key": "07390f434746110d28bd754393d1aa644f984210",
+    "backdrop_url": null
    },
    {
     "id": "x1:5037",
@@ -2453,7 +2489,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "0007efa02b255e7595100b16ea95322debe6b771"
+    "remote_key": "0007efa02b255e7595100b16ea95322debe6b771",
+    "backdrop_url": null
    },
    {
     "id": "x1:5038",
@@ -2469,7 +2506,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "838a82e3ea7d2f47049ab855a3fbe8a3c60283b5"
+    "remote_key": "838a82e3ea7d2f47049ab855a3fbe8a3c60283b5",
+    "backdrop_url": null
    },
    {
     "id": "x1:5039",
@@ -2485,7 +2523,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "b5cc8da8de21538acf6f1f6e4c6ddd8755135689"
+    "remote_key": "b5cc8da8de21538acf6f1f6e4c6ddd8755135689",
+    "backdrop_url": null
    },
    {
     "id": "x1:5040",
@@ -2501,7 +2540,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "b579162d844eaf5aff04463bef1936539ef3baa3"
+    "remote_key": "b579162d844eaf5aff04463bef1936539ef3baa3",
+    "backdrop_url": null
    },
    {
     "id": "x1:5041",
@@ -2517,7 +2557,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "4f9ec37c45661a7b20fff377e1d9a7baab8f0fdf"
+    "remote_key": "4f9ec37c45661a7b20fff377e1d9a7baab8f0fdf",
+    "backdrop_url": null
    },
    {
     "id": "x1:5042",
@@ -2533,7 +2574,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "84902d235ccb5dae00f9cf3a88a4617387671f89"
+    "remote_key": "84902d235ccb5dae00f9cf3a88a4617387671f89",
+    "backdrop_url": null
    },
    {
     "id": "x1:5043",
@@ -2549,7 +2591,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "d8b10574e91ee4ecaff47a7485d1102d3f12d801"
+    "remote_key": "d8b10574e91ee4ecaff47a7485d1102d3f12d801",
+    "backdrop_url": null
    },
    {
     "id": "x1:5044",
@@ -2565,7 +2608,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "d239286bf5157e50b197d3d3e2245c44c50bd922"
+    "remote_key": "d239286bf5157e50b197d3d3e2245c44c50bd922",
+    "backdrop_url": null
    },
    {
     "id": "x1:5045",
@@ -2581,7 +2625,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "79a579e3a9af6f5feecf20f3eb5a4eb5251e2838"
+    "remote_key": "79a579e3a9af6f5feecf20f3eb5a4eb5251e2838",
+    "backdrop_url": null
    },
    {
     "id": "x1:5046",
@@ -2597,7 +2642,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "a55c3d98e93c8745e54fcca9a114a12931a6dd3c"
+    "remote_key": "a55c3d98e93c8745e54fcca9a114a12931a6dd3c",
+    "backdrop_url": null
    },
    {
     "id": "x1:5047",
@@ -2613,7 +2659,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "fea38373b3f8b8579b0b419848d6534984c026bc"
+    "remote_key": "fea38373b3f8b8579b0b419848d6534984c026bc",
+    "backdrop_url": null
    },
    {
     "id": "x1:5048",
@@ -2629,7 +2676,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "ac0ecaa7b921038ce4f6e37e8bc0d590239a0971"
+    "remote_key": "ac0ecaa7b921038ce4f6e37e8bc0d590239a0971",
+    "backdrop_url": null
    },
    {
     "id": "x1:5049",
@@ -2645,7 +2693,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "d396585ec673e5b570a77734482520e9b24addf2"
+    "remote_key": "d396585ec673e5b570a77734482520e9b24addf2",
+    "backdrop_url": null
    },
    {
     "id": "x1:5050",
@@ -2661,7 +2710,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "92644e67052484dead7c63392e595d9b04f8c41c"
+    "remote_key": "92644e67052484dead7c63392e595d9b04f8c41c",
+    "backdrop_url": null
    },
    {
     "id": "x1:5051",
@@ -2677,7 +2727,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "314f473c2f30985dc7370a4e87e2b6dd98c58a24"
+    "remote_key": "314f473c2f30985dc7370a4e87e2b6dd98c58a24",
+    "backdrop_url": null
    },
    {
     "id": "x1:5052",
@@ -2693,7 +2744,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "290de007aac00d2c8f93d619cf939f0dc347d2db"
+    "remote_key": "290de007aac00d2c8f93d619cf939f0dc347d2db",
+    "backdrop_url": null
    },
    {
     "id": "x1:5053",
@@ -2709,7 +2761,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "d032559cab86bfdb29e112d4747ecea7fb1517d6"
+    "remote_key": "d032559cab86bfdb29e112d4747ecea7fb1517d6",
+    "backdrop_url": null
    },
    {
     "id": "x1:5054",
@@ -2725,7 +2778,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "e64304252cbb5d4755658b68b60fc6497f613086"
+    "remote_key": "e64304252cbb5d4755658b68b60fc6497f613086",
+    "backdrop_url": null
    },
    {
     "id": "x1:5055",
@@ -2741,7 +2795,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "90f393d33919df4eb03df3b2e9d1b06f471d5b60"
+    "remote_key": "90f393d33919df4eb03df3b2e9d1b06f471d5b60",
+    "backdrop_url": null
    },
    {
     "id": "x1:5056",
@@ -2757,7 +2812,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "f9948dda80121fce80600ab6c81f4911fab7447e"
+    "remote_key": "f9948dda80121fce80600ab6c81f4911fab7447e",
+    "backdrop_url": null
    },
    {
     "id": "x1:5057",
@@ -2773,7 +2829,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "dfd9b6ee23be6dda9595f9712cafa187ddf27235"
+    "remote_key": "dfd9b6ee23be6dda9595f9712cafa187ddf27235",
+    "backdrop_url": null
    },
    {
     "id": "x1:5058",
@@ -2789,7 +2846,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "9e6480c4327cdda86baa0fac859a4d1e9aa66953"
+    "remote_key": "9e6480c4327cdda86baa0fac859a4d1e9aa66953",
+    "backdrop_url": null
    },
    {
     "id": "x1:5059",
@@ -2805,7 +2863,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "30ab5dd2694c1d7bd5ebef9bcb4216436d6fcbf7"
+    "remote_key": "30ab5dd2694c1d7bd5ebef9bcb4216436d6fcbf7",
+    "backdrop_url": null
    },
    {
     "id": "x1:5060",
@@ -2821,7 +2880,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "970ae3024cb45f6709dfe571ed66082bef40ddc7"
+    "remote_key": "970ae3024cb45f6709dfe571ed66082bef40ddc7",
+    "backdrop_url": null
    },
    {
     "id": "x1:5061",
@@ -2837,7 +2897,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "974a3c5762ef891c5c32129e39f644db96278de8"
+    "remote_key": "974a3c5762ef891c5c32129e39f644db96278de8",
+    "backdrop_url": null
    },
    {
     "id": "x1:5062",
@@ -2853,7 +2914,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "228c9160bd09532a95b4e14f19a15ac7c292f082"
+    "remote_key": "228c9160bd09532a95b4e14f19a15ac7c292f082",
+    "backdrop_url": null
    },
    {
     "id": "x1:5063",
@@ -2869,7 +2931,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "78c6384865d5d372cd033ccae1b8bb485caa9d90"
+    "remote_key": "78c6384865d5d372cd033ccae1b8bb485caa9d90",
+    "backdrop_url": null
    },
    {
     "id": "m1:m:playlist-movie-one-2018",
@@ -2885,7 +2948,8 @@
     "details_fetched_at": 1790942400000,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "5b2bd23ab01c226dd467513b731ea2af9810862a"
+    "remote_key": "5b2bd23ab01c226dd467513b731ea2af9810862a",
+    "backdrop_url": null
    },
    {
     "id": "m1:m:playlist-movie-two-2019",
@@ -2901,10 +2965,12 @@
     "details_fetched_at": 1790942400000,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "05bb2d972b65b10df6f3fb899182381d4c5c9f37"
+    "remote_key": "05bb2d972b65b10df6f3fb899182381d4c5c9f37",
+    "backdrop_url": null
    }
   ],
   "pending_channel_sync": [],
+  "pending_title_sync": [],
   "playback_progress": [],
   "profile_stash": [
    {
@@ -5159,7 +5225,7 @@
   "schema_meta": [
    {
     "key": "version",
-    "value": "16"
+    "value": "19"
    },
    {
     "key": "display_name_version",
@@ -5332,7 +5398,8 @@
     "episodes_fetched_at": 1790942400000,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "eb131e7d62be870c73fb692b651e12c65e649679"
+    "remote_key": "eb131e7d62be870c73fb692b651e12c65e649679",
+    "release_year": 2025
    },
    {
     "id": "x1:802",
@@ -5346,7 +5413,8 @@
     "episodes_fetched_at": 1790942400000,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "6a290e342bf6fee2a084e4d169908d3121fa42a4"
+    "remote_key": "6a290e342bf6fee2a084e4d169908d3121fa42a4",
+    "release_year": null
    },
    {
     "id": "x1:803",
@@ -5360,7 +5428,8 @@
     "episodes_fetched_at": 1790942400000,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "95b9d557cee59c4ed866db8a75be8b2ec1a6aa12"
+    "remote_key": "95b9d557cee59c4ed866db8a75be8b2ec1a6aa12",
+    "release_year": null
    },
    {
     "id": "x1:804",
@@ -5374,7 +5443,8 @@
     "episodes_fetched_at": 1790942400000,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "a8cc0696501d671f055771d3fc06fa53ee4ebc15"
+    "remote_key": "a8cc0696501d671f055771d3fc06fa53ee4ebc15",
+    "release_year": 2026
    },
    {
     "id": "x1:805",
@@ -5388,7 +5458,8 @@
     "episodes_fetched_at": 1790942400000,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "22406aa631b69dd1d6d7a8b4451103ba62ef55e8"
+    "remote_key": "22406aa631b69dd1d6d7a8b4451103ba62ef55e8",
+    "release_year": 2025
    },
    {
     "id": "x1:806",
@@ -5402,7 +5473,8 @@
     "episodes_fetched_at": 1790942400000,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "cf1ebe9c3828a6ae4dc136eac3d18e802248fe9c"
+    "remote_key": "cf1ebe9c3828a6ae4dc136eac3d18e802248fe9c",
+    "release_year": null
    },
    {
     "id": "x1:807",
@@ -5416,7 +5488,8 @@
     "episodes_fetched_at": 1790942400000,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "c3bcd4cc606d072c0cfa30e82e72dc5aeb0896b5"
+    "remote_key": "c3bcd4cc606d072c0cfa30e82e72dc5aeb0896b5",
+    "release_year": null
    },
    {
     "id": "x1:808",
@@ -5430,7 +5503,8 @@
     "episodes_fetched_at": 1790942400000,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "d42280910837a3997e1dd91f468e1e47def469f3"
+    "remote_key": "d42280910837a3997e1dd91f468e1e47def469f3",
+    "release_year": 2026
    },
    {
     "id": "x1:809",
@@ -5444,7 +5518,8 @@
     "episodes_fetched_at": 1790942400000,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "49cbda4461235ccf301e67e9b310b88ed8835e46"
+    "remote_key": "49cbda4461235ccf301e67e9b310b88ed8835e46",
+    "release_year": 2025
    },
    {
     "id": "x1:810",
@@ -5458,7 +5533,8 @@
     "episodes_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "82100a3f148b79a413d6dae569826f6ded72d2cf"
+    "remote_key": "82100a3f148b79a413d6dae569826f6ded72d2cf",
+    "release_year": null
    },
    {
     "id": "x1:811",
@@ -5472,7 +5548,8 @@
     "episodes_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "03cf74d15cbeccde8c6b3efa15f73d747d3fe072"
+    "remote_key": "03cf74d15cbeccde8c6b3efa15f73d747d3fe072",
+    "release_year": null
    },
    {
     "id": "x1:812",
@@ -5486,7 +5563,8 @@
     "episodes_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "fae95ce112be102dec7e60a82ef1154b47ba7685"
+    "remote_key": "fae95ce112be102dec7e60a82ef1154b47ba7685",
+    "release_year": 2026
    },
    {
     "id": "x1:813",
@@ -5500,7 +5578,8 @@
     "episodes_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "158b58a05c44b66617e22430530db6dc65d84c89"
+    "remote_key": "158b58a05c44b66617e22430530db6dc65d84c89",
+    "release_year": 2025
    },
    {
     "id": "x1:814",
@@ -5514,7 +5593,8 @@
     "episodes_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "24b3a8d57fcf874e1c33f2a87e33a3b8a42d7050"
+    "remote_key": "24b3a8d57fcf874e1c33f2a87e33a3b8a42d7050",
+    "release_year": null
    },
    {
     "id": "x1:815",
@@ -5528,7 +5608,8 @@
     "episodes_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "d14c0f5faa73d07fa86bc05fff561011e5971ef8"
+    "remote_key": "d14c0f5faa73d07fa86bc05fff561011e5971ef8",
+    "release_year": null
    },
    {
     "id": "x1:816",
@@ -5542,7 +5623,8 @@
     "episodes_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "f6eaff5eaef68788d3064b6f3278791ee6a7c786"
+    "remote_key": "f6eaff5eaef68788d3064b6f3278791ee6a7c786",
+    "release_year": 2026
    },
    {
     "id": "m1:s:the-playlist-show",
@@ -5556,7 +5638,8 @@
     "episodes_fetched_at": 1790942400000,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "b9687eb7e9428bda16ae4822ca1d07b48e876a9d"
+    "remote_key": "b9687eb7e9428bda16ae4822ca1d07b48e876a9d",
+    "release_year": null
    },
    {
     "id": "m1:s:another-show",
@@ -5570,7 +5653,8 @@
     "episodes_fetched_at": 1790942400000,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "5798f4afbafb8c40c79cd2578a38a172349e5c38"
+    "remote_key": "5798f4afbafb8c40c79cd2578a38a172349e5c38",
+    "release_year": null
    }
   ],
   "series_categories": [
@@ -7318,7 +7402,8 @@
     "details_fetched_at": 1790942400000,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "83c0e31c6fac358dd5ad895532cba15b9c65faad"
+    "remote_key": "83c0e31c6fac358dd5ad895532cba15b9c65faad",
+    "backdrop_url": null
    },
    {
     "id": "x1:5002",
@@ -7334,7 +7419,8 @@
     "details_fetched_at": 1790942400000,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "3aea0d8611449db65f935399a3f954a26a04b5b2"
+    "remote_key": "3aea0d8611449db65f935399a3f954a26a04b5b2",
+    "backdrop_url": null
    },
    {
     "id": "x1:5003",
@@ -7350,7 +7436,8 @@
     "details_fetched_at": 1790942400000,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "8d976b992abce4f0d5cd3fe0f1e403df39bf55b3"
+    "remote_key": "8d976b992abce4f0d5cd3fe0f1e403df39bf55b3",
+    "backdrop_url": null
    },
    {
     "id": "x1:5004",
@@ -7366,7 +7453,8 @@
     "details_fetched_at": 1790942400000,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "7187ff87f1b56f8bcb002c583217ebc7e2945b6a"
+    "remote_key": "7187ff87f1b56f8bcb002c583217ebc7e2945b6a",
+    "backdrop_url": null
    },
    {
     "id": "x1:5005",
@@ -7382,7 +7470,8 @@
     "details_fetched_at": 1790942400000,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "c3f4588d0929698a5f3fac32963a37d1fa96684e"
+    "remote_key": "c3f4588d0929698a5f3fac32963a37d1fa96684e",
+    "backdrop_url": null
    },
    {
     "id": "x1:5006",
@@ -7398,7 +7487,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "53b8f023f4310dded0291cda4d0ebde1331806fe"
+    "remote_key": "53b8f023f4310dded0291cda4d0ebde1331806fe",
+    "backdrop_url": null
    },
    {
     "id": "x1:5007",
@@ -7414,7 +7504,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "5a09ffa586fa4eb5beff4b0ed96b4da88c896b59"
+    "remote_key": "5a09ffa586fa4eb5beff4b0ed96b4da88c896b59",
+    "backdrop_url": null
    },
    {
     "id": "x1:5008",
@@ -7430,7 +7521,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "13756af37016be645b4ee8bcdf79d3778cdacedf"
+    "remote_key": "13756af37016be645b4ee8bcdf79d3778cdacedf",
+    "backdrop_url": null
    },
    {
     "id": "x1:5009",
@@ -7446,7 +7538,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "dd63cb6e5e6d0ad6adf92e2b1a0c9818f1192bae"
+    "remote_key": "dd63cb6e5e6d0ad6adf92e2b1a0c9818f1192bae",
+    "backdrop_url": null
    },
    {
     "id": "x1:5010",
@@ -7462,7 +7555,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "dc20f4537014294873014756dd99f5aa4f143f55"
+    "remote_key": "dc20f4537014294873014756dd99f5aa4f143f55",
+    "backdrop_url": null
    },
    {
     "id": "x1:5011",
@@ -7478,7 +7572,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "b255b9a32a57a32ac70d8dca5fc68c56dbf57356"
+    "remote_key": "b255b9a32a57a32ac70d8dca5fc68c56dbf57356",
+    "backdrop_url": null
    },
    {
     "id": "x1:5012",
@@ -7494,7 +7589,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "bf440b7b3690058867efa484e7c8f98a721829b4"
+    "remote_key": "bf440b7b3690058867efa484e7c8f98a721829b4",
+    "backdrop_url": null
    },
    {
     "id": "x1:5013",
@@ -7510,7 +7606,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "6eff2c3a295c6077099ca4066f1ec748d13b3533"
+    "remote_key": "6eff2c3a295c6077099ca4066f1ec748d13b3533",
+    "backdrop_url": null
    },
    {
     "id": "x1:5014",
@@ -7526,7 +7623,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "53d2af07ca7f12e44d07d7cef9926977825fd964"
+    "remote_key": "53d2af07ca7f12e44d07d7cef9926977825fd964",
+    "backdrop_url": null
    },
    {
     "id": "x1:5015",
@@ -7542,7 +7640,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "521c83229dc3bafd23cad0794231df227392262d"
+    "remote_key": "521c83229dc3bafd23cad0794231df227392262d",
+    "backdrop_url": null
    },
    {
     "id": "x1:5016",
@@ -7558,7 +7657,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "a9094c61960f26edb749d577b6f593f8fd138e97"
+    "remote_key": "a9094c61960f26edb749d577b6f593f8fd138e97",
+    "backdrop_url": null
    },
    {
     "id": "x1:5017",
@@ -7574,7 +7674,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "0e9951948072221f9dfade2562624729ea50a9d1"
+    "remote_key": "0e9951948072221f9dfade2562624729ea50a9d1",
+    "backdrop_url": null
    },
    {
     "id": "x1:5018",
@@ -7590,7 +7691,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "b5a30a94ee8847c5d0981d31f1fff80ee68491dd"
+    "remote_key": "b5a30a94ee8847c5d0981d31f1fff80ee68491dd",
+    "backdrop_url": null
    },
    {
     "id": "x1:5019",
@@ -7606,7 +7708,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "537b2ccd57bf3bf6e2c7d99da7d6d48ce1eda512"
+    "remote_key": "537b2ccd57bf3bf6e2c7d99da7d6d48ce1eda512",
+    "backdrop_url": null
    },
    {
     "id": "x1:5020",
@@ -7622,7 +7725,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "2cd75a0043d7de9d659c1f0d3880120a07f7704a"
+    "remote_key": "2cd75a0043d7de9d659c1f0d3880120a07f7704a",
+    "backdrop_url": null
    },
    {
     "id": "x1:5021",
@@ -7638,7 +7742,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "6c8b6b1d264bfa46dcf6cc9071b0076f34e6ef77"
+    "remote_key": "6c8b6b1d264bfa46dcf6cc9071b0076f34e6ef77",
+    "backdrop_url": null
    },
    {
     "id": "x1:5022",
@@ -7654,7 +7759,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "5e0c6380e62b7175173a89bc5e0fe50e476f8ea6"
+    "remote_key": "5e0c6380e62b7175173a89bc5e0fe50e476f8ea6",
+    "backdrop_url": null
    },
    {
     "id": "x1:5023",
@@ -7670,7 +7776,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "ce8c0768bb863e7599ac76ce066b0c8151ebb692"
+    "remote_key": "ce8c0768bb863e7599ac76ce066b0c8151ebb692",
+    "backdrop_url": null
    },
    {
     "id": "x1:5024",
@@ -7686,7 +7793,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "e01a9379b416d301772c76d9c4010a0abdc36e69"
+    "remote_key": "e01a9379b416d301772c76d9c4010a0abdc36e69",
+    "backdrop_url": null
    },
    {
     "id": "x1:5025",
@@ -7702,7 +7810,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "74b49a96695d0be1671e09d456822d2c6fcc0aa4"
+    "remote_key": "74b49a96695d0be1671e09d456822d2c6fcc0aa4",
+    "backdrop_url": null
    },
    {
     "id": "x1:5026",
@@ -7718,7 +7827,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "260d3c1ccd50ca58cd9898cc4630c4c951b8d310"
+    "remote_key": "260d3c1ccd50ca58cd9898cc4630c4c951b8d310",
+    "backdrop_url": null
    },
    {
     "id": "x1:5027",
@@ -7734,7 +7844,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "ddab96d380cf5b98ada9583285ac729a55216f2a"
+    "remote_key": "ddab96d380cf5b98ada9583285ac729a55216f2a",
+    "backdrop_url": null
    },
    {
     "id": "x1:5028",
@@ -7750,7 +7861,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "f99c6540cf8902928507deb77d5dadc705356941"
+    "remote_key": "f99c6540cf8902928507deb77d5dadc705356941",
+    "backdrop_url": null
    },
    {
     "id": "x1:5029",
@@ -7766,7 +7878,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "d8ee208c72f78d90c4016bb27ad576325185b421"
+    "remote_key": "d8ee208c72f78d90c4016bb27ad576325185b421",
+    "backdrop_url": null
    },
    {
     "id": "x1:5030",
@@ -7782,7 +7895,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "4f2994629b4d6f1e15442447ce88c2c1fdf03bda"
+    "remote_key": "4f2994629b4d6f1e15442447ce88c2c1fdf03bda",
+    "backdrop_url": null
    },
    {
     "id": "x1:5031",
@@ -7798,7 +7912,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "a2a58177ed4aaa45d4a6412011ee1158661b7733"
+    "remote_key": "a2a58177ed4aaa45d4a6412011ee1158661b7733",
+    "backdrop_url": null
    },
    {
     "id": "x1:5032",
@@ -7814,7 +7929,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "a8a6fc7516b4adf7240cb51569d665ed9866a45b"
+    "remote_key": "a8a6fc7516b4adf7240cb51569d665ed9866a45b",
+    "backdrop_url": null
    },
    {
     "id": "x1:5033",
@@ -7830,7 +7946,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "e807132741bb3fa5d9fc2d4607d8f99ea0b05cb9"
+    "remote_key": "e807132741bb3fa5d9fc2d4607d8f99ea0b05cb9",
+    "backdrop_url": null
    },
    {
     "id": "x1:5034",
@@ -7846,7 +7963,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "dee20363ca6e57793e90b20aa64ad0f2d57d7b3c"
+    "remote_key": "dee20363ca6e57793e90b20aa64ad0f2d57d7b3c",
+    "backdrop_url": null
    },
    {
     "id": "x1:5035",
@@ -7862,7 +7980,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "51cda9553ad6bdb10250b285e4ed8be94a8ab792"
+    "remote_key": "51cda9553ad6bdb10250b285e4ed8be94a8ab792",
+    "backdrop_url": null
    },
    {
     "id": "x1:5036",
@@ -7878,7 +7997,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "07390f434746110d28bd754393d1aa644f984210"
+    "remote_key": "07390f434746110d28bd754393d1aa644f984210",
+    "backdrop_url": null
    },
    {
     "id": "x1:5037",
@@ -7894,7 +8014,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "0007efa02b255e7595100b16ea95322debe6b771"
+    "remote_key": "0007efa02b255e7595100b16ea95322debe6b771",
+    "backdrop_url": null
    },
    {
     "id": "x1:5038",
@@ -7910,7 +8031,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "838a82e3ea7d2f47049ab855a3fbe8a3c60283b5"
+    "remote_key": "838a82e3ea7d2f47049ab855a3fbe8a3c60283b5",
+    "backdrop_url": null
    },
    {
     "id": "x1:5039",
@@ -7926,7 +8048,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "b5cc8da8de21538acf6f1f6e4c6ddd8755135689"
+    "remote_key": "b5cc8da8de21538acf6f1f6e4c6ddd8755135689",
+    "backdrop_url": null
    },
    {
     "id": "x1:5040",
@@ -7942,7 +8065,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "b579162d844eaf5aff04463bef1936539ef3baa3"
+    "remote_key": "b579162d844eaf5aff04463bef1936539ef3baa3",
+    "backdrop_url": null
    },
    {
     "id": "x1:5041",
@@ -7958,7 +8082,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "4f9ec37c45661a7b20fff377e1d9a7baab8f0fdf"
+    "remote_key": "4f9ec37c45661a7b20fff377e1d9a7baab8f0fdf",
+    "backdrop_url": null
    },
    {
     "id": "x1:5042",
@@ -7974,7 +8099,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "84902d235ccb5dae00f9cf3a88a4617387671f89"
+    "remote_key": "84902d235ccb5dae00f9cf3a88a4617387671f89",
+    "backdrop_url": null
    },
    {
     "id": "x1:5043",
@@ -7990,7 +8116,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "d8b10574e91ee4ecaff47a7485d1102d3f12d801"
+    "remote_key": "d8b10574e91ee4ecaff47a7485d1102d3f12d801",
+    "backdrop_url": null
    },
    {
     "id": "x1:5044",
@@ -8006,7 +8133,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "d239286bf5157e50b197d3d3e2245c44c50bd922"
+    "remote_key": "d239286bf5157e50b197d3d3e2245c44c50bd922",
+    "backdrop_url": null
    },
    {
     "id": "x1:5045",
@@ -8022,7 +8150,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "79a579e3a9af6f5feecf20f3eb5a4eb5251e2838"
+    "remote_key": "79a579e3a9af6f5feecf20f3eb5a4eb5251e2838",
+    "backdrop_url": null
    },
    {
     "id": "x1:5046",
@@ -8038,7 +8167,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "a55c3d98e93c8745e54fcca9a114a12931a6dd3c"
+    "remote_key": "a55c3d98e93c8745e54fcca9a114a12931a6dd3c",
+    "backdrop_url": null
    },
    {
     "id": "x1:5047",
@@ -8054,7 +8184,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "fea38373b3f8b8579b0b419848d6534984c026bc"
+    "remote_key": "fea38373b3f8b8579b0b419848d6534984c026bc",
+    "backdrop_url": null
    },
    {
     "id": "x1:5048",
@@ -8070,7 +8201,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "ac0ecaa7b921038ce4f6e37e8bc0d590239a0971"
+    "remote_key": "ac0ecaa7b921038ce4f6e37e8bc0d590239a0971",
+    "backdrop_url": null
    },
    {
     "id": "x1:5049",
@@ -8086,7 +8218,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "d396585ec673e5b570a77734482520e9b24addf2"
+    "remote_key": "d396585ec673e5b570a77734482520e9b24addf2",
+    "backdrop_url": null
    },
    {
     "id": "x1:5050",
@@ -8102,7 +8235,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "92644e67052484dead7c63392e595d9b04f8c41c"
+    "remote_key": "92644e67052484dead7c63392e595d9b04f8c41c",
+    "backdrop_url": null
    },
    {
     "id": "x1:5051",
@@ -8118,7 +8252,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "314f473c2f30985dc7370a4e87e2b6dd98c58a24"
+    "remote_key": "314f473c2f30985dc7370a4e87e2b6dd98c58a24",
+    "backdrop_url": null
    },
    {
     "id": "x1:5052",
@@ -8134,7 +8269,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "290de007aac00d2c8f93d619cf939f0dc347d2db"
+    "remote_key": "290de007aac00d2c8f93d619cf939f0dc347d2db",
+    "backdrop_url": null
    },
    {
     "id": "x1:5053",
@@ -8150,7 +8286,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "d032559cab86bfdb29e112d4747ecea7fb1517d6"
+    "remote_key": "d032559cab86bfdb29e112d4747ecea7fb1517d6",
+    "backdrop_url": null
    },
    {
     "id": "x1:5054",
@@ -8166,7 +8303,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "e64304252cbb5d4755658b68b60fc6497f613086"
+    "remote_key": "e64304252cbb5d4755658b68b60fc6497f613086",
+    "backdrop_url": null
    },
    {
     "id": "x1:5055",
@@ -8182,7 +8320,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "90f393d33919df4eb03df3b2e9d1b06f471d5b60"
+    "remote_key": "90f393d33919df4eb03df3b2e9d1b06f471d5b60",
+    "backdrop_url": null
    },
    {
     "id": "x1:5056",
@@ -8198,7 +8337,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "f9948dda80121fce80600ab6c81f4911fab7447e"
+    "remote_key": "f9948dda80121fce80600ab6c81f4911fab7447e",
+    "backdrop_url": null
    },
    {
     "id": "x1:5057",
@@ -8214,7 +8354,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "dfd9b6ee23be6dda9595f9712cafa187ddf27235"
+    "remote_key": "dfd9b6ee23be6dda9595f9712cafa187ddf27235",
+    "backdrop_url": null
    },
    {
     "id": "x1:5058",
@@ -8230,7 +8371,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "9e6480c4327cdda86baa0fac859a4d1e9aa66953"
+    "remote_key": "9e6480c4327cdda86baa0fac859a4d1e9aa66953",
+    "backdrop_url": null
    },
    {
     "id": "x1:5059",
@@ -8246,7 +8388,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "30ab5dd2694c1d7bd5ebef9bcb4216436d6fcbf7"
+    "remote_key": "30ab5dd2694c1d7bd5ebef9bcb4216436d6fcbf7",
+    "backdrop_url": null
    },
    {
     "id": "x1:5060",
@@ -8262,7 +8405,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "970ae3024cb45f6709dfe571ed66082bef40ddc7"
+    "remote_key": "970ae3024cb45f6709dfe571ed66082bef40ddc7",
+    "backdrop_url": null
    },
    {
     "id": "x1:5061",
@@ -8278,7 +8422,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "974a3c5762ef891c5c32129e39f644db96278de8"
+    "remote_key": "974a3c5762ef891c5c32129e39f644db96278de8",
+    "backdrop_url": null
    },
    {
     "id": "x1:5062",
@@ -8294,7 +8439,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "228c9160bd09532a95b4e14f19a15ac7c292f082"
+    "remote_key": "228c9160bd09532a95b4e14f19a15ac7c292f082",
+    "backdrop_url": null
    },
    {
     "id": "x1:5063",
@@ -8310,7 +8456,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "78c6384865d5d372cd033ccae1b8bb485caa9d90"
+    "remote_key": "78c6384865d5d372cd033ccae1b8bb485caa9d90",
+    "backdrop_url": null
    },
    {
     "id": "m1:m:playlist-movie-one-2018",
@@ -8326,7 +8473,8 @@
     "details_fetched_at": 1790942400000,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "5b2bd23ab01c226dd467513b731ea2af9810862a"
+    "remote_key": "5b2bd23ab01c226dd467513b731ea2af9810862a",
+    "backdrop_url": null
    },
    {
     "id": "m1:m:playlist-movie-two-2019",
@@ -8342,10 +8490,12 @@
     "details_fetched_at": 1790942400000,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "05bb2d972b65b10df6f3fb899182381d4c5c9f37"
+    "remote_key": "05bb2d972b65b10df6f3fb899182381d4c5c9f37",
+    "backdrop_url": null
    }
   ],
   "pending_channel_sync": [],
+  "pending_title_sync": [],
   "playback_progress": [
    {
     "item_type": "movie",
@@ -10561,7 +10711,7 @@
   "schema_meta": [
    {
     "key": "version",
-    "value": "16"
+    "value": "19"
    },
    {
     "key": "display_name_version",
@@ -10734,7 +10884,8 @@
     "episodes_fetched_at": 1790942400000,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "eb131e7d62be870c73fb692b651e12c65e649679"
+    "remote_key": "eb131e7d62be870c73fb692b651e12c65e649679",
+    "release_year": 2025
    },
    {
     "id": "x1:802",
@@ -10748,7 +10899,8 @@
     "episodes_fetched_at": 1790942400000,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "6a290e342bf6fee2a084e4d169908d3121fa42a4"
+    "remote_key": "6a290e342bf6fee2a084e4d169908d3121fa42a4",
+    "release_year": null
    },
    {
     "id": "x1:803",
@@ -10762,7 +10914,8 @@
     "episodes_fetched_at": 1790942400000,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "95b9d557cee59c4ed866db8a75be8b2ec1a6aa12"
+    "remote_key": "95b9d557cee59c4ed866db8a75be8b2ec1a6aa12",
+    "release_year": null
    },
    {
     "id": "x1:804",
@@ -10776,7 +10929,8 @@
     "episodes_fetched_at": 1790942400000,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "a8cc0696501d671f055771d3fc06fa53ee4ebc15"
+    "remote_key": "a8cc0696501d671f055771d3fc06fa53ee4ebc15",
+    "release_year": 2026
    },
    {
     "id": "x1:805",
@@ -10790,7 +10944,8 @@
     "episodes_fetched_at": 1790942400000,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "22406aa631b69dd1d6d7a8b4451103ba62ef55e8"
+    "remote_key": "22406aa631b69dd1d6d7a8b4451103ba62ef55e8",
+    "release_year": 2025
    },
    {
     "id": "x1:806",
@@ -10804,7 +10959,8 @@
     "episodes_fetched_at": 1790942400000,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "cf1ebe9c3828a6ae4dc136eac3d18e802248fe9c"
+    "remote_key": "cf1ebe9c3828a6ae4dc136eac3d18e802248fe9c",
+    "release_year": null
    },
    {
     "id": "x1:807",
@@ -10818,7 +10974,8 @@
     "episodes_fetched_at": 1790942400000,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "c3bcd4cc606d072c0cfa30e82e72dc5aeb0896b5"
+    "remote_key": "c3bcd4cc606d072c0cfa30e82e72dc5aeb0896b5",
+    "release_year": null
    },
    {
     "id": "x1:808",
@@ -10832,7 +10989,8 @@
     "episodes_fetched_at": 1790942400000,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "d42280910837a3997e1dd91f468e1e47def469f3"
+    "remote_key": "d42280910837a3997e1dd91f468e1e47def469f3",
+    "release_year": 2026
    },
    {
     "id": "x1:809",
@@ -10846,7 +11004,8 @@
     "episodes_fetched_at": 1790942400000,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "49cbda4461235ccf301e67e9b310b88ed8835e46"
+    "remote_key": "49cbda4461235ccf301e67e9b310b88ed8835e46",
+    "release_year": 2025
    },
    {
     "id": "x1:810",
@@ -10860,7 +11019,8 @@
     "episodes_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "82100a3f148b79a413d6dae569826f6ded72d2cf"
+    "remote_key": "82100a3f148b79a413d6dae569826f6ded72d2cf",
+    "release_year": null
    },
    {
     "id": "x1:811",
@@ -10874,7 +11034,8 @@
     "episodes_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "03cf74d15cbeccde8c6b3efa15f73d747d3fe072"
+    "remote_key": "03cf74d15cbeccde8c6b3efa15f73d747d3fe072",
+    "release_year": null
    },
    {
     "id": "x1:812",
@@ -10888,7 +11049,8 @@
     "episodes_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "fae95ce112be102dec7e60a82ef1154b47ba7685"
+    "remote_key": "fae95ce112be102dec7e60a82ef1154b47ba7685",
+    "release_year": 2026
    },
    {
     "id": "x1:813",
@@ -10902,7 +11064,8 @@
     "episodes_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "158b58a05c44b66617e22430530db6dc65d84c89"
+    "remote_key": "158b58a05c44b66617e22430530db6dc65d84c89",
+    "release_year": 2025
    },
    {
     "id": "x1:814",
@@ -10916,7 +11079,8 @@
     "episodes_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "24b3a8d57fcf874e1c33f2a87e33a3b8a42d7050"
+    "remote_key": "24b3a8d57fcf874e1c33f2a87e33a3b8a42d7050",
+    "release_year": null
    },
    {
     "id": "x1:815",
@@ -10930,7 +11094,8 @@
     "episodes_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "d14c0f5faa73d07fa86bc05fff561011e5971ef8"
+    "remote_key": "d14c0f5faa73d07fa86bc05fff561011e5971ef8",
+    "release_year": null
    },
    {
     "id": "x1:816",
@@ -10944,7 +11109,8 @@
     "episodes_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "f6eaff5eaef68788d3064b6f3278791ee6a7c786"
+    "remote_key": "f6eaff5eaef68788d3064b6f3278791ee6a7c786",
+    "release_year": 2026
    },
    {
     "id": "m1:s:the-playlist-show",
@@ -10958,7 +11124,8 @@
     "episodes_fetched_at": 1790942400000,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "b9687eb7e9428bda16ae4822ca1d07b48e876a9d"
+    "remote_key": "b9687eb7e9428bda16ae4822ca1d07b48e876a9d",
+    "release_year": null
    },
    {
     "id": "m1:s:another-show",
@@ -10972,7 +11139,8 @@
     "episodes_fetched_at": 1790942400000,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "5798f4afbafb8c40c79cd2578a38a172349e5c38"
+    "remote_key": "5798f4afbafb8c40c79cd2578a38a172349e5c38",
+    "release_year": null
    }
   ],
   "series_categories": [
@@ -12756,7 +12924,8 @@
     "details_fetched_at": 1790942400000,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "83c0e31c6fac358dd5ad895532cba15b9c65faad"
+    "remote_key": "83c0e31c6fac358dd5ad895532cba15b9c65faad",
+    "backdrop_url": null
    },
    {
     "id": "x1:5002",
@@ -12772,7 +12941,8 @@
     "details_fetched_at": 1790942400000,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "3aea0d8611449db65f935399a3f954a26a04b5b2"
+    "remote_key": "3aea0d8611449db65f935399a3f954a26a04b5b2",
+    "backdrop_url": null
    },
    {
     "id": "x1:5003",
@@ -12788,7 +12958,8 @@
     "details_fetched_at": 1790942400000,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "8d976b992abce4f0d5cd3fe0f1e403df39bf55b3"
+    "remote_key": "8d976b992abce4f0d5cd3fe0f1e403df39bf55b3",
+    "backdrop_url": null
    },
    {
     "id": "x1:5004",
@@ -12804,7 +12975,8 @@
     "details_fetched_at": 1790942400000,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "7187ff87f1b56f8bcb002c583217ebc7e2945b6a"
+    "remote_key": "7187ff87f1b56f8bcb002c583217ebc7e2945b6a",
+    "backdrop_url": null
    },
    {
     "id": "x1:5005",
@@ -12820,7 +12992,8 @@
     "details_fetched_at": 1790942400000,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "c3f4588d0929698a5f3fac32963a37d1fa96684e"
+    "remote_key": "c3f4588d0929698a5f3fac32963a37d1fa96684e",
+    "backdrop_url": null
    },
    {
     "id": "x1:5006",
@@ -12836,7 +13009,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "53b8f023f4310dded0291cda4d0ebde1331806fe"
+    "remote_key": "53b8f023f4310dded0291cda4d0ebde1331806fe",
+    "backdrop_url": null
    },
    {
     "id": "x1:5007",
@@ -12852,7 +13026,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "5a09ffa586fa4eb5beff4b0ed96b4da88c896b59"
+    "remote_key": "5a09ffa586fa4eb5beff4b0ed96b4da88c896b59",
+    "backdrop_url": null
    },
    {
     "id": "x1:5008",
@@ -12868,7 +13043,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "13756af37016be645b4ee8bcdf79d3778cdacedf"
+    "remote_key": "13756af37016be645b4ee8bcdf79d3778cdacedf",
+    "backdrop_url": null
    },
    {
     "id": "x1:5009",
@@ -12884,7 +13060,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "dd63cb6e5e6d0ad6adf92e2b1a0c9818f1192bae"
+    "remote_key": "dd63cb6e5e6d0ad6adf92e2b1a0c9818f1192bae",
+    "backdrop_url": null
    },
    {
     "id": "x1:5010",
@@ -12900,7 +13077,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "dc20f4537014294873014756dd99f5aa4f143f55"
+    "remote_key": "dc20f4537014294873014756dd99f5aa4f143f55",
+    "backdrop_url": null
    },
    {
     "id": "x1:5011",
@@ -12916,7 +13094,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "b255b9a32a57a32ac70d8dca5fc68c56dbf57356"
+    "remote_key": "b255b9a32a57a32ac70d8dca5fc68c56dbf57356",
+    "backdrop_url": null
    },
    {
     "id": "x1:5012",
@@ -12932,7 +13111,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "bf440b7b3690058867efa484e7c8f98a721829b4"
+    "remote_key": "bf440b7b3690058867efa484e7c8f98a721829b4",
+    "backdrop_url": null
    },
    {
     "id": "x1:5013",
@@ -12948,7 +13128,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "6eff2c3a295c6077099ca4066f1ec748d13b3533"
+    "remote_key": "6eff2c3a295c6077099ca4066f1ec748d13b3533",
+    "backdrop_url": null
    },
    {
     "id": "x1:5014",
@@ -12964,7 +13145,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "53d2af07ca7f12e44d07d7cef9926977825fd964"
+    "remote_key": "53d2af07ca7f12e44d07d7cef9926977825fd964",
+    "backdrop_url": null
    },
    {
     "id": "x1:5015",
@@ -12980,7 +13162,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "521c83229dc3bafd23cad0794231df227392262d"
+    "remote_key": "521c83229dc3bafd23cad0794231df227392262d",
+    "backdrop_url": null
    },
    {
     "id": "x1:5016",
@@ -12996,7 +13179,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "a9094c61960f26edb749d577b6f593f8fd138e97"
+    "remote_key": "a9094c61960f26edb749d577b6f593f8fd138e97",
+    "backdrop_url": null
    },
    {
     "id": "x1:5017",
@@ -13012,7 +13196,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "0e9951948072221f9dfade2562624729ea50a9d1"
+    "remote_key": "0e9951948072221f9dfade2562624729ea50a9d1",
+    "backdrop_url": null
    },
    {
     "id": "x1:5018",
@@ -13028,7 +13213,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "b5a30a94ee8847c5d0981d31f1fff80ee68491dd"
+    "remote_key": "b5a30a94ee8847c5d0981d31f1fff80ee68491dd",
+    "backdrop_url": null
    },
    {
     "id": "x1:5019",
@@ -13044,7 +13230,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "537b2ccd57bf3bf6e2c7d99da7d6d48ce1eda512"
+    "remote_key": "537b2ccd57bf3bf6e2c7d99da7d6d48ce1eda512",
+    "backdrop_url": null
    },
    {
     "id": "x1:5020",
@@ -13060,7 +13247,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "2cd75a0043d7de9d659c1f0d3880120a07f7704a"
+    "remote_key": "2cd75a0043d7de9d659c1f0d3880120a07f7704a",
+    "backdrop_url": null
    },
    {
     "id": "x1:5021",
@@ -13076,7 +13264,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "6c8b6b1d264bfa46dcf6cc9071b0076f34e6ef77"
+    "remote_key": "6c8b6b1d264bfa46dcf6cc9071b0076f34e6ef77",
+    "backdrop_url": null
    },
    {
     "id": "x1:5022",
@@ -13092,7 +13281,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "5e0c6380e62b7175173a89bc5e0fe50e476f8ea6"
+    "remote_key": "5e0c6380e62b7175173a89bc5e0fe50e476f8ea6",
+    "backdrop_url": null
    },
    {
     "id": "x1:5023",
@@ -13108,7 +13298,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "ce8c0768bb863e7599ac76ce066b0c8151ebb692"
+    "remote_key": "ce8c0768bb863e7599ac76ce066b0c8151ebb692",
+    "backdrop_url": null
    },
    {
     "id": "x1:5024",
@@ -13124,7 +13315,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "e01a9379b416d301772c76d9c4010a0abdc36e69"
+    "remote_key": "e01a9379b416d301772c76d9c4010a0abdc36e69",
+    "backdrop_url": null
    },
    {
     "id": "x1:5025",
@@ -13140,7 +13332,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "74b49a96695d0be1671e09d456822d2c6fcc0aa4"
+    "remote_key": "74b49a96695d0be1671e09d456822d2c6fcc0aa4",
+    "backdrop_url": null
    },
    {
     "id": "x1:5026",
@@ -13156,7 +13349,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "260d3c1ccd50ca58cd9898cc4630c4c951b8d310"
+    "remote_key": "260d3c1ccd50ca58cd9898cc4630c4c951b8d310",
+    "backdrop_url": null
    },
    {
     "id": "x1:5027",
@@ -13172,7 +13366,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "ddab96d380cf5b98ada9583285ac729a55216f2a"
+    "remote_key": "ddab96d380cf5b98ada9583285ac729a55216f2a",
+    "backdrop_url": null
    },
    {
     "id": "x1:5028",
@@ -13188,7 +13383,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "f99c6540cf8902928507deb77d5dadc705356941"
+    "remote_key": "f99c6540cf8902928507deb77d5dadc705356941",
+    "backdrop_url": null
    },
    {
     "id": "x1:5029",
@@ -13204,7 +13400,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "d8ee208c72f78d90c4016bb27ad576325185b421"
+    "remote_key": "d8ee208c72f78d90c4016bb27ad576325185b421",
+    "backdrop_url": null
    },
    {
     "id": "x1:5030",
@@ -13220,7 +13417,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "4f2994629b4d6f1e15442447ce88c2c1fdf03bda"
+    "remote_key": "4f2994629b4d6f1e15442447ce88c2c1fdf03bda",
+    "backdrop_url": null
    },
    {
     "id": "x1:5031",
@@ -13236,7 +13434,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "a2a58177ed4aaa45d4a6412011ee1158661b7733"
+    "remote_key": "a2a58177ed4aaa45d4a6412011ee1158661b7733",
+    "backdrop_url": null
    },
    {
     "id": "x1:5032",
@@ -13252,7 +13451,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "a8a6fc7516b4adf7240cb51569d665ed9866a45b"
+    "remote_key": "a8a6fc7516b4adf7240cb51569d665ed9866a45b",
+    "backdrop_url": null
    },
    {
     "id": "x1:5033",
@@ -13268,7 +13468,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "e807132741bb3fa5d9fc2d4607d8f99ea0b05cb9"
+    "remote_key": "e807132741bb3fa5d9fc2d4607d8f99ea0b05cb9",
+    "backdrop_url": null
    },
    {
     "id": "x1:5034",
@@ -13284,7 +13485,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "dee20363ca6e57793e90b20aa64ad0f2d57d7b3c"
+    "remote_key": "dee20363ca6e57793e90b20aa64ad0f2d57d7b3c",
+    "backdrop_url": null
    },
    {
     "id": "x1:5035",
@@ -13300,7 +13502,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "51cda9553ad6bdb10250b285e4ed8be94a8ab792"
+    "remote_key": "51cda9553ad6bdb10250b285e4ed8be94a8ab792",
+    "backdrop_url": null
    },
    {
     "id": "x1:5036",
@@ -13316,7 +13519,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "07390f434746110d28bd754393d1aa644f984210"
+    "remote_key": "07390f434746110d28bd754393d1aa644f984210",
+    "backdrop_url": null
    },
    {
     "id": "x1:5037",
@@ -13332,7 +13536,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "0007efa02b255e7595100b16ea95322debe6b771"
+    "remote_key": "0007efa02b255e7595100b16ea95322debe6b771",
+    "backdrop_url": null
    },
    {
     "id": "x1:5038",
@@ -13348,7 +13553,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "838a82e3ea7d2f47049ab855a3fbe8a3c60283b5"
+    "remote_key": "838a82e3ea7d2f47049ab855a3fbe8a3c60283b5",
+    "backdrop_url": null
    },
    {
     "id": "x1:5039",
@@ -13364,7 +13570,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "b5cc8da8de21538acf6f1f6e4c6ddd8755135689"
+    "remote_key": "b5cc8da8de21538acf6f1f6e4c6ddd8755135689",
+    "backdrop_url": null
    },
    {
     "id": "x1:5040",
@@ -13380,7 +13587,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "b579162d844eaf5aff04463bef1936539ef3baa3"
+    "remote_key": "b579162d844eaf5aff04463bef1936539ef3baa3",
+    "backdrop_url": null
    },
    {
     "id": "x1:5041",
@@ -13396,7 +13604,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "4f9ec37c45661a7b20fff377e1d9a7baab8f0fdf"
+    "remote_key": "4f9ec37c45661a7b20fff377e1d9a7baab8f0fdf",
+    "backdrop_url": null
    },
    {
     "id": "x1:5042",
@@ -13412,7 +13621,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "84902d235ccb5dae00f9cf3a88a4617387671f89"
+    "remote_key": "84902d235ccb5dae00f9cf3a88a4617387671f89",
+    "backdrop_url": null
    },
    {
     "id": "x1:5043",
@@ -13428,7 +13638,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "d8b10574e91ee4ecaff47a7485d1102d3f12d801"
+    "remote_key": "d8b10574e91ee4ecaff47a7485d1102d3f12d801",
+    "backdrop_url": null
    },
    {
     "id": "x1:5044",
@@ -13444,7 +13655,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "d239286bf5157e50b197d3d3e2245c44c50bd922"
+    "remote_key": "d239286bf5157e50b197d3d3e2245c44c50bd922",
+    "backdrop_url": null
    },
    {
     "id": "x1:5045",
@@ -13460,7 +13672,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "79a579e3a9af6f5feecf20f3eb5a4eb5251e2838"
+    "remote_key": "79a579e3a9af6f5feecf20f3eb5a4eb5251e2838",
+    "backdrop_url": null
    },
    {
     "id": "x1:5046",
@@ -13476,7 +13689,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "a55c3d98e93c8745e54fcca9a114a12931a6dd3c"
+    "remote_key": "a55c3d98e93c8745e54fcca9a114a12931a6dd3c",
+    "backdrop_url": null
    },
    {
     "id": "x1:5047",
@@ -13492,7 +13706,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "fea38373b3f8b8579b0b419848d6534984c026bc"
+    "remote_key": "fea38373b3f8b8579b0b419848d6534984c026bc",
+    "backdrop_url": null
    },
    {
     "id": "x1:5048",
@@ -13508,7 +13723,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "ac0ecaa7b921038ce4f6e37e8bc0d590239a0971"
+    "remote_key": "ac0ecaa7b921038ce4f6e37e8bc0d590239a0971",
+    "backdrop_url": null
    },
    {
     "id": "x1:5049",
@@ -13524,7 +13740,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "d396585ec673e5b570a77734482520e9b24addf2"
+    "remote_key": "d396585ec673e5b570a77734482520e9b24addf2",
+    "backdrop_url": null
    },
    {
     "id": "x1:5050",
@@ -13540,7 +13757,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "92644e67052484dead7c63392e595d9b04f8c41c"
+    "remote_key": "92644e67052484dead7c63392e595d9b04f8c41c",
+    "backdrop_url": null
    },
    {
     "id": "x1:5051",
@@ -13556,7 +13774,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "314f473c2f30985dc7370a4e87e2b6dd98c58a24"
+    "remote_key": "314f473c2f30985dc7370a4e87e2b6dd98c58a24",
+    "backdrop_url": null
    },
    {
     "id": "x1:5052",
@@ -13572,7 +13791,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "290de007aac00d2c8f93d619cf939f0dc347d2db"
+    "remote_key": "290de007aac00d2c8f93d619cf939f0dc347d2db",
+    "backdrop_url": null
    },
    {
     "id": "x1:5053",
@@ -13588,7 +13808,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "d032559cab86bfdb29e112d4747ecea7fb1517d6"
+    "remote_key": "d032559cab86bfdb29e112d4747ecea7fb1517d6",
+    "backdrop_url": null
    },
    {
     "id": "x1:5054",
@@ -13604,7 +13825,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "e64304252cbb5d4755658b68b60fc6497f613086"
+    "remote_key": "e64304252cbb5d4755658b68b60fc6497f613086",
+    "backdrop_url": null
    },
    {
     "id": "x1:5055",
@@ -13620,7 +13842,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "90f393d33919df4eb03df3b2e9d1b06f471d5b60"
+    "remote_key": "90f393d33919df4eb03df3b2e9d1b06f471d5b60",
+    "backdrop_url": null
    },
    {
     "id": "x1:5056",
@@ -13636,7 +13859,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "f9948dda80121fce80600ab6c81f4911fab7447e"
+    "remote_key": "f9948dda80121fce80600ab6c81f4911fab7447e",
+    "backdrop_url": null
    },
    {
     "id": "x1:5057",
@@ -13652,7 +13876,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "dfd9b6ee23be6dda9595f9712cafa187ddf27235"
+    "remote_key": "dfd9b6ee23be6dda9595f9712cafa187ddf27235",
+    "backdrop_url": null
    },
    {
     "id": "x1:5058",
@@ -13668,7 +13893,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "9e6480c4327cdda86baa0fac859a4d1e9aa66953"
+    "remote_key": "9e6480c4327cdda86baa0fac859a4d1e9aa66953",
+    "backdrop_url": null
    },
    {
     "id": "x1:5059",
@@ -13684,7 +13910,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "30ab5dd2694c1d7bd5ebef9bcb4216436d6fcbf7"
+    "remote_key": "30ab5dd2694c1d7bd5ebef9bcb4216436d6fcbf7",
+    "backdrop_url": null
    },
    {
     "id": "x1:5060",
@@ -13700,7 +13927,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "970ae3024cb45f6709dfe571ed66082bef40ddc7"
+    "remote_key": "970ae3024cb45f6709dfe571ed66082bef40ddc7",
+    "backdrop_url": null
    },
    {
     "id": "x1:5061",
@@ -13716,7 +13944,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "974a3c5762ef891c5c32129e39f644db96278de8"
+    "remote_key": "974a3c5762ef891c5c32129e39f644db96278de8",
+    "backdrop_url": null
    },
    {
     "id": "x1:5062",
@@ -13732,7 +13961,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "228c9160bd09532a95b4e14f19a15ac7c292f082"
+    "remote_key": "228c9160bd09532a95b4e14f19a15ac7c292f082",
+    "backdrop_url": null
    },
    {
     "id": "x1:5063",
@@ -13748,7 +13978,8 @@
     "details_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "78c6384865d5d372cd033ccae1b8bb485caa9d90"
+    "remote_key": "78c6384865d5d372cd033ccae1b8bb485caa9d90",
+    "backdrop_url": null
    },
    {
     "id": "m1:m:playlist-movie-one-2018",
@@ -13764,7 +13995,8 @@
     "details_fetched_at": 1790942400000,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "5b2bd23ab01c226dd467513b731ea2af9810862a"
+    "remote_key": "5b2bd23ab01c226dd467513b731ea2af9810862a",
+    "backdrop_url": null
    },
    {
     "id": "m1:m:playlist-movie-two-2019",
@@ -13780,10 +14012,12 @@
     "details_fetched_at": 1790942400000,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "05bb2d972b65b10df6f3fb899182381d4c5c9f37"
+    "remote_key": "05bb2d972b65b10df6f3fb899182381d4c5c9f37",
+    "backdrop_url": null
    }
   ],
   "pending_channel_sync": [],
+  "pending_title_sync": [],
   "playback_progress": [
    {
     "item_type": "movie",
@@ -16009,7 +16243,7 @@
   "schema_meta": [
    {
     "key": "version",
-    "value": "16"
+    "value": "19"
    },
    {
     "key": "display_name_version",
@@ -16182,7 +16416,8 @@
     "episodes_fetched_at": 1790942400000,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "eb131e7d62be870c73fb692b651e12c65e649679"
+    "remote_key": "eb131e7d62be870c73fb692b651e12c65e649679",
+    "release_year": 2025
    },
    {
     "id": "x1:802",
@@ -16196,7 +16431,8 @@
     "episodes_fetched_at": 1790942400000,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "6a290e342bf6fee2a084e4d169908d3121fa42a4"
+    "remote_key": "6a290e342bf6fee2a084e4d169908d3121fa42a4",
+    "release_year": null
    },
    {
     "id": "x1:803",
@@ -16210,7 +16446,8 @@
     "episodes_fetched_at": 1790942400000,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "95b9d557cee59c4ed866db8a75be8b2ec1a6aa12"
+    "remote_key": "95b9d557cee59c4ed866db8a75be8b2ec1a6aa12",
+    "release_year": null
    },
    {
     "id": "x1:804",
@@ -16224,7 +16461,8 @@
     "episodes_fetched_at": 1790942400000,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "a8cc0696501d671f055771d3fc06fa53ee4ebc15"
+    "remote_key": "a8cc0696501d671f055771d3fc06fa53ee4ebc15",
+    "release_year": 2026
    },
    {
     "id": "x1:805",
@@ -16238,7 +16476,8 @@
     "episodes_fetched_at": 1790942400000,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "22406aa631b69dd1d6d7a8b4451103ba62ef55e8"
+    "remote_key": "22406aa631b69dd1d6d7a8b4451103ba62ef55e8",
+    "release_year": 2025
    },
    {
     "id": "x1:806",
@@ -16252,7 +16491,8 @@
     "episodes_fetched_at": 1790942400000,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "cf1ebe9c3828a6ae4dc136eac3d18e802248fe9c"
+    "remote_key": "cf1ebe9c3828a6ae4dc136eac3d18e802248fe9c",
+    "release_year": null
    },
    {
     "id": "x1:807",
@@ -16266,7 +16506,8 @@
     "episodes_fetched_at": 1790942400000,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "c3bcd4cc606d072c0cfa30e82e72dc5aeb0896b5"
+    "remote_key": "c3bcd4cc606d072c0cfa30e82e72dc5aeb0896b5",
+    "release_year": null
    },
    {
     "id": "x1:808",
@@ -16280,7 +16521,8 @@
     "episodes_fetched_at": 1790942400000,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "d42280910837a3997e1dd91f468e1e47def469f3"
+    "remote_key": "d42280910837a3997e1dd91f468e1e47def469f3",
+    "release_year": 2026
    },
    {
     "id": "x1:809",
@@ -16294,7 +16536,8 @@
     "episodes_fetched_at": 1790942400000,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "49cbda4461235ccf301e67e9b310b88ed8835e46"
+    "remote_key": "49cbda4461235ccf301e67e9b310b88ed8835e46",
+    "release_year": 2025
    },
    {
     "id": "x1:810",
@@ -16308,7 +16551,8 @@
     "episodes_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "82100a3f148b79a413d6dae569826f6ded72d2cf"
+    "remote_key": "82100a3f148b79a413d6dae569826f6ded72d2cf",
+    "release_year": null
    },
    {
     "id": "x1:811",
@@ -16322,7 +16566,8 @@
     "episodes_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "03cf74d15cbeccde8c6b3efa15f73d747d3fe072"
+    "remote_key": "03cf74d15cbeccde8c6b3efa15f73d747d3fe072",
+    "release_year": null
    },
    {
     "id": "x1:812",
@@ -16336,7 +16581,8 @@
     "episodes_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "fae95ce112be102dec7e60a82ef1154b47ba7685"
+    "remote_key": "fae95ce112be102dec7e60a82ef1154b47ba7685",
+    "release_year": 2026
    },
    {
     "id": "x1:813",
@@ -16350,7 +16596,8 @@
     "episodes_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "158b58a05c44b66617e22430530db6dc65d84c89"
+    "remote_key": "158b58a05c44b66617e22430530db6dc65d84c89",
+    "release_year": 2025
    },
    {
     "id": "x1:814",
@@ -16364,7 +16611,8 @@
     "episodes_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "24b3a8d57fcf874e1c33f2a87e33a3b8a42d7050"
+    "remote_key": "24b3a8d57fcf874e1c33f2a87e33a3b8a42d7050",
+    "release_year": null
    },
    {
     "id": "x1:815",
@@ -16378,7 +16626,8 @@
     "episodes_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "d14c0f5faa73d07fa86bc05fff561011e5971ef8"
+    "remote_key": "d14c0f5faa73d07fa86bc05fff561011e5971ef8",
+    "release_year": null
    },
    {
     "id": "x1:816",
@@ -16392,7 +16641,8 @@
     "episodes_fetched_at": null,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "f6eaff5eaef68788d3064b6f3278791ee6a7c786"
+    "remote_key": "f6eaff5eaef68788d3064b6f3278791ee6a7c786",
+    "release_year": 2026
    },
    {
     "id": "m1:s:the-playlist-show",
@@ -16406,7 +16656,8 @@
     "episodes_fetched_at": 1790942400000,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "b9687eb7e9428bda16ae4822ca1d07b48e876a9d"
+    "remote_key": "b9687eb7e9428bda16ae4822ca1d07b48e876a9d",
+    "release_year": null
    },
    {
     "id": "m1:s:another-show",
@@ -16420,7 +16671,8 @@
     "episodes_fetched_at": 1790942400000,
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
-    "remote_key": "5798f4afbafb8c40c79cd2578a38a172349e5c38"
+    "remote_key": "5798f4afbafb8c40c79cd2578a38a172349e5c38",
+    "release_year": null
    }
   ],
   "series_categories": [

@@ -164,6 +164,10 @@ plays back through an embedded `mpv`, stores everything locally.
   order (`favourites.position`). A channel's account key is `ch.` + a 64-bit hash of its
   source's key and the provider's channel key (`sync/channelHistory.ts`). A row for a channel
   not imported here waits in `pending_channel_sync` (30 days) instead of holding the cursor.
+- **Waiting title history** — a synced film or series favourite, recent or position for a title
+  this device does not have (a source not imported here, or an episode of a series not opened
+  here yet) waits in `pending_title_sync` (90 days) and applies once the title arrives
+  (`sync/titleHistory.ts`). The pull cursor always moves on to the server's.
 - **Source identity** — an Xtream source's `base_url` is the address its history is matched by
   (its key on the account and every title's key derive from it): the one it was added with,
   synced as `keyHost`. Editing the server changes only the stored login (what is connected to),

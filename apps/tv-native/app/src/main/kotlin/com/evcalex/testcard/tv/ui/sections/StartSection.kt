@@ -3,6 +3,9 @@ package com.evcalex.testcard.tv.ui.sections
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import com.evcalex.testcard.core.db.CategoryKind
+import com.evcalex.testcard.core.db.HomeFocus
+import com.evcalex.testcard.core.db.homeLiveLists
+import com.evcalex.testcard.core.db.resolveHomeFocus
 import com.evcalex.testcard.core.db.removeChannelFromRecents
 import com.evcalex.testcard.core.db.removeMovieFromHistory
 import com.evcalex.testcard.core.db.removeSeriesFromRecents
@@ -28,19 +31,34 @@ import com.evcalex.testcard.tv.ui.home.untag
 import com.evcalex.testcard.tv.ui.shell.SectionContext
 import kotlinx.coroutines.launch
 
+/**
+ * What an empty Home says. It used to ask the viewer to sign in whatever was going on, so a TV used without an account, or
+ * one whose source was still loading, was told to do something it did not need.
+ */
+internal fun emptyHomeNote(hasSources: Boolean, loading: Boolean, localMode: Boolean): String = when {
+    loading -> "Your sources are loading. Open Sources to see progress."
+    hasSources -> "Nothing here yet. What you watch, and anything you add to My list, shows here. Live TV, Movies and Series are above."
+    localMode -> "Nothing here yet. Add a source in Settings, under Sources."
+    else -> "Nothing here yet. Sign in to your Testcard account and its sources will load. Open Sources to see progress."
+}
+
 @Composable
 fun StartSection(ctx: SectionContext) {
     val app = ctx.app
     val sourceId = ctx.sourceId
     val version = versionWhileShown(ctx)
     val tick = refreshOnShow(ctx.active)
-    val built = rememberRows(app, "start|${sourceId ?: ""}", version, app.catalogue, sourceId, tick.intValue) {
+    val chosen = app.homeFocus
+    val built = rememberRows(app, "start|${sourceId ?: ""}|${chosen.id}", version, app.catalogue, sourceId, tick.intValue, chosen) {
         val movies = app.memoByCatalogue("movies-home", sourceId) { it.movieShelvesFor(sourceId) }
         val series = app.memoByCatalogue("series-home", sourceId) { it.seriesShelvesFor(sourceId) }
-        app.db.read { it.buildStartRows(sourceId, movies, series) }
+        // Live TV or films and series first: as chosen in Settings, or by what has been watched lately.
+        val focus = app.db.read { it.resolveHomeFocus(chosen) }
+        val onNow = if (focus == HomeFocus.Live) app.memoByCatalogue("home-on-now", sourceId) { it.homeLiveLists(sourceId, java.util.Locale.getDefault().country) } else emptyList()
+        app.db.read { it.buildStartRows(sourceId, movies, series, focus, onNow) }
     }
     if (built == null) { Loading(); return }
-    if (built.rows.isEmpty()) { EmptyNote("Nothing here yet. Sign in to your Testcard account and its sources will load. Open Sources to see progress."); return }
+    if (built.rows.isEmpty()) { EmptyNote(emptyHomeNote(app.sources.isNotEmpty(), app.progress.isNotEmpty(), app.localMode)); return }
     StartPage(ctx, built) { tick.intValue += 1 }
 }
 
@@ -129,5 +147,7 @@ internal fun StartPage(ctx: SectionContext, built: StartRows, refresh: () -> Uni
         },
         backToTop = ctx.backToTop,
         fetchDetail = fetchDetail,
+        // Only while Home is on screen: under the player or a page it leaves, so the two never share the provider's one stream.
+        livePreview = if (ctx.active) { id, name -> LivePreview(app, untag(id).id, name) } else null,
     )
 }

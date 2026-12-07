@@ -338,6 +338,30 @@ CREATE TABLE IF NOT EXISTS hidden_channels (
         val columns = db.columnsOf("sources")
         if (columns.isNotEmpty() && "epg_optimise" !in columns) db.execSQL("ALTER TABLE sources ADD COLUMN epg_optimise INTEGER NOT NULL DEFAULT 0")
     },
+    Migration(17) { db ->
+        // Synced rows for titles not here yet wait for them instead of holding the pull cursor back (TitleHistory.kt).
+        db.execSQL(
+            """CREATE TABLE IF NOT EXISTS pending_title_sync (
+  kind          TEXT NOT NULL,
+  remote_key    TEXT NOT NULL,
+  row           TEXT NOT NULL,
+  updated_at    INTEGER NOT NULL,
+  received_at   INTEGER NOT NULL,
+  PRIMARY KEY (kind, remote_key)
+)""",
+        )
+    },
+    Migration(18) { db ->
+        // The year a series first aired, for the "this year" and "New releases" shelves; filled by the next import.
+        val columns = db.columnsOf("series")
+        if (columns.isNotEmpty() && "release_year" !in columns) db.execSQL("ALTER TABLE series ADD COLUMN release_year INTEGER")
+    },
+    Migration(19) { db ->
+        // A film's wide art, for its page; fetched with its plot, so films already fetched are fetched again when next opened.
+        val columns = db.columnsOf("movies")
+        if (columns.isNotEmpty() && "backdrop_url" !in columns) db.execSQL("ALTER TABLE movies ADD COLUMN backdrop_url TEXT")
+        db.execSQL("UPDATE movies SET details_fetched_at = NULL")
+    },
 )
 
 /** The migrations still needed to bring a database at [from] up to date. */

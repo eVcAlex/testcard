@@ -134,7 +134,7 @@ Paths: `m/` = `apps/mobile/`, `c/` = `packages/core/src/`, `s/` = `packages/sync
 - **SYNC-03 Never synced.** Captions prefs, audio language, source pick, per-channel picture fit, update settings, guides and the catalogue itself.
 - **SYNC-04 Conflicts.**
   - Last write wins on client `updatedAt`, on the server and locally.
-  - Rows for titles not imported yet hold the pull cursor back; channel rows wait 30 days in `pending_channel_sync` instead.
+  - Rows for titles not here yet wait 90 days in `pending_title_sync`, channel rows 30 days in `pending_channel_sync`; neither holds the pull cursor back.
   - A cleared position for a missing title is skipped. A source re-added after its remote removal is kept.
 - **SYNC-05 Offline.** The app is fully browsable from the local DB. Sync errors read:
   - "Can't reach the sync server. It will retry shortly."
@@ -157,6 +157,10 @@ Paths: `m/` = `apps/mobile/`, `c/` = `packages/core/src/`, `s/` = `packages/sync
   5. **Pinned categories** in pin order (live 24, VOD 30), labelled from the current category name via `displayName`, with a "Pinned" badge.
   6. **New movies**, **New series**.
   7. **Top 10 movies this year** (ranked numerals).
+  - *Native TV only (2026-12): what Home leads with.* Settings has a **Home** pane: **Automatic** (the default), **Live TV** or **Films & series**, kept per profile in `schema_meta ui:home` (`HomeFocus.kt`).
+    - **Live TV:** Recently watched (channels), Favourite channels, then "Entertainment on now", "Sports on now" and "News on now" from the viewer's own country's live lists (LIVE-07; each station once, up to 24, `homeLiveLists`), then Continue watching, My list, pins and the VOD shelves.
+    - **Films & series:** Continue watching, My list, pins and the VOD shelves, then Recently watched channels and Favourite channels.
+    - **Automatic:** whichever the profile has played more of in the last 14 days (`recents` against `movie_recents` + `series_recents`); live TV when even and for a new profile.
 - **HOME-02 Hero.**
   - It follows the focused card after 240 ms, or the first row's first item at rest.
   - Contents:
@@ -166,6 +170,9 @@ Paths: `m/` = `apps/mobile/`, `c/` = `packages/core/src/`, `s/` = `packages/sync
     - the plot, fetched after a 700 ms rest if missing;
     - "OK · Hold for more options".
   - Channels show a logo panel instead of art, plus a **NOW** line (title, progress bar, "x left") and a next line (HH:MM title), or "No programme guide for this channel". The guide is re-asked when the programme ends.
+  - *Native TV only (2026-12): a wide hero.*
+    - **Films:** the focused film's wide picture (`backdrop_url`, fetched with its details after the rest) fills the top of Home behind the hero and the first rows. It crossfades between films, is shaded from the left and the bottom so the text stays legible, and dims as the rows scroll up. Films without a wide picture keep the poster beside the text.
+    - **Channels:** the logo panel becomes a 16:9 frame playing the channel muted (`LivePreview`, the same one-stream preview as the Live TV screen), with the logo shown until the picture starts.
 - **HOME-03 OK on a card.** A film or series opens its detail page; a channel plays, zapping through that row.
 - **HOME-04 Hold OK (longSelect)** opens an options sheet:
   - Films: Play/Resume, More info, Add to / Remove from My list.
@@ -196,6 +203,7 @@ Paths: `m/` = `apps/mobile/`, `c/` = `packages/core/src/`, `s/` = `packages/sync
 - **LIVE-05 Logo fallback.** A 4-letter monogram (`monogram`) on a tone hashed from the name; a broken URL falls back to it.
 - **LIVE-06 Ordering.** Provider order (`rowid`); favourites by `position` then newest; recents newest first.
 - **LIVE-07 Not present (verified).** No country filter, number entry, channel up/down keycodes or EPG search on the TV.
+  - *Native TV only (2026-12):* the guide's list menu sorts channels by country, then by subject (Entertainment, Sports, Live events, News, Movies, Streaming, Kids, Documentaries, Music, Local, En Español, 24/7, Holiday, International). These lists are read from provider category names in the form "REGION | COUNTRY TOPIC" (`core/db/LiveLists.kt`). The device's country comes first, followed by UK/US/CA/IE/AU/NZ. The guide opens on Favourites, then Recents, then the first such list. The provider's raw categories are folded under "Provider groups", and junk/account categories are left out.
 
 ### 4.7 Guide and catch-up (EPG)
 
@@ -302,7 +310,7 @@ Paths: `m/` = `apps/mobile/`, `c/` = `packages/core/src/`, `s/` = `packages/sync
   - Rows: Continue watching (unfinished films, "x left"), My list (30).
   - Shelves of 16 titles, de-duplicated across the page by `titleKey`, poster required, no adult/junk/separator or Asian-named categories, in the device language or unlabelled/multi, a shelf needing 6 titles:
     - Top 10 this year (ranked),
-    - New releases (this or last year, by year then first seen),
+    - New releases (this or last year from the title, "(2025)" or "- 2025", by year then first seen),
     - Top rated (0 < rating < 9.9),
     - up to 8 genre rows (most populous genres).
   - An **All categories** button.
@@ -321,11 +329,18 @@ Paths: `m/` = `apps/mobile/`, `c/` = `packages/core/src/`, `s/` = `packages/sync
     - Other versions (n): a sheet of "4K/HD · tag · source"
     - Remove from Continue watching (then back)
   - The focused icon's name shows beneath. Missing film: "That movie is no longer in your library." with **Back**.
+  - *Native TV only (2026-12):* the page is laid out like the big streaming apps:
+    - the film's wide picture fills the screen, faded into the page on the left and at the foot;
+    - the title, facts, plot and actions sit at the lower left;
+    - a "More like this" row (other films from its category, deduplicated) peeks below, and the picture dims when it has focus;
+    - the facts are one quiet line rather than pills, on the series page too.
+  - *Native TV only (2026-12):* Back from a film opened from More like this returns to the film it was opened from (up to 8 pages deep); a film picked from Other versions takes the page's place instead.
+  - The wide picture is `movies.backdrop_url` (schema 19, both cores). It is fetched with the plot from `get_vod_info` `backdrop_path`, which is a list or a single value: a web address, or a bare TMDB path, which is served from `image.tmdb.org/t/p/w1280`. Migration 19 resets `details_fetched_at`, so films fetched before it get their picture on the next open. With no picture, the page falls back to the blurred poster, with the poster at the right.
 - **MOV-04 Poster card.** Art (TMDB `w342`), a 4K badge, a source badge (when mixed), a progress bar or watched tick, and the title (2 lines, or 1 with a note).
 
 ### 4.10 Series (SER)
 
-- **SER-01 Landing.** Rows: Recently watched (20, "S2 E3" / "Next · S2 E4" with progress) and My list. The same shelves as Movies. **All categories**.
+- **SER-01 Landing.** Rows: Recently watched (20, "S2 E3" / "Next · S2 E4" with progress) and My list. The same shelves as Movies; a show's year is the one in its title or else the year it first aired (`series.release_year`, from Xtream's `releaseDate`). **All categories**.
 - **SER-02 Browse.** My list, All series, Genres, categories; a 7-column grid; Pin/Hide.
 - **SER-03 Detail.**
   - A backdrop, poster, `seriesTitle`, facts (year, n seasons, n episodes, rating) and plot.
@@ -335,13 +350,14 @@ Paths: `m/` = `apps/mobile/`, `c/` = `packages/core/src/`, `s/` = `packages/sync
     - My list
     - Mark <Season> as watched/unwatched
     - Other versions (n)
-    - Remove from Continue watching
+    - Remove from Continue watching. *Native TV (2026-12):* only when the show is in `series_recents`. The TS app shows it whenever there is an up-next episode, which is every loaded show.
   - Skeletons pulse while loading. Errors: "The episodes didn't load. <reason>" with **Edit source** (server gone), **Try again**, **Try another version**.
   - A backup-server retry runs once. A daily re-read that fails keeps the list. Empty: "This series has no episodes."
+  - *Native TV only (2026-12):* laid out like the film page (MOV-03): the blurred poster across the screen with the poster at the right (series rarely have a wide picture), the title, facts, plot and actions at the lower left; below them the seasons and episodes (SER-04), then a "More like this" row (other shows from its category, `listMoreLikeSeries`). The page moves a section at a time; moving down fades the header and dims the picture. Back from a show opened from More like this returns to the one it was opened from.
 - **SER-04 Episodes.**
   - Season pills when there is more than one; the default season is the up-next one.
-  - A grid of 2–6 columns by width.
-  - Cards: a still, else a borrowed blurred season/show poster behind a veil, else a film glyph (falls through on broken links); an "E#" badge; a Watched badge and veil; progress; the title; "Resume from m:ss" or the runtime.
+  - A grid of 2–6 columns by width. *Native TV (2026-12):* one sideways row of 420dp cards instead, gliding like the poster rows; it opens on the next unwatched episode, and coming back to it lands on the card last used. A single season shows its name in place of the pills.
+  - Cards: a still, else a borrowed blurred season/show poster behind a veil, else a film glyph (falls through on broken links); an "E#" badge; a Watched badge and veil; progress; the title; "Resume from m:ss" or the runtime. *Native TV (2026-12):* the title is `episodeLabel`: "Episode 3" when the provider's name is only the show and a code ("Show - S01E03", "S01E03") or empty, which the hold sheet, the player's title and its Next corner follow.
   - The grid starts scrolled to the next unwatched row, which is aligned to the top on focus. "Hold select on an episode for more".
 - **SER-05 Episode hold sheet.** Mark as watched/unwatched, Mark watched up to here (not on the first), Play from the start.
 - **SER-06 Borrowed seasons.** Up to 3 other copies (same quality first) fill empty or missing seasons; empty seasons are hidden.
@@ -388,7 +404,8 @@ Which settings are TV-only and which are shared:
 ### 4.14 TV interaction (TVUX)
 
 - **TVUX-01 Nav bar.** The "test**card**" brand, a Search icon, Home, Live TV, Movies, Series, the "Syncing…" label, the source chip, the profile avatar, and the Settings gear with an update dot.
-  The active tab has an underline; the focused tab sits on a glass pill. The active tab is preferred focus.
+  The Search icon and the sections sit centred in one quiet capsule. The active tab sits on a soft pill; the focused tab is a solid white pill with dark ink. The active tab is preferred focus.
+  - **Native-only motion (not in the React Native app).** Focus eases: a focused poster or channel card grows 10% with a shadow and only then shows its name; buttons grow 6%; colours fade in 140 ms. A sideways row glides under a focus held at its left edge (`PivotRowSpec`); the landing page's own row alignment is kept from fighting the platform's TV pivot (`GentleSpec`).
 - **TVUX-02 Sections stay alive.** A section is drawn the first time it is opened and keeps its scroll, focus and open category.
 - **TVUX-03 Overlays.** Detail pages and the player cover the shell. On return, focus goes back to the opener (retried at 0, 120, 300 and 600 ms).
 - **TVUX-04 Back, everywhere.** Each Back closes the innermost thing open, in this order:

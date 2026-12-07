@@ -109,6 +109,25 @@ fun SQLiteConnection.removeMovieFromHistory(movieId: String) {
     clearPlaybackProgress("movie", listOf(movieId))
 }
 
+/**
+ * "More like this" on a film's page (native TV only): other films from its category, those with a poster first and then by
+ * rating. Copies of the film itself and repeats of one title are left out.
+ */
+fun SQLiteConnection.listMoreLikeMovie(movieId: String, limit: Int = 20): List<MovieRow> {
+    val movie = one("SELECT category_id, name FROM movies WHERE id = ?", movieId) { it.getText(0) to it.getText(1) } ?: return emptyList()
+    val own = titleKey(movie.second)
+    val rows = query(
+        """SELECT $MOVIE_COLUMNS FROM movies m
+           WHERE m.category_id = ? AND m.id != ? AND ${titleShown("m", CategoryKind.Movies)}
+           ORDER BY (m.poster_url IS NULL OR m.poster_url = ''), CAST(m.rating AS REAL) DESC, m.rowid LIMIT ?""",
+        movie.first, movieId, limit * 3,
+    ) { it.movieRow() }.filter { titleKey(it.name) != own }
+    return com.evcalex.testcard.core.normalise.dedupeTitles(rows, { it.name }, limit)
+}
+
+/** A film's wide art for its page, once `ensureMovieDetails` has fetched it; null before then or when the provider has none. */
+fun SQLiteConnection.getMovieBackdrop(movieId: String): String? = one("SELECT backdrop_url FROM movies WHERE id = ?", movieId) { it.textOrNull(0) }
+
 fun SQLiteConnection.getMovieById(movieId: String): MovieRow? = one("SELECT $MOVIE_COLUMNS FROM movies m WHERE m.id = ?", movieId) { it.movieRow() }
 
 class MoviePlaybackTarget(

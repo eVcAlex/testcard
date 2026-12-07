@@ -97,6 +97,15 @@ CREATE TABLE IF NOT EXISTS pending_channel_sync (
   received_at   INTEGER NOT NULL,
   PRIMARY KEY (kind, remote_key)
 );
+-- Synced film and series favourites, recents and positions for a title this device does not have (yet), applied once it arrives.
+CREATE TABLE IF NOT EXISTS pending_title_sync (
+  kind          TEXT NOT NULL,     -- movie_favourite, movie_recent, series_favourite, series_recent, movie_progress, episode_progress
+  remote_key    TEXT NOT NULL,
+  row           TEXT NOT NULL,     -- the synced row, as JSON
+  updated_at    INTEGER NOT NULL,  -- the row's sync clock: a newer copy replaces it
+  received_at   INTEGER NOT NULL,
+  PRIMARY KEY (kind, remote_key)
+);
 CREATE INDEX IF NOT EXISTS idx_recents_played_at ON recents(played_at DESC);
 
 -- FTS5 over the normalised name. Kept in sync with the channels table by triggers rather
@@ -147,7 +156,8 @@ CREATE TABLE IF NOT EXISTS movies (
   details_fetched_at  INTEGER,             -- NULL = never fetched or refresh invalidated it
   first_seen_at       INTEGER NOT NULL,
   last_seen_at        INTEGER NOT NULL,
-  remote_key          TEXT   -- sha1(normalizedHost + providerStreamId), see sync/remoteKey.ts
+  remote_key          TEXT,  -- sha1(normalizedHost + providerStreamId), see sync/remoteKey.ts
+  backdrop_url        TEXT   -- the film's wide art, from get_vod_info; NULL until lazily fetched
 );
 CREATE INDEX IF NOT EXISTS idx_movies_category ON movies(category_id);
 CREATE INDEX IF NOT EXISTS idx_movies_remote_key ON movies(remote_key);
@@ -193,7 +203,8 @@ CREATE TABLE IF NOT EXISTS series (
   episodes_fetched_at  INTEGER,            -- NULL = seasons/episodes never fetched or stale
   first_seen_at        INTEGER NOT NULL,
   last_seen_at         INTEGER NOT NULL,
-  remote_key           TEXT   -- sha1(normalizedHost + providerSeriesId), see sync/remoteKey.ts
+  remote_key           TEXT,  -- sha1(normalizedHost + providerSeriesId), see sync/remoteKey.ts
+  release_year         INTEGER             -- the year it first aired, from Xtream's releaseDate
 );
 CREATE INDEX IF NOT EXISTS idx_series_category ON series(category_id);
 CREATE INDEX IF NOT EXISTS idx_series_remote_key ON series(remote_key);

@@ -24,6 +24,7 @@ export const PERSONAL_TABLES: readonly string[] = [
   "home_pins",
   "sync_tombstones",
   "pending_channel_sync",
+  "pending_title_sync",
 ];
 
 const STASH_SQL = `

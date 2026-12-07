@@ -219,6 +219,10 @@
     },
     {
      "type": "table",
+     "name": "pending_title_sync"
+    },
+    {
+     "type": "table",
      "name": "playback_progress"
     },
     {
@@ -448,7 +452,8 @@
      "details_fetched_at",
      "first_seen_at",
      "last_seen_at",
-     "remote_key"
+     "remote_key",
+     "backdrop_url"
     ],
     "movies_fts": [
      "name"
@@ -457,6 +462,13 @@
      "kind",
      "remote_key",
      "row",
+     "received_at"
+    ],
+    "pending_title_sync": [
+     "kind",
+     "remote_key",
+     "row",
+     "updated_at",
      "received_at"
     ],
     "playback_progress": [
@@ -519,7 +531,8 @@
      "episodes_fetched_at",
      "first_seen_at",
      "last_seen_at",
-     "remote_key"
+     "remote_key",
+     "release_year"
     ],
     "series_categories": [
      "id",
@@ -591,7 +604,7 @@
     "schema_meta": [
      {
       "key": "version",
-      "value": "16"
+      "value": "19"
      }
     ],
     "sources": [
@@ -858,6 +871,10 @@
     },
     {
      "type": "table",
+     "name": "pending_title_sync"
+    },
+    {
+     "type": "table",
      "name": "playback_progress"
     },
     {
@@ -1087,7 +1104,8 @@
      "details_fetched_at",
      "first_seen_at",
      "last_seen_at",
-     "remote_key"
+     "remote_key",
+     "backdrop_url"
     ],
     "movies_fts": [
      "name"
@@ -1096,6 +1114,13 @@
      "kind",
      "remote_key",
      "row",
+     "received_at"
+    ],
+    "pending_title_sync": [
+     "kind",
+     "remote_key",
+     "row",
+     "updated_at",
      "received_at"
     ],
     "playback_progress": [
@@ -1158,7 +1183,8 @@
      "episodes_fetched_at",
      "first_seen_at",
      "last_seen_at",
-     "remote_key"
+     "remote_key",
+     "release_year"
     ],
     "series_categories": [
      "id",
@@ -1230,7 +1256,7 @@
     "schema_meta": [
      {
       "key": "version",
-      "value": "16"
+      "value": "19"
      }
     ],
     "sources": [
@@ -1504,6 +1530,10 @@
     },
     {
      "type": "table",
+     "name": "pending_title_sync"
+    },
+    {
+     "type": "table",
      "name": "playback_progress"
     },
     {
@@ -1733,7 +1763,8 @@
      "details_fetched_at",
      "first_seen_at",
      "last_seen_at",
-     "remote_key"
+     "remote_key",
+     "backdrop_url"
     ],
     "movies_fts": [
      "name"
@@ -1742,6 +1773,13 @@
      "kind",
      "remote_key",
      "row",
+     "received_at"
+    ],
+    "pending_title_sync": [
+     "kind",
+     "remote_key",
+     "row",
+     "updated_at",
      "received_at"
     ],
     "playback_progress": [
@@ -1804,7 +1842,8 @@
      "episodes_fetched_at",
      "first_seen_at",
      "last_seen_at",
-     "remote_key"
+     "remote_key",
+     "release_year"
     ],
     "series_categories": [
      "id",
@@ -1876,7 +1915,7 @@
     "schema_meta": [
      {
       "key": "version",
-      "value": "16"
+      "value": "19"
      }
     ],
     "sources": [

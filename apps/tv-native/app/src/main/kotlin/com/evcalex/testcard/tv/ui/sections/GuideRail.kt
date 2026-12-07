@@ -49,7 +49,7 @@ internal class GuideList(val id: String, val label: String, val count: Int, val 
 internal fun GuideList.isAll() = id == "all" || id.startsWith("all:")
 
 /** Whether the list is built from several provider categories or from the guide (a "TV Guide" or tidy list): there is no one category to pin or hide. */
-internal fun GuideList.isDerived() = id.startsWith("guide:") || id.startsWith("tidy:") || id.startsWith("league:") || id.startsWith("local:")
+internal fun GuideList.isDerived() = id.startsWith("guide:") || id.startsWith("tidy:") || id.startsWith("league:") || id.startsWith("local:") || id.startsWith("live:")
 
 /**
  * The lists the rail draws: those in a collapsed section are left out, except [current], which stays so the remote has
@@ -78,11 +78,23 @@ internal fun sectionsOf(lists: List<GuideList>): List<Pair<String, Int>> =
 /** A section's key: its heading is "Pinned" or the source name; a pinned one in a source's rail reads "Pinned · Source". */
 internal const val PINNED_SECTION = "Pinned"
 internal const val GUIDE_SECTION = "TV Guide"
+/** The section of lists with no country ("VIP | UFC PPV", "24/7 | ENGLISH"). */
+internal const val WORLDWIDE_SECTION = "Worldwide"
+/** The provider's own groups, kept at the foot of the rail and folded away once the app has sorted them by country and subject. */
+internal const val PROVIDER_SECTION = "Provider groups"
+
+/** What the guide's heading says it is showing: "🇬🇧 UK · Sports" for a country's subject, else the list's own name. */
+internal fun listTitle(lists: List<GuideList>, id: String?): String {
+    val list = lists.firstOrNull { it.id == id } ?: return ""
+    return if (com.evcalex.testcard.core.db.parseLiveListId(list.id) != null && list.group != null) "${list.group} · ${list.label}" else list.label
+}
 
 /** What the collapsed rail draws for a list. */
 internal sealed interface RailMark {
     class Icon(val glyph: Glyph) : RailMark
     class Letters(val text: String) : RailMark
+    /** Nothing: the section heading above it says enough ("Sports" under "🇬🇧 UK"). */
+    data object None : RailMark
 }
 
 internal const val RAIL_COLLAPSED_W = 110
@@ -109,6 +121,8 @@ internal fun GuideRail(
         onPick(id)
     }
     LaunchedEffect(open) { if (!open) pending = null }
+    // Closed, the rail takes no room: the guide's heading names the list, and Left from the guide opens the rail.
+    if (!open) return
     Box(
         Modifier.fillMaxHeight().width((if (open) RAIL_OPEN_W else RAIL_COLLAPSED_W).dp).zIndex(1f)
             .then(if (open) Modifier.shadow(24.dp) else Modifier)
@@ -167,6 +181,7 @@ private fun Mark(mark: RailMark, color: Color) {
     when (mark) {
         is RailMark.Icon -> GlyphIcon(mark.glyph, color, 28.dp)
         is RailMark.Letters -> AppText(mark.text, 20, color, FontWeight.SemiBold, maxLines = 1)
+        RailMark.None -> {}
     }
 }
 

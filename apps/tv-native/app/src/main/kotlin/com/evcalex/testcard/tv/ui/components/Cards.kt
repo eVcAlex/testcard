@@ -1,6 +1,11 @@
 package com.evcalex.testcard.tv.ui.components
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.draw.shadow
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -102,18 +107,27 @@ fun PosterCard(
     val parts = remember(item.name) { splitTitle(item.name) }
     val sourceName = LocalSourceNames.current?.get(sourceOf(item.id))
     val progress = item.progress?.takeIf { it > 0f }?.coerceAtMost(1f)
+    // A poster that will not load shows its title instead, like one that has none.
+    var broken by remember(item.posterUrl) { mutableStateOf(false) }
+    val art = !item.posterUrl.isNullOrEmpty() && !broken
     Focusable(
         onClick, modifier.then(if (grid) Modifier.fillMaxWidth() else Modifier.width(POSTER_WIDTH.dp)).padding(0.dp),
         RoundedCornerShape(16.dp), onLongClick = onLongClick, onFocusChange = { if (it) onFocusItem?.invoke(item) }, focusRequester = focusRequester, ring = false,
+        lift = Motion.POSTER_LIFT,
     ) { focused ->
-        Column(Modifier.padding(4.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        // The poster is the card: focus lifts it with a shadow instead of drawing a frame, and only then its name shows underneath
+        // (one without art carries its name on the tile).
+        val nameInk by animateColorAsState(if (focused) Palette.foreground else Color.Transparent, tween(Motion.FADE_MS), label = "name")
+        Column(Modifier.padding(4.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Box(
-                Modifier.fillMaxWidth().aspectRatio(2f / 3f).clip(RoundedCornerShape(12.dp)).background(Palette.raised)
-                    .border(3.dp, if (focused) Palette.accent else Color.Transparent, RoundedCornerShape(12.dp)),
+                Modifier.fillMaxWidth().aspectRatio(2f / 3f)
+                    .shadow(if (focused) 18.dp else 0.dp, RoundedCornerShape(12.dp), clip = false)
+                    .clip(RoundedCornerShape(12.dp)).background(Palette.raised)
+                    .border(1.dp, if (focused) Color(0x40FFFFFF) else Color(0x0FFFFFFF), RoundedCornerShape(12.dp)),
                 contentAlignment = Alignment.Center,
             ) {
-                if (!item.posterUrl.isNullOrEmpty()) ArtImage(item.posterUrl, Modifier.fillMaxSize())
-                else AppText(parts.title, 18, Palette.muted, modifier = Modifier.padding(16.dp), maxLines = 4, align = TextAlign.Center)
+                if (art) ArtImage(item.posterUrl!!, Modifier.fillMaxSize(), onError = { broken = true })
+                else AppText(parts.title, 20, Palette.muted, FontWeight.Medium, modifier = Modifier.padding(16.dp), maxLines = 4, align = TextAlign.Center)
                 if (parts.is4k) Box(Modifier.align(Alignment.TopStart).padding(10.dp).background(Color(0xB3000000), RoundedCornerShape(6.dp)).padding(horizontal = 10.dp, vertical = 3.dp)) {
                     AppText("4K", 17, Palette.foreground, FontWeight.SemiBold, letterSpacing = 0.5f)
                 }
@@ -129,7 +143,7 @@ fun PosterCard(
                 }
             }
             // With a note the title keeps to one line, so the card is no taller than its neighbours.
-            AppText(parts.title, 21, if (focused) Palette.foreground else Palette.muted, maxLines = if (item.note != null) 1 else 2, modifier = Modifier.height(if (item.note != null) 28.dp else 56.dp))
+            AppText(parts.title, 21, nameInk, FontWeight.Medium, maxLines = if (item.note != null) 1 else 2, modifier = Modifier.height(if (item.note != null) 28.dp else 56.dp))
             if (item.note != null) AppText(item.note, 18, if (focused) Palette.accent else Palette.faint, maxLines = 1, modifier = Modifier.padding(top = 0.dp))
         }
     }
@@ -189,12 +203,14 @@ fun ChannelCard(
 ) {
     Focusable(
         onClick, modifier.width(CHANNEL_CARD_WIDTH.dp), RoundedCornerShape(16.dp), onLongClick = onLongClick,
-        onFocusChange = { if (it) onFocusItem?.invoke(item) }, ring = false,
+        onFocusChange = { if (it) onFocusItem?.invoke(item) }, ring = false, lift = Motion.POSTER_LIFT,
     ) { focused ->
-        Column(Modifier.padding(4.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.padding(4.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Box(
-                Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(12.dp)).background(Palette.raised)
-                    .border(3.dp, if (focused) Palette.accent else Color.Transparent, RoundedCornerShape(12.dp)).padding(12.dp),
+                Modifier.fillMaxWidth().aspectRatio(16f / 9f)
+                    .shadow(if (focused) 18.dp else 0.dp, RoundedCornerShape(12.dp), clip = false)
+                    .clip(RoundedCornerShape(12.dp)).background(if (focused) Palette.cardActive else Palette.raised)
+                    .border(1.dp, if (focused) Color(0x40FFFFFF) else Color(0x0FFFFFFF), RoundedCornerShape(12.dp)).padding(12.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 ChannelLogo(item.posterUrl, item.name, 52)
@@ -202,7 +218,7 @@ fun ChannelCard(
                     AppText(item.channelNumber.toString(), 17, Palette.foreground, FontWeight.SemiBold)
                 }
             }
-            AppText(item.name, 21, if (focused) Palette.foreground else Palette.muted, maxLines = 2)
+            AppText(item.name, 21, if (focused) Palette.foreground else Palette.muted, FontWeight.Medium, maxLines = 2)
         }
     }
 }
@@ -210,14 +226,37 @@ fun ChannelCard(
 /** A row heading: its title and, for a category the viewer pinned to Home, a small "Pinned" tag. */
 @Composable
 fun RowHeading(title: String, pinned: Boolean, modifier: Modifier = Modifier) {
-    Row(modifier.padding(start = 8.dp), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-        AppText(title, 32, Palette.foreground, FontWeight.SemiBold, letterSpacing = -0.3f, maxLines = 1)
+    Row(modifier.padding(start = ROW_EDGE.dp), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+        AppText(title, 28, Color(0xE6F2EEE7), FontWeight.SemiBold, letterSpacing = -0.2f, maxLines = 1)
         if (pinned) PinBadge()
     }
 }
 
 /** Room left of each poster in a top 10 for its numeral, so it sits in its own space instead of over the poster before. */
 private const val RANK_LEAD = 70
+
+/** A row's inner margin at each end: room for the first and last card to grow under focus without being cut off. */
+const val ROW_EDGE = 20
+
+/** Room above and below a row's cards for the same. */
+private const val ROW_AIR = 26
+
+/**
+ * A row that glides under a focus kept [leadDp] from its start (see [PivotRowSpec]). Every sideways row uses it, so focus sits in
+ * one column down the whole page.
+ */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+fun GlidingRow(state: LazyListState, leadDp: Int = ROW_EDGE, modifier: Modifier = Modifier, content: androidx.compose.foundation.lazy.LazyListScope.() -> Unit) {
+    val leadPx = with(androidx.compose.ui.platform.LocalDensity.current) { leadDp.dp.toPx() }
+    val spec = remember(leadPx) { PivotRowSpec(leadPx) }
+    CompositionLocalProvider(LocalBringIntoViewSpec provides spec) {
+        LazyRow(
+            modifier, state = state, horizontalArrangement = Arrangement.spacedBy(20.dp),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = ROW_EDGE.dp, vertical = ROW_AIR.dp), content = content,
+        )
+    }
+}
 
 /** One row: a heading and posters that scroll sideways under the D-pad. Renders nothing when empty. */
 @Composable
@@ -233,9 +272,10 @@ fun PosterRow(
     state: LazyListState = rememberLazyListState(),
 ) {
     if (items.isEmpty()) return
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    Column(modifier) {
         RowHeading(title, pinned)
-        LazyRow(state = state, horizontalArrangement = Arrangement.spacedBy(16.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 8.dp)) {
+        // A ranked row keeps the numeral in view too: the glide holds the numeral's space, not the poster, at the edge.
+        GlidingRow(state, leadDp = if (ranked) ROW_EDGE + RANK_LEAD else ROW_EDGE) {
             items(items, key = { it.id }) { item ->
                 if (ranked) {
                     val index = items.indexOf(item)
@@ -262,9 +302,9 @@ fun ChannelShelf(
     pinned: Boolean = false,
 ) {
     if (items.isEmpty()) return
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    Column(modifier) {
         RowHeading(title, pinned)
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(16.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 8.dp)) {
+        GlidingRow(rememberLazyListState()) {
             items(items, key = { it.id }) { item -> ChannelCard(item, { onPress(item) }, onFocusItem = onFocusItem, onLongClick = onLongPress?.let { { it(item) } }) }
         }
     }
@@ -274,11 +314,8 @@ fun ChannelShelf(
 @Composable
 fun Facts(facts: List<String>, modifier: Modifier = Modifier) {
     if (facts.isEmpty()) return
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        for (fact in facts) Box(Modifier.height(44.dp).background(Color(0x14FFFFFF), CircleShape).padding(horizontal = 20.dp), contentAlignment = Alignment.Center) {
-            AppText(fact, 23, Palette.foreground, FontWeight.Medium, maxLines = 1)
-        }
-    }
+    // One quiet line, "2023 · 1h 52m · 7.1 rating", as the streaming apps set it.
+    AppText(facts.joinToString("   ·   "), 24, Color(0xB3F2EEE7), FontWeight.Medium, modifier, maxLines = 1)
 }
 
 /** The poster, blurred and dimmed, filling the page behind the content. */
@@ -315,7 +352,7 @@ fun DetailActions(
     Column(modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Focusable(
-                primary.onPress, Modifier.height(72.dp), CircleShape, focusRequester = primaryFocus, onFocusChange = { if (it) hint = "" }, ring = true,
+                primary.onPress, Modifier.height(72.dp), CircleShape, focusRequester = primaryFocus, onFocusChange = { if (it) hint = "" }, ring = false, lift = Motion.BUTTON_LIFT,
                 background = Color(0x1FFFFFFF), focusedBackground = Palette.foreground,
             ) { focused ->
                 Box {
@@ -330,7 +367,7 @@ fun DetailActions(
             }
             for (action in actions) Focusable(
                 action.onPress, Modifier.size(72.dp), CircleShape, ring = false, onFocusChange = { hint = if (it) action.label else if (hint == action.label) "" else hint },
-                background = Color(0x1FFFFFFF), focusedBackground = Palette.foreground, contentAlignment = Alignment.Center,
+                background = Color(0x1FFFFFFF), focusedBackground = Palette.foreground, contentAlignment = Alignment.Center, lift = Motion.BUTTON_LIFT,
             ) { focused -> GlyphIcon(action.glyph.glyph, if (focused) Color(0xFF0B0E10) else Palette.foreground, 30.dp) }
             if (hintBeside && actions.isNotEmpty()) AppText(hint, 26, Palette.muted, modifier = Modifier.padding(start = 6.dp))
         }
@@ -345,15 +382,15 @@ fun HomeSkeleton() {
         0.5f, 1f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(550, easing = androidx.compose.animation.core.FastOutSlowInEasing), androidx.compose.animation.core.RepeatMode.Reverse), label = "pulse",
     )
     Column(Modifier.fillMaxSize().padding(top = 112.dp).alpha(pulse)) {
-        Column(Modifier.height(408.dp).padding(start = 52.dp, top = 20.dp)) {
+        Column(Modifier.height(408.dp).padding(start = 64.dp, top = 20.dp)) {
             Box(Modifier.size(200.dp, 22.dp).background(Palette.cardActive, RoundedCornerShape(10.dp)))
             Box(Modifier.padding(top = 18.dp).size(760.dp, 64.dp).background(Palette.cardActive, RoundedCornerShape(10.dp)))
             Box(Modifier.padding(top = 22.dp).size(420.dp, 32.dp).background(Palette.cardActive, RoundedCornerShape(10.dp)))
             Box(Modifier.padding(top = 18.dp).size(980.dp, 30.dp).background(Palette.cardActive, RoundedCornerShape(10.dp)))
             Box(Modifier.padding(top = 26.dp).size(240.dp, 70.dp).background(Palette.cardActive, RoundedCornerShape(35.dp)))
         }
-        Box(Modifier.padding(start = 52.dp).size(320.dp, 32.dp).background(Palette.cardActive, RoundedCornerShape(10.dp)))
-        Row(Modifier.padding(start = 52.dp, top = 24.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+        Box(Modifier.padding(start = 64.dp).size(320.dp, 32.dp).background(Palette.cardActive, RoundedCornerShape(10.dp)))
+        Row(Modifier.padding(start = 64.dp, top = 24.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
             repeat(8) { Box(Modifier.size(200.dp, 300.dp).background(Palette.card, RoundedCornerShape(12.dp))) }
         }
     }

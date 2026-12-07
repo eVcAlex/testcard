@@ -4,7 +4,10 @@ import androidx.compose.runtime.Immutable
 import androidx.sqlite.SQLiteConnection
 import com.evcalex.testcard.core.db.CategoryKind
 import com.evcalex.testcard.core.db.ChannelRow
+import com.evcalex.testcard.core.db.HomeFocus
 import com.evcalex.testcard.core.db.HomeOptions
+import com.evcalex.testcard.core.db.HomeLiveList
+import com.evcalex.testcard.core.db.channelsByIds
 import com.evcalex.testcard.core.db.HomeShelf
 import com.evcalex.testcard.core.db.MovieRow
 import com.evcalex.testcard.core.db.SeriesRow
@@ -72,7 +75,15 @@ class HomeRow(
 class HeroActions(val primary: PrimaryAction, val actions: List<DetailAction>)
 
 /** What the provider only tells us when asked about one title. */
-class HomeDetail(val plot: String?, val durationSecs: Double?, /** A channel's guide; null (with [hasGuide]) when it has none at all. */ val guide: ChannelGuide? = null, val isGuide: Boolean = false)
+class HomeDetail(
+    val plot: String?,
+    val durationSecs: Double?,
+    /** A channel's guide; null (with [isGuide]) when it has none at all. */
+    val guide: ChannelGuide? = null,
+    val isGuide: Boolean = false,
+    /** A film's wide picture (native TV only), for the hero to fill the screen with. */
+    val backdropUrl: String? = null,
+)
 
 /** "1h 36m" / "42m". */
 fun runtimeLabel(secs: Double): String {
@@ -141,7 +152,17 @@ fun untag(tagged: String): Tagged {
     return Tagged(tagged.substring(0, at), tagged.substring(at + 1))
 }
 
-fun SQLiteConnection.buildStartRows(sourceId: String?, movieShelves: List<HomeShelf<MovieRow>>, seriesShelves: List<HomeShelf<SeriesRow>>): StartRows {
+/**
+ * [focus] orders the page (native TV only). Live TV: your channels, then what is on now in your country ([onNow]), then films and
+ * series. Films & series: where you left off and what is new, with your channels after them.
+ */
+fun SQLiteConnection.buildStartRows(
+    sourceId: String?,
+    movieShelves: List<HomeShelf<MovieRow>>,
+    seriesShelves: List<HomeShelf<SeriesRow>>,
+    focus: HomeFocus = HomeFocus.Watch,
+    onNow: List<HomeLiveList> = emptyList(),
+): StartRows {
     fun asMovie(movie: MovieRow) = tag("movie", homeMovie(movie))
     fun asSeries(series: SeriesRow) = tag("series", homeSeries(series))
     fun own(rowSource: String) = sourceId == null || rowSource == sourceId
@@ -163,14 +184,22 @@ fun SQLiteConnection.buildStartRows(sourceId: String?, movieShelves: List<HomeSh
     val recentChannels = listRecentChannels(60).filter { own(it.sourceId) }.take(30)
     val myList = (listFavouriteMovies().filter { own(it.sourceId) }.map(::asMovie) + listFavouriteSeries().filter { own(it.sourceId) }.map(::asSeries)).take(30)
     val favouriteChannels = listFavouriteChannels().filter { own(it.sourceId) }.take(30)
+    fun row(key: String, label: String, items: List<HomeItem>, channels: Boolean = false, pinned: Boolean = false) =
+        if (items.isEmpty()) null else HomeRow(key, label, items, channels = channels, pinned = pinned)
+    fun channelRow(key: String, label: String, channels: List<ChannelRow>) = row(key, label, channels.map { tag("channel", toHomeItem(it)) }, channels = true)
+    val live = focus == HomeFocus.Live
+    // Your channels, and on a live TV Home what is on now: first on a live TV Home, after the films and series otherwise.
+    val channelRows = listOfNotNull(
+        channelRow("recent-channels", if (live) "Recently watched" else "Recently watched channels", recentChannels),
+        channelRow("favourite-channels", "Favourite channels", favouriteChannels),
+    ) + (if (live) onNow.mapNotNull { channelRow("on-now:${it.list.topic.key}", "${it.list.topic.label} on now", channelsByIds(it.channelIds)) } else emptyList())
     val list = ArrayList<HomeRow>()
     fun add(key: String, label: String, items: List<HomeItem>, channels: Boolean = false, pinned: Boolean = false) {
-        if (items.isNotEmpty()) list += HomeRow(key, label, items, channels = channels, pinned = pinned)
+        row(key, label, items, channels, pinned)?.let { list += it }
     }
+    if (live) list += channelRows
     add("continue", "Continue watching", continuing.take(30))
-    add("recent-channels", "Recently watched channels", recentChannels.map { tag("channel", toHomeItem(it)) }, channels = true)
     add("my-list", "My list", myList)
-    add("favourite-channels", "Favourite channels", favouriteChannels.map { tag("channel", toHomeItem(it)) }, channels = true)
     // Categories pinned from Browse all, in the order they were pinned. A pin whose category is not here yet (a fresh import) waits.
     for (pin in listHomePins()) {
         val categoryId = pin.categoryId ?: continue
@@ -189,6 +218,7 @@ fun SQLiteConnection.buildStartRows(sourceId: String?, movieShelves: List<HomeSh
     movieShelves.firstOrNull { it.key == "new" }?.let { shelf -> shelfRow(shelf, ::asMovie).let { list += HomeRow("new-movies", "New movies", it.items, it.ranked) } }
     seriesShelves.firstOrNull { it.key == "new" }?.let { shelf -> shelfRow(shelf, ::asSeries).let { list += HomeRow("new-series", "New series", it.items, it.ranked) } }
     movieShelves.firstOrNull { it.key == "top" }?.let { shelf -> shelfRow(shelf, ::asMovie).let { list += HomeRow("top-movies", shelf.label.replace("Top 10 this year", "Top 10 movies this year"), it.items, it.ranked) } }
+    if (!live) list += channelRows
     return StartRows(list, recentChannels.map { it.id }.toSet())
 }
 

@@ -184,7 +184,15 @@ class XSeries(
     val posterUrl: String?,
     val rating: String?,
     val plot: String?,
+    /** The year it first aired, from the provider's release date. */
+    val releaseYear: Int? = null,
 )
+
+/** The year a series first aired, read from the start of its release date; null when the date is missing or unreadable. */
+fun releaseYearOf(date: String?): Int? {
+    if (date == null) return null
+    return Regex("""^\s*((?:19|20)\d{2})(?!\d)""").find(date)?.groupValues?.get(1)?.toInt()
+}
 
 class XSeason(val id: String, val seriesId: String, val seasonNumber: Int, val name: String?, val posterUrl: String?)
 
@@ -235,7 +243,9 @@ fun mapMovieDto(dto: JsonObject, sourceId: String, category: XCategory): XMovie 
 
 fun mapSeriesDto(dto: JsonObject, sourceId: String, category: XCategory): XSeries {
     val seriesId = dto["series_id"].jsString() ?: ""
-    return XSeries("$sourceId:$seriesId", sourceId, category.id, seriesId, dto["name"].jsString() ?: "", dto["cover"].nonEmpty(), ratingOf(dto), dto["plot"].nonEmpty())
+    val releaseYear = releaseYearOf((dto["releaseDate"] as? JsonPrimitive)?.takeIf { it.isString }?.content)
+        ?: releaseYearOf((dto["release_date"] as? JsonPrimitive)?.takeIf { it.isString }?.content)
+    return XSeries("$sourceId:$seriesId", sourceId, category.id, seriesId, dto["name"].jsString() ?: "", dto["cover"].nonEmpty(), ratingOf(dto), dto["plot"].nonEmpty(), releaseYear)
 }
 
 /** JavaScript's own order for an object's keys: integer-like ones ascending first, then the rest as inserted. */
@@ -288,11 +298,34 @@ fun mapSeriesDetails(reply: JsonObject, series: XSeries): SeriesDetails {
     return SeriesDetails(seasons, episodes)
 }
 
-class VodDetails(val plot: String?, val durationSecs: Double?, val containerExtension: String?)
+class VodDetails(val plot: String?, val durationSecs: Double?, val containerExtension: String?, val backdropUrl: String? = null)
+
+private val WEB_ADDRESS = Regex("^https?://\\S+$", RegexOption.IGNORE_CASE)
+private val TMDB_PATH = Regex("^/[\\w\\-./]+\\.(?:jpe?g|png|webp)$", RegexOption.IGNORE_CASE)
+
+/** Where a bare TMDB image path (`/abc.jpg`, which most panels send for a backdrop) is served, at a size for a TV. */
+const val TMDB_BACKDROP_BASE = "https://image.tmdb.org/t/p/w1280"
+
+/**
+ * A film's wide art (`vod.ts` `backdropOf`): `backdrop_path` is a list on most panels and a single value on some, each
+ * either a web address or a bare TMDB image path. The first usable one wins.
+ */
+fun backdropOf(value: JsonElement?): String? {
+    val candidates = if (value is JsonArray) value.toList() else listOf(value)
+    for (candidate in candidates) {
+        val text = (candidate as? JsonPrimitive)?.takeIf { it.isString }?.content?.jsTrim() ?: continue
+        if (WEB_ADDRESS.matches(text)) return text
+        if (TMDB_PATH.matches(text)) return TMDB_BACKDROP_BASE + text
+    }
+    return null
+}
 
 fun mapVodDetails(reply: JsonObject): VodDetails {
     val info = reply["info"].obj()
-    return VodDetails(info?.get("plot").nonEmpty(), info?.get("duration_secs").positiveNumber(), reply["movie_data"].obj()?.get("container_extension").nonEmpty())
+    return VodDetails(
+        info?.get("plot").nonEmpty(), info?.get("duration_secs").positiveNumber(), reply["movie_data"].obj()?.get("container_extension").nonEmpty(),
+        backdropOf(info?.get("backdrop_path")),
+    )
 }
 
 suspend fun XtreamApi.fetchVodCategories(sourceId: String) = mapCategories(call("get_vod_categories"), sourceId, "its movies")

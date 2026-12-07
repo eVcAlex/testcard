@@ -9741,6 +9741,95 @@
   ],
   "out": [
    {
+    "key": "top",
+    "label": "Top 10 this year",
+    "items": [
+     {
+      "id": "x1:809",
+      "source_id": "x1",
+      "category_id": "x1:2",
+      "name": "4K-TOP - Drama Show 1 (2019)",
+      "poster_url": "http://img.example/s809.jpg",
+      "rating": "8",
+      "plot": "Plot of 4K-TOP - Drama Show 1 (2019)",
+      "episodes_fetched_at": 1790942400000,
+      "is_favourite": 0
+     },
+     {
+      "id": "x1:812",
+      "source_id": "x1",
+      "category_id": "x1:2",
+      "name": "Kids Show 3",
+      "poster_url": "http://img.example/s812.jpg",
+      "rating": "8",
+      "plot": "Plot of Kids Show 3",
+      "episodes_fetched_at": null,
+      "is_favourite": 0
+     },
+     {
+      "id": "x1:805",
+      "source_id": "x1",
+      "category_id": "x1:1",
+      "name": "Drama Show 5 (2019)",
+      "poster_url": "http://img.example/s805.jpg",
+      "rating": "7.5",
+      "plot": "Plot of Drama Show 5 (2019)",
+      "episodes_fetched_at": 1790942400000,
+      "is_favourite": 0
+     },
+     {
+      "id": "x1:808",
+      "source_id": "x1",
+      "category_id": "x1:1",
+      "name": "Drama Show 8 (2019)",
+      "poster_url": "http://img.example/s808.jpg",
+      "rating": "7.5",
+      "plot": "Plot of Drama Show 8 (2019)",
+      "episodes_fetched_at": 1790942400000,
+      "is_favourite": 0
+     }
+    ]
+   },
+   {
+    "key": "new",
+    "label": "New releases",
+    "items": [
+     {
+      "id": "x1:816",
+      "source_id": "x1",
+      "category_id": "x1:2",
+      "name": "Kids Show 7",
+      "poster_url": "http://img.example/s816.jpg",
+      "rating": "7",
+      "plot": "Plot of Kids Show 7",
+      "episodes_fetched_at": null,
+      "is_favourite": 0
+     },
+     {
+      "id": "x1:804",
+      "source_id": "x1",
+      "category_id": "x1:1",
+      "name": "Drama Show 4 (2019)",
+      "poster_url": "http://img.example/s804.jpg",
+      "rating": "7",
+      "plot": "Plot of Drama Show 4 (2019)",
+      "episodes_fetched_at": 1790942400000,
+      "is_favourite": 0
+     },
+     {
+      "id": "x1:813",
+      "source_id": "x1",
+      "category_id": "x1:2",
+      "name": "Kids Show 4",
+      "poster_url": "http://img.example/s813.jpg",
+      "rating": "7",
+      "plot": "Plot of Kids Show 4",
+      "episodes_fetched_at": null,
+      "is_favourite": 0
+     }
+    ]
+   },
+   {
     "key": "rated",
     "label": "Top rated",
     "items": [
@@ -9767,34 +9856,6 @@
       "is_favourite": 0
      },
      {
-      "id": "x1:809",
-      "source_id": "x1",
-      "category_id": "x1:2",
-      "name": "4K-TOP - Drama Show 1 (2019)",
-      "poster_url": "http://img.example/s809.jpg",
-      "rating": "8",
-      "plot": "Plot of 4K-TOP - Drama Show 1 (2019)",
-      "episodes_fetched_at": 1790942400000,
-      "is_favourite": 0
-     },
-     {
-      "id": "x1:812",
-      "source_id": "x1",
-      "category_id": "x1:2",
-      "name": "Kids Show 3",
-      "poster_url": "http://img.example/s812.jpg",
-      "rating": "8",
-      "plot": "Plot of Kids Show 3",
-      "episodes_fetched_at": null,
-      "is_favourite": 0
-     }
-    ]
-   },
-   {
-    "key": "genre:kids",
-    "label": "Kids & family",
-    "items": [
-     {
       "id": "x1:815",
       "source_id": "x1",
       "category_id": "x1:2",
@@ -9805,6 +9866,23 @@
       "episodes_fetched_at": null,
       "is_favourite": 0
      },
+     {
+      "id": "x1:802",
+      "source_id": "x1",
+      "category_id": "x1:1",
+      "name": "Drama Show 2 (2019)",
+      "poster_url": "http://img.example/s802.jpg",
+      "rating": "7.5",
+      "plot": "Plot of Drama Show 2 (2019)",
+      "episodes_fetched_at": 1790942400000,
+      "is_favourite": 0
+     }
+    ]
+   },
+   {
+    "key": "genre:kids",
+    "label": "Kids & family",
+    "items": [
      {
       "id": "x1:811",
       "source_id": "x1",
@@ -9836,56 +9914,6 @@
       "rating": "7",
       "plot": "Plot of Kids Show 1",
       "episodes_fetched_at": null,
-      "is_favourite": 0
-     }
-    ]
-   },
-   {
-    "key": "genre:drama",
-    "label": "Drama",
-    "items": [
-     {
-      "id": "x1:802",
-      "source_id": "x1",
-      "category_id": "x1:1",
-      "name": "Drama Show 2 (2019)",
-      "poster_url": "http://img.example/s802.jpg",
-      "rating": "7.5",
-      "plot": "Plot of Drama Show 2 (2019)",
-      "episodes_fetched_at": 1790942400000,
-      "is_favourite": 0
-     },
-     {
-      "id": "x1:805",
-      "source_id": "x1",
-      "category_id": "x1:1",
-      "name": "Drama Show 5 (2019)",
-      "poster_url": "http://img.example/s805.jpg",
-      "rating": "7.5",
-      "plot": "Plot of Drama Show 5 (2019)",
-      "episodes_fetched_at": 1790942400000,
-      "is_favourite": 0
-     },
-     {
-      "id": "x1:808",
-      "source_id": "x1",
-      "category_id": "x1:1",
-      "name": "Drama Show 8 (2019)",
-      "poster_url": "http://img.example/s808.jpg",
-      "rating": "7.5",
-      "plot": "Plot of Drama Show 8 (2019)",
-      "episodes_fetched_at": 1790942400000,
-      "is_favourite": 0
-     },
-     {
-      "id": "x1:804",
-      "source_id": "x1",
-      "category_id": "x1:1",
-      "name": "Drama Show 4 (2019)",
-      "poster_url": "http://img.example/s804.jpg",
-      "rating": "7",
-      "plot": "Plot of Drama Show 4 (2019)",
-      "episodes_fetched_at": 1790942400000,
       "is_favourite": 0
      }
     ]

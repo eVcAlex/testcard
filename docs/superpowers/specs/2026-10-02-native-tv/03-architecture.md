@@ -258,7 +258,7 @@ When reading: absent optional fields mean "keep what you have". `epgUrl: null` m
 | Hidden channel key | The channel id less `"<sourceId>:"` (stored as is). |
 | Profile prefix | Non-Main rows: `p.<profileId>.` + key. Pull adds `&profile=<id>` for non-Main. Main's pull has no `profile` param, and the server returns keys not starting `p.`. |
 | Push cursor | Push rows with `updated_at > last_pushed_at`. Then `last_pushed_at = max(old, response.newCursor)`; clear tombstones with `deleted_at <=` the largest `deletedAt` pushed. |
-| Pull cursor | `GET /sync/pull?since=<last_pulled_at>` (`0` once while `sync_source_edits_reread` is unset). New cursor = `serverCursor`, or `min(serverCursor, deferredBeforeMs − 1)` when rows for missing titles were skipped. |
+| Pull cursor | `GET /sync/pull?since=<last_pulled_at>` (`0` once while `sync_source_edits_reread` is unset). New cursor = `serverCursor`; rows for missing titles wait in `pending_title_sync` instead of holding it. |
 | Conflicts | Last write wins on `updatedAt` (strictly greater replaces), on the server and on each client. Sources: an existing local source with `sync_updated_at >= updatedAt` is left alone. A removal is ignored if the local source was re-added later. |
 | `lastChangedAt` | Set when a pull returned any rows; drives screen refresh and the guide queue. |
 | Timing | Periodic 60 s; change-triggered 3 s after, at least 15 s apart; one run at a time with one queued rerun; paused ⇒ no runs. |

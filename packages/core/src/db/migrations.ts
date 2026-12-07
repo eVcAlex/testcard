@@ -393,6 +393,35 @@ CREATE TABLE IF NOT EXISTS hidden_channels (
       addColumn(db, "sources", "epg_optimise INTEGER NOT NULL DEFAULT 0");
     },
   },
+  {
+    version: 17,
+    up: (db) => {
+      // Synced rows for titles not here yet wait for them instead of holding the pull cursor back (sync/titleHistory.ts).
+      db.exec(`CREATE TABLE IF NOT EXISTS pending_title_sync (
+  kind          TEXT NOT NULL,
+  remote_key    TEXT NOT NULL,
+  row           TEXT NOT NULL,
+  updated_at    INTEGER NOT NULL,
+  received_at   INTEGER NOT NULL,
+  PRIMARY KEY (kind, remote_key)
+);`);
+    },
+  },
+  {
+    version: 18,
+    up: (db) => {
+      // The year a series first aired, for the "this year" and "New releases" shelves; filled by the next import.
+      addColumn(db, "series", "release_year INTEGER");
+    },
+  },
+  {
+    version: 19,
+    up: (db) => {
+      // A film's wide art, for its page; fetched with its plot, so films already fetched are fetched again when next opened.
+      addColumn(db, "movies", "backdrop_url TEXT");
+      db.exec("UPDATE movies SET details_fetched_at = NULL");
+    },
+  },
 ];
 
 /** The migrations still needed to bring a database at `fromVersion` up to date. Pure. */

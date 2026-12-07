@@ -72,7 +72,7 @@ val AVATARS = listOf(
 fun avatarGlyph(profile: Profile): String? = AVATARS.firstOrNull { it.id == profile.avatar }?.glyph
 
 /** The `schema_meta` keys that are a profile's own and move with it. */
-val PROFILE_META_KEYS = listOf("ui:captions", "ui:audio", "ui:source", "ui:search:recent") // the last is RecentSearches.kt's key
+val PROFILE_META_KEYS = listOf("ui:captions", "ui:audio", "ui:source", "ui:search:recent", HOME_FOCUS_KEY) // the fourth is RecentSearches.kt's key
 
 private const val ACTIVE_KEY = "ui:profile"
 
@@ -137,7 +137,7 @@ fun pinMatches(profile: Profile, digits: String) = profile.pin != null && profil
 /** A person's own rows: what they have starred, watched and pinned. The catalogue, sources and sync state are shared. */
 val PERSONAL_TABLES = listOf(
     "favourites", "recents", "movie_favourites", "movie_recents", "series_favourites", "series_recents",
-    "playback_progress", "home_pins", "sync_tombstones", "pending_channel_sync",
+    "playback_progress", "home_pins", "sync_tombstones", "pending_channel_sync", "pending_title_sync",
 )
 
 private const val STASH_SQL_TABLE = """CREATE TABLE IF NOT EXISTS profile_stash (

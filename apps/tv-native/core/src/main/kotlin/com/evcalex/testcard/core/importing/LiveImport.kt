@@ -12,6 +12,7 @@ import com.evcalex.testcard.core.normalise.RawChannelEntry
 import com.evcalex.testcard.core.normalise.classifyCategory
 import com.evcalex.testcard.core.normalise.encodeTags
 import com.evcalex.testcard.core.normalise.groupVariants
+import com.evcalex.testcard.core.normalise.numberAcrossCategories
 import com.evcalex.testcard.core.normalise.parseName
 import com.evcalex.testcard.core.xtream.XCategory
 import com.evcalex.testcard.core.xtream.XtreamApi
@@ -82,7 +83,9 @@ suspend fun importLive(db: Db, api: XtreamApi, sourceId: String, onProgress: (do
         val reply = api.call("get_live_streams", mapOf("category_id" to category.providerId), explain = true)
         (category to withContext(Dispatchers.Default) { xtreamChannels(reply, sourceId, category) }).also { onProgress(++fetched, categories.size) }
     }
-    return storeLivePages(db, sourceId, pages, startedAt)
+    // Numbered from 1 in every category by many panels: give back the numbers of the provider's full list.
+    val numbered = numberAcrossCategories(pages.map { it.second })
+    return storeLivePages(db, sourceId, pages.mapIndexed { at, (category, _) -> category to numbered[at] }, startedAt)
 }
 
 private const val UPSERT_CATEGORY = """INSERT INTO categories (id, source_id, provider_id, raw_name, country, genre, language, service, tags)

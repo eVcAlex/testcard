@@ -207,9 +207,9 @@ private fun RecentList(recent: List<String>, onPick: (String) -> Unit, onRemove:
 
 @Composable
 private fun ChannelSection(channels: List<ChannelRow>, onPress: (ChannelRow) -> Unit) {
-    Column(Modifier.padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        AppText("Channels  ${channels.size}", 32, Palette.foreground, FontWeight.SemiBold, Modifier.padding(start = 8.dp), letterSpacing = -0.3f)
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(16.dp), contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)) {
+    Column(Modifier.padding(bottom = 24.dp)) {
+        com.evcalex.testcard.tv.ui.components.RowHeading("Channels  ${channels.size}", pinned = false)
+        com.evcalex.testcard.tv.ui.components.GlidingRow(androidx.compose.foundation.lazy.rememberLazyListState()) {
             items(channels, key = { it.id }) { channel -> ChannelTile(channel, onPress) }
         }
     }
@@ -218,7 +218,7 @@ private fun ChannelSection(channels: List<ChannelRow>, onPress: (ChannelRow) -> 
 @Composable
 private fun ChannelTile(channel: ChannelRow, onPress: (ChannelRow) -> Unit) {
     val sourceName = LocalSourceNames.current?.get(channel.sourceId)
-    Focusable({ onPress(channel) }, Modifier.width(360.dp), RoundedCornerShape(16.dp), background = Palette.raised, focusedBackground = Palette.card) { _ ->
+    Focusable({ onPress(channel) }, Modifier.width(360.dp), RoundedCornerShape(16.dp), ring = false, background = Palette.raised, focusedBackground = Palette.cardActive, lift = com.evcalex.testcard.tv.ui.components.Motion.BUTTON_LIFT) { _ ->
         Row(Modifier.padding(14.dp), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(96.dp, 64.dp).clip(RoundedCornerShape(10.dp)).background(Palette.sunken)) { ChannelLogo(channel.logoUrl, channel.normalisedName, 24) }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {

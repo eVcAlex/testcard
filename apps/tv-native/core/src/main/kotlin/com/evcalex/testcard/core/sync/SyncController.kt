@@ -330,7 +330,7 @@ class SyncController(
             val reread = db.write { it.one("SELECT 1 FROM schema_meta WHERE key = 'sync_source_edits_reread'") { r -> r.getLong(0) } } == null
             val pull = api.pull(if (reread) 0 else state.lastPulledAt, if (currentProfile == MAIN_PROFILE) null else currentProfile)
             val addedSourceIds = ArrayList<String>()
-            val deferred = db.write { connection ->
+            val applied = db.write { connection ->
                 connection.applyRemoteChanges(
                     pull, key,
                     onDecryptedSource = { remoteKey, label, payload, updatedAt -> applySource(connection, remoteKey, label, payload, updatedAt, currentProfile, addedSourceIds) },
@@ -340,19 +340,22 @@ class SyncController(
                         if (existing != null && !(existing.second != null && existing.second!! > deletedAt)) {
                             connection.removeSourceRows(existing.first, recordTombstone = false)
                             logins.delete(existing.first)
-                        }
+                            true
+                        } else false
                     },
                     profile = currentProfile,
                 )
             }
-            val nextPulledAt = if (deferred != null) minOf(pull.serverCursor, deferred - 1) else pull.serverCursor
+            // Rows for titles not here wait in pending_title_sync, so the cursor always moves on to the server's.
             db.write {
-                it.setSyncState(lastPulledAt = nextPulledAt)
+                it.setSyncState(lastPulledAt = pull.serverCursor)
                 if (reread) it.run("INSERT OR REPLACE INTO schema_meta (key, value) VALUES ('sync_source_edits_reread', '1')")
             }
             lastSyncedAt = now()
             lastError = null
-            if (pull.count > 0) lastChangedAt = now()
+            // Not on every pull with rows: those are mostly this device's own pushes coming back. Each new value makes
+            // every screen read its data again and the guides be looked at.
+            if (applied.changed) lastChangedAt = now()
             publish()
             if (addedSourceIds.isNotEmpty()) onSourcesAdded(addedSourceIds)
         } catch (error: Exception) {
@@ -377,12 +380,12 @@ class SyncController(
         }
     }
 
-    /** Takes one decrypted source: an edit to one this device has (id kept), or a new one. */
-    private fun applySource(connection: androidx.sqlite.SQLiteConnection, remoteKey: String, label: String, payload: SourcePayload, updatedAt: Long, currentProfile: String, added: MutableList<String>) {
+    /** Takes one decrypted source: an edit to one this device has (id kept), or a new one. Answers whether anything changed here. */
+    private fun applySource(connection: androidx.sqlite.SQLiteConnection, remoteKey: String, label: String, payload: SourcePayload, updatedAt: Long, currentProfile: String, added: MutableList<String>): Boolean {
         val existing = connection.one("SELECT id, sync_updated_at FROM sources WHERE remote_key = ?", remoteKey) { r -> r.getText(0) to (if (r.isNull(1)) null else r.getLong(1)) }
         if (existing != null) {
             // Already configured here: the id stays, but a newer edit made elsewhere (a rename, new login, content switches) is taken.
-            if (existing.second != null && existing.second!! >= updatedAt) return
+            if (existing.second != null && existing.second!! >= updatedAt) return false
             val id = existing.first
             if (payload.isPlaylist) {
                 connection.run("UPDATE sources SET name = ?, playlist_url = ?, sync_updated_at = ? WHERE id = ?", label, payload.playlistUrl, updatedAt, id)
@@ -395,7 +398,7 @@ class SyncController(
             }
             if (payload.content != null && connection.applySourceContent(id, payload.content)) added += id
             applyExtras(connection, id, payload, currentProfile)
-            return
+            return true
         }
         val id = randomId()
         if (payload.isPlaylist) {
@@ -409,6 +412,7 @@ class SyncController(
         if (payload.content != null) connection.applySourceContent(id, payload.content)
         applyExtras(connection, id, payload, currentProfile)
         added += id
+        return true
     }
 
     private fun applyExtras(connection: androidx.sqlite.SQLiteConnection, id: String, payload: SourcePayload, currentProfile: String) {

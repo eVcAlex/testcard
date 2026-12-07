@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.graphics.Color
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -49,8 +51,9 @@ enum class Section(val label: String) { Home("Home"), Live("Live TV"), Movies("M
 /** Where the app is: the shell (Home and its sections), a detail page over it, or the player over everything. */
 sealed interface Route {
     data object Shell : Route
-    class Series(val id: String, val title: String) : Route
-    class Movie(val id: String, val title: String) : Route
+    /** [back] is where Back goes: the shell, or the title page "More like this" was opened from. */
+    class Series(val id: String, val title: String, val back: Route = Shell) : Route
+    class Movie(val id: String, val title: String, val back: Route = Shell) : Route
     class Play(val item: PlayItem, val seriesId: String?, val channels: List<PlayItem>?, val resume: Boolean, val returnTo: Route) : Route
     /** Several live channels on one screen; the channels are in [AppController.multiQueue]. */
     data object Multi : Route
@@ -205,16 +208,22 @@ fun Shell(app: AppController, update: UpdateState, content: ShellContent, exit: 
                 }
             }
             // The nav bar floats over the page so the Movies and Series art can run behind it.
-            Row(Modifier.fillMaxWidth().padding(start = 44.dp, end = 44.dp, top = 28.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Row(Modifier.padding(end = 40.dp)) {
+            // The sections sit in one quiet capsule in the middle, as on the big streaming apps; the name on the left, the rest on the right.
+            Box(Modifier.fillMaxWidth().padding(start = 64.dp, end = 44.dp, top = 28.dp, bottom = 12.dp)) {
+                Row(Modifier.align(Alignment.CenterStart)) {
                     AppText("test", 30, Palette.foreground, FontWeight.SemiBold, letterSpacing = -0.5f)
                     AppText("card", 30, Palette.accent, FontWeight.SemiBold, letterSpacing = -0.5f)
                 }
                 val pick = { target: Section -> section = target; browsing = null; if (target == Section.Search) searchPing += 1 }
-                NavTab(section == Section.Search, { pick(Section.Search) }, glyph = Glyph.Search, focusRequester = tabFocus.getValue(Section.Search), onFocusChange = onNavFocus)
-                for (entry in SECTIONS) NavTab(section == entry, { pick(entry) }, label = entry.label, focusRequester = tabFocus.getValue(entry), onFocusChange = onNavFocus)
-                if (app.syncing) AppText("Syncing…", 22, Palette.faint, modifier = Modifier.padding(start = 16.dp))
-                Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    Modifier.align(Alignment.Center).background(Color(0x14FFFFFF), CircleShape).padding(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    NavTab(section == Section.Search, { pick(Section.Search) }, glyph = Glyph.Search, focusRequester = tabFocus.getValue(Section.Search), onFocusChange = onNavFocus)
+                    for (entry in SECTIONS) NavTab(section == entry, { pick(entry) }, label = entry.label, focusRequester = tabFocus.getValue(entry), onFocusChange = onNavFocus)
+                }
+                Row(Modifier.align(Alignment.CenterEnd), horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
+                    if (app.syncing) AppText("Syncing…", 22, Palette.faint, modifier = Modifier.padding(end = 8.dp))
                     if (sources.size > 1 && section != Section.Settings) {
                         NavTab(picking, { picking = true }, label = sources.firstOrNull { it.id == sourceId }?.name ?: "All sources", chip = true, trailing = Glyph.ArrowDown, onFocusChange = onNavFocus)
                     }

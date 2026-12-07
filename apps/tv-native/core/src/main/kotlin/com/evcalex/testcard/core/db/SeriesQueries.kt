@@ -49,6 +49,23 @@ fun SQLiteConnection.browseSeries(categoryId: String? = null, sourceId: String? 
     return query("SELECT $SERIES_COLUMNS FROM series sr WHERE ${clauses.joinToString(" AND ")} ORDER BY sr.rowid LIMIT ? OFFSET ?", *filters.toTypedArray(), limit, offset) { it.seriesRow() }
 }
 
+/**
+ * "More like this" on a series' page (native TV only): other shows from its category, those with a poster first and then by
+ * rating. Copies of the show itself and repeats of one title are left out.
+ */
+fun SQLiteConnection.listMoreLikeSeries(seriesId: String, limit: Int = 20): List<SeriesRow> {
+    val series = one("SELECT category_id, name FROM series WHERE id = ?", seriesId) { it.getText(0) to it.getText(1) } ?: return emptyList()
+    val own = com.evcalex.testcard.core.normalise.titleKey(series.second)
+    val rows = query(
+        """SELECT $SERIES_COLUMNS FROM series sr
+           WHERE sr.category_id = ? AND sr.id != ? AND ${titleShown("sr", CategoryKind.Series)}
+           ORDER BY (sr.poster_url IS NULL OR sr.poster_url = ''), CAST(sr.rating AS REAL) DESC, sr.rowid LIMIT ?""",
+        series.first, seriesId, limit * 3,
+    ) { it.seriesRow() }.filter { com.evcalex.testcard.core.normalise.titleKey(it.name) != own }
+    // A show's name is the show itself, so copies without a year are repeats too.
+    return com.evcalex.testcard.core.normalise.dedupeTitles(rows, { it.name }, limit, undated = true)
+}
+
 fun SQLiteConnection.listSeriesCategories(sourceId: String? = null): List<CategoryRow> = query(
     """SELECT cat.id, cat.raw_name AS name, cat.country, cat.genre, cat.language, cat.service, cat.tags, COUNT(sr.id) AS series_count
        FROM series_categories cat
@@ -67,6 +84,9 @@ fun SQLiteConnection.listRecentSeries(limit: Int = 24): List<SeriesRow> =
 
 private fun SQLiteConnection.recentKey(seriesId: String): Pair<String?, Boolean> =
     one("SELECT remote_key FROM series_recents WHERE series_id = ?", seriesId) { it.textOrNull(0) }.let { it to (one("SELECT 1 FROM series_recents WHERE series_id = ?", seriesId) { r -> r.getLong(0) } != null) }
+
+/** Whether a series is in Recently watched, and so in Continue watching: its page only offers to remove it when it is. */
+fun SQLiteConnection.isSeriesInRecents(seriesId: String): Boolean = one("SELECT 1 FROM series_recents WHERE series_id = ?", seriesId) { it.getLong(0) } != null
 
 /** Takes a series out of Recently watched. Synced, so the removal follows to the user's other devices. */
 fun SQLiteConnection.removeSeriesFromRecents(seriesId: String) {

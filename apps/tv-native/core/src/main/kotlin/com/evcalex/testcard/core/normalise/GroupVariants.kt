@@ -116,6 +116,28 @@ fun groupVariants(entries: List<RawChannelEntry>, makeId: (String) -> String = {
     return channels
 }
 
+/**
+ * `numberAcrossCategories`: channel numbers across a source's categories, fetched one category at a time. Many panels
+ * number each category's reply from 1 again, so every category has a channel 1. When at least two categories start at 1,
+ * each category's numbers are moved up past the highest number of the categories before it, in the provider's order,
+ * which gives back the numbers of the provider's own full list. Numbers already unique across the source are kept.
+ */
+fun numberAcrossCategories(pages: List<List<Channel>>): List<List<Channel>> {
+    val startsAtOne = pages.count { page -> page.mapNotNull { it.channelNumber }.minOrNull() == 1 }
+    if (startsAtOne < 2) return pages
+    var offset = 0
+    return pages.map { page ->
+        var highest = 0
+        val renumbered = page.map { channel ->
+            val number = channel.channelNumber ?: return@map channel
+            highest = maxOf(highest, number)
+            channel.copy(channelNumber = number + offset)
+        }
+        offset += highest
+        renumbered
+    }
+}
+
 private val RESOLUTION = Regex("([0-9]{3,4})p([0-9]{0,3})")
 private val NAMED_QUALITY = mapOf("4k" to 2160000, "uhd" to 2160000, "fhd" to 1080000, "hd" to 720000, "sd" to 480000)
 
