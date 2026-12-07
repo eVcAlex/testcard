@@ -28,6 +28,17 @@ import com.evcalex.testcard.tv.ui.home.untag
 import com.evcalex.testcard.tv.ui.shell.SectionContext
 import kotlinx.coroutines.launch
 
+/**
+ * What an empty Home says. It used to ask the viewer to sign in whatever was going on, so a TV used without an account, or
+ * one whose source was still loading, was told to do something it did not need.
+ */
+internal fun emptyHomeNote(hasSources: Boolean, loading: Boolean, localMode: Boolean): String = when {
+    loading -> "Your sources are loading. Open Sources to see progress."
+    hasSources -> "Nothing here yet. What you watch, and anything you add to My list, shows here. Live TV, Movies and Series are above."
+    localMode -> "Nothing here yet. Add a source in Settings, under Sources."
+    else -> "Nothing here yet. Sign in to your Testcard account and its sources will load. Open Sources to see progress."
+}
+
 @Composable
 fun StartSection(ctx: SectionContext) {
     val app = ctx.app
@@ -40,7 +51,7 @@ fun StartSection(ctx: SectionContext) {
         app.db.read { it.buildStartRows(sourceId, movies, series) }
     }
     if (built == null) { Loading(); return }
-    if (built.rows.isEmpty()) { EmptyNote("Nothing here yet. Sign in to your Testcard account and its sources will load. Open Sources to see progress."); return }
+    if (built.rows.isEmpty()) { EmptyNote(emptyHomeNote(app.sources.isNotEmpty(), app.progress.isNotEmpty(), app.localMode)); return }
     StartPage(ctx, built) { tick.intValue += 1 }
 }
 

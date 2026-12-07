@@ -17,7 +17,7 @@ import okhttp3.mockwebserver.RecordedRequest
  * An Xtream provider for tests: the world in packages/core/test-vectors/db/provider.json (the same one
  * scripts/tv-fake-provider.mjs serves), plus optional extra live channels to make a source as big as a real one.
  */
-class FakeProvider(extraChannels: Int = 0, channelsPerFamily: Int = 1) : AutoCloseable {
+class FakeProvider(extraChannels: Int = 0, channelsPerFamily: Int = 1, realShape: Boolean = false) : AutoCloseable {
     private val world = Json.parseToJsonElement(File("../../../packages/core/test-vectors/db/provider.json").readText()).jsonObject
     private val xtream = world.getValue("xtream").jsonObject.toMutableMap()
     /** Every request path+query the app made, in order, so a test can ask how many refreshes happened. */
@@ -40,6 +40,7 @@ class FakeProvider(extraChannels: Int = 0, channelsPerFamily: Int = 1) : AutoClo
             val categories = xtream.getValue("get_live_categories|") as JsonArray
             xtream["get_live_categories|"] = JsonArray(categories + buildJsonObject { put("category_id", "99"); put("category_name", "UK| Big"); put("parent_id", 0) })
         }
+        if (realShape) RealShape.addTo(xtream)
         server.dispatcher = object : Dispatcher() {
             override fun dispatch(request: RecordedRequest): MockResponse {
                 val path = request.path ?: ""

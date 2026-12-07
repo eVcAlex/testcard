@@ -54,7 +54,7 @@ data class PullResponse(
     val channelRecents: List<WireRecent> = emptyList(),
     val serverCursor: Long,
 ) {
-    /** Whether anything came that this device did not have: screens re-read their data on that. */
+    /** How many rows came. Not how many are new here: a pull also carries this device's own pushes back (see [RemoteApply]). */
     val count get() = sources.size + movieFavourites.size + movieRecents.size + seriesFavourites.size + seriesRecents.size + progress.size + profiles.size + channelFavourites.size + channelRecents.size
 }
 

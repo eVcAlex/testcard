@@ -7,6 +7,7 @@ import com.evcalex.testcard.core.crypto.open
 import com.evcalex.testcard.core.crypto.seal
 import com.evcalex.testcard.core.db.MAIN_PROFILE
 import com.evcalex.testcard.core.db.atomic
+import com.evcalex.testcard.core.db.changes
 import com.evcalex.testcard.core.db.hiddenForSource
 import com.evcalex.testcard.core.db.keyPrefix
 import com.evcalex.testcard.core.db.one
@@ -174,14 +175,24 @@ fun SQLiteConnection.clearTombstones(beforeMs: Long) = run("DELETE FROM sync_tom
  * does not advance its pull cursor past it (the returned `deferredBeforeMs`). `profile` is whose rows are in the tables
  * now: only that profile's rows apply, with their key prefix taken off.
  */
+/**
+ * What a pull did here. [changed] is false when every row was already applied: the server sends this device's own
+ * pushes back, and rows after a held cursor again on every pull, so "the pull had rows" is not "something changed".
+ */
+class RemoteApply(val deferredBeforeMs: Long?, val changed: Boolean)
+
 fun SQLiteConnection.applyRemoteChanges(
     pulled: PullResponse,
     key: ByteArray,
-    onDecryptedSource: (remoteKey: String, label: String, payload: SourcePayload, updatedAt: Long) -> Unit,
-    onRemovedSource: (remoteKey: String, deletedAt: Long) -> Unit,
+    /** Answers whether the source changed here. */
+    onDecryptedSource: (remoteKey: String, label: String, payload: SourcePayload, updatedAt: Long) -> Boolean,
+    /** Answers whether the source went from here. */
+    onRemovedSource: (remoteKey: String, deletedAt: Long) -> Boolean,
     profile: String = MAIN_PROFILE,
-): Long? {
+): RemoteApply {
     var minDeferred: Long? = null
+    var changed = false
+    fun wrote() { if (changes() > 0) changed = true }
     fun defer(updatedAt: Long) { if (minDeferred == null || updatedAt < minDeferred!!) minDeferred = updatedAt }
     val prefix = keyPrefix(profile)
     // A server that predates profiles sends every row; another profile's are not this one's to apply (and must not hold
@@ -199,6 +210,7 @@ fun SQLiteConnection.applyRemoteChanges(
                    ON CONFLICT(id) DO UPDATE SET updated_at = excluded.updated_at, deleted_at = excluded.deleted_at""",
                 row.remoteKey, row.updatedAt, row.deletedAt ?: row.updatedAt,
             )
+            changed = true
             if (row.remoteKey != profile) run("DELETE FROM profile_stash WHERE profile_id = ?", row.remoteKey)
             continue
         }
@@ -214,24 +226,25 @@ fun SQLiteConnection.applyRemoteChanges(
                  position = excluded.position, updated_at = excluded.updated_at, deleted_at = NULL""",
             row.remoteKey, name, colour, avatar, pin, position, row.updatedAt,
         )
+        changed = true
     }
 
     for (source in pulled.sources) {
         // Removed on another device: the caller decides whether this device's copy goes too.
         if (source.deletedAt != null) {
-            onRemovedSource(source.remoteKey, source.deletedAt)
+            if (onRemovedSource(source.remoteKey, source.deletedAt)) changed = true
             continue
         }
         // A live row always has all three parts; skipped defensively if ever violated.
         if (!source.isLiveWithAllParts()) continue
         val payload = parseSourcePayload(Json.parseToJsonElement(open(Sealed(source.credentialsBlob!!, source.credentialsIv!!), key)))
-        onDecryptedSource(source.remoteKey, source.label!!, payload, source.updatedAt)
+        if (onDecryptedSource(source.remoteKey, source.label!!, payload, source.updatedAt)) changed = true
     }
 
     atomic {
         for (row in pulled.movieFavourites) {
             val remoteKey = mine(row.remoteKey) ?: continue
-            if (row.deletedAt != null) { run("DELETE FROM movie_favourites WHERE remote_key = ?", remoteKey); continue }
+            if (row.deletedAt != null) { run("DELETE FROM movie_favourites WHERE remote_key = ?", remoteKey); wrote(); continue }
             val id = one("SELECT id FROM movies WHERE remote_key = ?", remoteKey) { it.getText(0) }
             if (id == null) { defer(row.updatedAt); continue }
             run(
@@ -240,10 +253,11 @@ fun SQLiteConnection.applyRemoteChanges(
                    WHERE excluded.updated_at > movie_favourites.updated_at""",
                 id, row.addedAt, remoteKey, row.updatedAt,
             )
+            wrote()
         }
         for (row in pulled.movieRecents) {
             val remoteKey = mine(row.remoteKey) ?: continue
-            if (row.deletedAt != null) { run("DELETE FROM movie_recents WHERE remote_key = ?", remoteKey); continue }
+            if (row.deletedAt != null) { run("DELETE FROM movie_recents WHERE remote_key = ?", remoteKey); wrote(); continue }
             val id = one("SELECT id FROM movies WHERE remote_key = ?", remoteKey) { it.getText(0) }
             if (id == null) { defer(row.updatedAt); continue }
             run(
@@ -252,10 +266,11 @@ fun SQLiteConnection.applyRemoteChanges(
                    WHERE excluded.updated_at > movie_recents.updated_at""",
                 id, row.playedAt, remoteKey, row.updatedAt,
             )
+            wrote()
         }
         for (row in pulled.seriesFavourites) {
             val remoteKey = mine(row.remoteKey) ?: continue
-            if (row.deletedAt != null) { run("DELETE FROM series_favourites WHERE remote_key = ?", remoteKey); continue }
+            if (row.deletedAt != null) { run("DELETE FROM series_favourites WHERE remote_key = ?", remoteKey); wrote(); continue }
             val id = one("SELECT id FROM series WHERE remote_key = ?", remoteKey) { it.getText(0) }
             if (id == null) { defer(row.updatedAt); continue }
             run(
@@ -264,10 +279,11 @@ fun SQLiteConnection.applyRemoteChanges(
                    WHERE excluded.updated_at > series_favourites.updated_at""",
                 id, row.addedAt, remoteKey, row.updatedAt,
             )
+            wrote()
         }
         for (row in pulled.seriesRecents) {
             val remoteKey = mine(row.remoteKey) ?: continue
-            if (row.deletedAt != null) { run("DELETE FROM series_recents WHERE remote_key = ?", remoteKey); continue }
+            if (row.deletedAt != null) { run("DELETE FROM series_recents WHERE remote_key = ?", remoteKey); wrote(); continue }
             val id = one("SELECT id FROM series WHERE remote_key = ?", remoteKey) { it.getText(0) }
             if (id == null) { defer(row.updatedAt); continue }
             run(
@@ -276,6 +292,7 @@ fun SQLiteConnection.applyRemoteChanges(
                    WHERE excluded.updated_at > series_recents.updated_at""",
                 id, row.playedAt, remoteKey, row.updatedAt,
             )
+            wrote()
         }
         for (row in pulled.progress) {
             val remoteKey = mine(row.remoteKey) ?: continue
@@ -296,12 +313,13 @@ fun SQLiteConnection.applyRemoteChanges(
                    WHERE excluded.updated_at > playback_progress.updated_at""",
                 row.itemType, id, row.positionSecs, row.durationSecs, if (row.watched) 1 else 0, row.updatedAt, remoteKey, row.deletedAt,
             )
+            wrote()
         }
     }
     // Channels: never deferred (see channelHistory.ts); waiting ones are tried again on every pull.
-    applyChannelHistory(
+    val channelsChanged = applyChannelHistory(
         pulled.channelFavourites.mapNotNull { row -> mine(row.remoteKey)?.let { WireChannelFavourite(it, row.updatedAt, row.deletedAt, row.addedAt, row.position) } },
         pulled.channelRecents.mapNotNull { row -> mine(row.remoteKey)?.let { WireRecent(it, row.updatedAt, row.deletedAt, row.playedAt) } },
     )
-    return minDeferred
+    return RemoteApply(minDeferred, changed || channelsChanged)
 }

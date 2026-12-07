@@ -26,10 +26,11 @@ class SyncScheduleTest {
         val signIns = AtomicInteger()
         @Volatile var pullStatus = 200
         @Volatile var signInStatus = 200
+        @Volatile var pullBody = """{"serverCursor":5}"""
         val web = MockWebServer().also {
             it.dispatcher = object : Dispatcher() {
                 override fun dispatch(request: RecordedRequest): MockResponse = when {
-                    request.path!!.startsWith("/sync/pull") -> { pulls.incrementAndGet(); if (pullStatus == 200) json("""{"serverCursor":5}""") else MockResponse().setResponseCode(pullStatus).setBody("no") }
+                    request.path!!.startsWith("/sync/pull") -> { pulls.incrementAndGet(); if (pullStatus == 200) json(pullBody) else MockResponse().setResponseCode(pullStatus).setBody("no") }
                     request.path == "/sync/push" -> json("""{"newCursor":1}""")
                     request.path == "/sync/salt" -> if (request.method == "GET") MockResponse().setResponseCode(404) else json("{}")
                     request.path!!.startsWith("/auth/sign-up") -> json("""{"user":{"id":"u"},"token":"t1"}""")
@@ -103,6 +104,22 @@ class SyncScheduleTest {
             assertEquals(before + 1, server.pulls.get())
             advanceTimeBy(60_001); settle { (sync.status.value.lastSyncedAt ?: 0) >= currentTime }
             assertEquals(before + 2, server.pulls.get())
+        }
+    }
+
+    @Test fun `rows sent again on every pull do not make the screens re-read every minute`() = runTest {
+        Server().use { server ->
+            // A film watched on another device from a source this TV has not got: the cursor stays before it, so it
+            // comes again on every pull. Nothing here changes, so screens must not be told to re-read.
+            server.pullBody = """{"movieRecents":[{"remoteKey":"elsewhere","updatedAt":40,"deletedAt":null,"playedAt":40}],"serverCursor":40}"""
+            val sync = signedIn(server)
+            val changedAt = sync.status.value.lastChangedAt
+            repeat(3) {
+                val before = server.pulls.get()
+                advanceTimeBy(60_001); settle { server.pulls.get() > before && (sync.status.value.lastSyncedAt ?: 0) >= currentTime }
+            }
+            assertEquals(changedAt, sync.status.value.lastChangedAt)
+            assertTrue(server.pulls.get() >= 4)
         }
     }
 

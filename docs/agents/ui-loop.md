@@ -18,6 +18,9 @@ Pieces (all in `app/src/test/kotlin/com/evcalex/testcard/tv/`):
 - `TestApp` – the app with in-memory logins (no Android Keystore off a device).
 - `Screens` – `shoot` (window to PNG), `press` (remote keys), `settle` (let background work finish).
 - `FlowTest` – the starting flow: launch, use without an account, add a source, browse.
+- `RealShape` / `RealShapeFlowTest` – a source the size and shape of a real provider's (8,830 channels in 96 categories,
+  33,963 films, 18,389 series; counted on one, names made up): imports it, then shoots Home, Live TV, Movies and Series
+  (`real-*.png`). `Screens.openSection` moves between sections with Back and the nav bar, as a viewer does.
 
 Not covered, still needs the Stick: real video playback, true remote/D-pad feel and speed, the Stick's real memory.
 
@@ -27,3 +30,6 @@ Needs JDK 17 (`apt-get install openjdk-17-jdk-headless`), the Android SDK (platf
 `apps/tv-native/local.properties`), and `ANDROID_HOME`. If Maven Central answers 429 (a shared address), point Gradle at Google's
 mirror in `~/.gradle/init.d` and set `ROBOLECTRIC_REPO=https://maven-central.storage-download.googleapis.com/maven2` so Robolectric
 fetches its Android jar from it. CI needs none of this.
+
+On Windows, if Java fails with "Unable to establish loopback connection" (the SDK tools and Gradle both open a local pipe),
+point its Unix-socket folder at a short path first: `$env:JAVA_TOOL_OPTIONS = '-Djdk.net.unixdomain.tmpdir=C:\jtmp'`.
