@@ -2,6 +2,7 @@ package com.evcalex.testcard.core
 
 import com.evcalex.testcard.core.db.getMovieBackdrop
 import com.evcalex.testcard.core.db.listMoreLikeMovie
+import com.evcalex.testcard.core.db.listMoreLikeSeries
 import com.evcalex.testcard.core.db.run
 import com.evcalex.testcard.core.xtream.backdropOf
 import com.evcalex.testcard.core.xtream.mapVodDetails
@@ -54,5 +55,26 @@ class VodDetailsTest {
         val ids = db.read { it.listMoreLikeMovie("s:a") }.map { it.id }
         assertEquals(listOf("s:e", "s:d", "s:c"), ids)
         assertEquals(null, db.read { it.getMovieBackdrop("s:a") })
+    }
+
+    @Test
+    fun moreLikeASeriesIsItsShelfWithoutItself() = kotlinx.coroutines.runBlocking {
+        val db = tempDb()
+        db.write { c ->
+            c.run("INSERT INTO sources (id, kind, name, base_url, created_at) VALUES ('s', 'xtream', 's', 'http://x', 1)")
+            c.run("INSERT INTO series_categories (id, source_id, provider_id, raw_name, tags) VALUES ('s:1', 's', '1', 'Crime', ''), ('s:2', 's', '2', 'Comedy', '')")
+            fun show(id: String, cat: String, name: String, poster: String?, rating: String?) = c.run(
+                "INSERT INTO series (id, source_id, category_id, provider_series_id, name, poster_url, rating, first_seen_at, last_seen_at) VALUES (?, 's', ?, ?, ?, ?, ?, 0, 0)",
+                id, cat, id, name, poster, rating,
+            )
+            show("s:a", "s:1", "The Wire (2002)", "http://p", "9")
+            show("s:b", "s:1", "The Wire (2002)", "http://p", "9") // another copy of the same show
+            show("s:c", "s:1", "Luther (2010)", null, "9") // no poster: last
+            show("s:d", "s:1", "Fargo (2014)", "http://p", "8.9")
+            show("s:e", "s:1", "Narcos (2015)", "http://p", "6")
+            show("s:f", "s:2", "Other (2000)", "http://p", "9")
+        }
+        assertEquals(listOf("s:d", "s:e", "s:c"), db.read { it.listMoreLikeSeries("s:a") }.map { it.id })
+        assertEquals(emptyList<String>(), db.read { it.listMoreLikeSeries("missing") }.map { it.id })
     }
 }

@@ -51,8 +51,9 @@ enum class Section(val label: String) { Home("Home"), Live("Live TV"), Movies("M
 /** Where the app is: the shell (Home and its sections), a detail page over it, or the player over everything. */
 sealed interface Route {
     data object Shell : Route
-    class Series(val id: String, val title: String) : Route
-    class Movie(val id: String, val title: String) : Route
+    /** [back] is where Back goes: the shell, or the title page "More like this" was opened from. */
+    class Series(val id: String, val title: String, val back: Route = Shell) : Route
+    class Movie(val id: String, val title: String, val back: Route = Shell) : Route
     class Play(val item: PlayItem, val seriesId: String?, val channels: List<PlayItem>?, val resume: Boolean, val returnTo: Route) : Route
     /** Several live channels on one screen; the channels are in [AppController.multiQueue]. */
     data object Multi : Route

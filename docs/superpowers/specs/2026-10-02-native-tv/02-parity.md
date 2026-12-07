@@ -327,6 +327,7 @@ Paths: `m/` = `apps/mobile/`, `c/` = `packages/core/src/`, `s/` = `packages/sync
     - the title, facts, plot and actions sit at the lower left;
     - a "More like this" row (other films from its category, deduplicated) peeks below, and the picture dims when it has focus;
     - the facts are one quiet line rather than pills, on the series page too.
+  - *Native TV only (2026-12):* Back from a film opened from More like this returns to the film it was opened from (up to 8 pages deep); a film picked from Other versions takes the page's place instead.
   - The wide picture is `movies.backdrop_url` (schema 19, both cores). It is fetched with the plot from `get_vod_info` `backdrop_path`, which is a list or a single value: a web address, or a bare TMDB path, which is served from `image.tmdb.org/t/p/w1280`. Migration 19 resets `details_fetched_at`, so films fetched before it get their picture on the next open. With no picture, the page falls back to the blurred poster, with the poster at the right.
 - **MOV-04 Poster card.** Art (TMDB `w342`), a 4K badge, a source badge (when mixed), a progress bar or watched tick, and the title (2 lines, or 1 with a note).
 
@@ -345,9 +346,10 @@ Paths: `m/` = `apps/mobile/`, `c/` = `packages/core/src/`, `s/` = `packages/sync
     - Remove from Continue watching
   - Skeletons pulse while loading. Errors: "The episodes didn't load. <reason>" with **Edit source** (server gone), **Try again**, **Try another version**.
   - A backup-server retry runs once. A daily re-read that fails keeps the list. Empty: "This series has no episodes."
+  - *Native TV only (2026-12):* laid out like the film page (MOV-03): the blurred poster across the screen with the poster at the right (series rarely have a wide picture), the title, facts, plot and actions at the lower left; below them the seasons and episodes (SER-04), then a "More like this" row (other shows from its category, `listMoreLikeSeries`). The page moves a section at a time; moving down fades the header and dims the picture. Back from a show opened from More like this returns to the one it was opened from.
 - **SER-04 Episodes.**
   - Season pills when there is more than one; the default season is the up-next one.
-  - A grid of 2–6 columns by width.
+  - A grid of 2–6 columns by width. *Native TV (2026-12):* one sideways row of 420dp cards instead, gliding like the poster rows; it opens on the next unwatched episode, and coming back to it lands on the card last used. A single season shows its name in place of the pills.
   - Cards: a still, else a borrowed blurred season/show poster behind a veil, else a film glyph (falls through on broken links); an "E#" badge; a Watched badge and veil; progress; the title; "Resume from m:ss" or the runtime.
   - The grid starts scrolled to the next unwatched row, which is aligned to the top on focus. "Hold select on an episode for more".
 - **SER-05 Episode hold sheet.** Mark as watched/unwatched, Mark watched up to here (not on the first), Play from the start.

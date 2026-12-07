@@ -1,6 +1,22 @@
 package com.evcalex.testcard.tv.ui.detail
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
+import androidx.compose.runtime.CompositionLocalProvider
+import com.evcalex.testcard.tv.ui.components.StillSpec
+import androidx.compose.ui.graphics.graphicsLayer
+import com.evcalex.testcard.core.db.listMoreLikeSeries
+import com.evcalex.testcard.tv.ui.components.PosterRow
+import com.evcalex.testcard.tv.ui.home.HomeItem
+import com.evcalex.testcard.tv.ui.home.homeSeries
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -74,7 +90,6 @@ import kotlinx.coroutines.withContext
 /** How many other copies of a series are asked for the seasons this one is missing. */
 internal const val MAX_DONORS = 3
 internal const val GRID_GAP = 28
-internal const val MIN_CARD = 340
 
 /** "42m" / "1h 5m" from seconds. */
 internal fun episodeRuntime(secs: Double): String {
@@ -109,9 +124,11 @@ internal fun factsOf(detail: SeriesDetail?): List<String> {
 }
 
 /**
- * A series: poster and what you can do with it, seasons across the top, episodes below as a grid of cards. Xtream episode lists
- * are fetched on first open. Holding select on an episode lists what can be done with it (`SeriesDetail.tsx`).
+ * A series, laid out like a film's page: its art across the screen with what it is and what you can do at the lower left, then the
+ * seasons and a sideways row of the open season's episodes, then more from its shelf. Xtream episode lists are fetched on first
+ * open. Holding select on an episode lists what can be done with it (`SeriesDetail.tsx`; the layout is native TV only).
  */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun SeriesDetailScreen(
     app: AppController,
@@ -120,6 +137,8 @@ fun SeriesDetailScreen(
     onPlayEpisode: (episodeId: String, title: String, resume: Boolean) -> Unit,
     onBack: () -> Unit,
     onOpenVersion: (id: String, title: String) -> Unit,
+    /** Opens a show from "More like this"; Back from it comes here. */
+    onOpenRelated: (id: String, title: String) -> Unit = onOpenVersion,
     /** Draws the source's form over the page, to put a moved server address right. Absent where there is none. */
     sourceForm: (@Composable (sourceId: String, onClose: () -> Unit) -> Unit)? = null,
 ) {
@@ -204,76 +223,105 @@ fun SeriesDetailScreen(
 
     val primaryFocus = remember { FocusRequester() }
     val activePill = remember { FocusRequester() }
-    LaunchedEffect(upNext == null) { if (upNext != null) runCatching { primaryFocus.requestFocus() } }
+    LaunchedEffect(seriesId, upNext == null) { if (upNext != null) runCatching { primaryFocus.requestFocus() } }
+    val moreLike by produceState(emptyList<HomeItem>(), seriesId) { value = app.db.read { c -> c.listMoreLikeSeries(seriesId).map(::homeSeries) } }
+    val list = remember(seriesId) { LazyListState() }
+    val scope = rememberCoroutineScope()
+    // Down to the episodes, the picture steps back and the seasons come up to the top; up to the buttons, the page returns.
+    val dim by animateFloatAsState(if (list.firstVisibleItemIndex > 0 || list.firstVisibleItemScrollOffset > 0) 0.7f else 0f, tween(260), label = "dim")
+    fun scrollTo(index: Int) = scope.launch { list.animateScrollToItem(index) }
+    // The season pills scroll to their focus as usual; only the page itself is moved in code.
+    val rowSpec = LocalBringIntoViewSpec.current
 
     Box(Modifier.fillMaxSize().background(Palette.background)) {
-        Backdrop(series?.posterUrl)
-        Column(Modifier.fillMaxSize().padding(start = 120.dp, end = 120.dp, top = 44.dp), verticalArrangement = Arrangement.spacedBy(34.dp)) {
-            Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(56.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.width(360.dp).aspectRatio(2f / 3f).clip(RoundedCornerShape(20.dp)).background(Palette.raised)) {
-                    if (!series?.posterUrl.isNullOrEmpty()) ArtImage(series!!.posterUrl!!, Modifier.fillMaxSize(), large = true)
-                }
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(18.dp)) {
-                    AppText(fullTitle, 56, Palette.foreground, FontWeight.SemiBold, maxLines = 2, letterSpacing = -1f)
-                    Facts(factsOf(detail) + listOfNotNull(if (versions.isNotEmpty()) app.sources.firstOrNull { it.id == sourceId }?.name?.takeIf { it.isNotEmpty() } else null))
-                    if (!series?.plot.isNullOrEmpty()) AppText(series!!.plot!!, 26, Palette.muted, modifier = Modifier.width(1000.dp), maxLines = 3, lineHeight = 38)
-                    if (upNext != null && series != null) {
-                        DetailActions(
-                            primary = PrimaryAction(
-                                "${if (upNextResume) "Resume" else "Play"} S${upNext.season.seasonNumber} E${upNext.episode.episodeNumber}",
-                                { onPlayEpisode(upNext.episode.id, playTitle(upNext.episode), upNextResume) },
-                                if (upNextResume) progressOf(upNext.episode.positionSecs, upNext.episode.durationSecs) else null,
-                            ),
-                            actions = buildList {
-                                if (upNextResume) add(DetailAction("restart", "Start over", ActionGlyph.Restart) { onPlayEpisode(upNext.episode.id, playTitle(upNext.episode), false) })
-                                add(DetailAction("list", if (series.isFavourite) "Remove from My list" else "Add to My list", if (series.isFavourite) ActionGlyph.Check else ActionGlyph.Plus) {
-                                    app.scope.launch { app.db.write { it.toggleSeriesFavourite(seriesId) }; change() }
-                                })
-                                if (active != null && episodes.isNotEmpty()) {
-                                    add(DetailAction("season-watched", if (seasonWatched) "Mark ${seasonLabel(active)} as unwatched" else "Mark ${seasonLabel(active)} as watched", if (seasonWatched) ActionGlyph.Unwatched else ActionGlyph.Watched) {
-                                        markWatched(episodes.map { it.id }, !seasonWatched)
+        HeroArt(null, series?.posterUrl, dim)
+        // The page moves a section at a time in code (header, episodes, More like this), never stopping half way.
+        CompositionLocalProvider(LocalBringIntoViewSpec provides StillSpec) {
+          LazyColumn(Modifier.fillMaxSize(), state = list) {
+            item(key = "hero") {
+                Box(Modifier.fillParentMaxWidth().fillParentMaxHeight(0.74f)) {
+                    Column(
+                        Modifier.align(Alignment.BottomStart).padding(start = PAGE_EDGE.dp, bottom = 12.dp).width(1060.dp).onFocusChanged { if (it.hasFocus) scrollTo(0) }
+                            // What is left of the header at the top fades with the picture, rather than sitting under the back arrow.
+                            .graphicsLayer { alpha = 1f - dim / 0.7f },
+                        verticalArrangement = Arrangement.spacedBy(20.dp),
+                    ) {
+                        AppText(fullTitle, 76, Palette.foreground, FontWeight.Bold, maxLines = 2, letterSpacing = -1.5f, lineHeight = 84)
+                        Facts(factsOf(detail) + listOfNotNull(if (versions.isNotEmpty()) app.sources.firstOrNull { it.id == sourceId }?.name?.takeIf { it.isNotEmpty() } else null))
+                        if (!series?.plot.isNullOrEmpty()) AppText(series!!.plot!!, 26, Color(0xD9F2EEE7), modifier = Modifier.width(880.dp), maxLines = 3, lineHeight = 38)
+                        if (upNext != null && series != null) {
+                            DetailActions(
+                                primary = PrimaryAction(
+                                    "${if (upNextResume) "Resume" else "Play"} S${upNext.season.seasonNumber} E${upNext.episode.episodeNumber}",
+                                    { onPlayEpisode(upNext.episode.id, playTitle(upNext.episode), upNextResume) },
+                                    if (upNextResume) progressOf(upNext.episode.positionSecs, upNext.episode.durationSecs) else null,
+                                ),
+                                actions = buildList {
+                                    if (upNextResume) add(DetailAction("restart", "Start over", ActionGlyph.Restart) { onPlayEpisode(upNext.episode.id, playTitle(upNext.episode), false) })
+                                    add(DetailAction("list", if (series.isFavourite) "Remove from My list" else "Add to My list", if (series.isFavourite) ActionGlyph.Check else ActionGlyph.Plus) {
+                                        app.scope.launch { app.db.write { it.toggleSeriesFavourite(seriesId) }; change() }
                                     })
-                                }
-                                if (versions.isNotEmpty()) add(DetailAction("versions", "Other versions (${versions.size})", ActionGlyph.Versions) { choosingVersion = true })
-                                add(DetailAction("remove", "Remove from Continue watching", ActionGlyph.Cross) {
-                                    app.scope.launch { app.db.write { it.removeSeriesFromRecents(seriesId) }; app.sync.notifyLocalChange(); app.bump(); onBack() }
-                                })
-                            },
-                            primaryFocus = primaryFocus,
-                        )
-                    } else if (loading && error == null) ActionsSkeleton()
-                }
-            }
-            val failure = error
-            when {
-                failure != null && seasons.isEmpty() -> Column(Modifier.width(1400.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
-                    AppText(failure.text, 28, Palette.fault)
-                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        if (failure.gone && sourceId != null && sourceForm != null) AppButton("Edit source", { editing = true }, primary = true)
-                        AppButton("Try again", { retry++ }, primary = !(failure.gone && sourceForm != null))
-                        if (versions.isNotEmpty()) AppButton("Try another version", { choosingVersion = true })
+                                    if (active != null && episodes.isNotEmpty()) {
+                                        add(DetailAction("season-watched", if (seasonWatched) "Mark ${seasonLabel(active)} as unwatched" else "Mark ${seasonLabel(active)} as watched", if (seasonWatched) ActionGlyph.Unwatched else ActionGlyph.Watched) {
+                                            markWatched(episodes.map { it.id }, !seasonWatched)
+                                        })
+                                    }
+                                    if (versions.isNotEmpty()) add(DetailAction("versions", "Other versions (${versions.size})", ActionGlyph.Versions) { choosingVersion = true })
+                                    add(DetailAction("remove", "Remove from Continue watching", ActionGlyph.Cross) {
+                                        app.scope.launch { app.db.write { it.removeSeriesFromRecents(seriesId) }; app.sync.notifyLocalChange(); app.bump(); onBack() }
+                                    })
+                                },
+                                primaryFocus = primaryFocus,
+                                hintBeside = true,
+                            )
+                        } else if (loading && error == null) ActionsSkeleton()
                     }
                 }
-                loading -> EpisodesSkeleton()
-                seasons.isEmpty() -> AppText("This series has no episodes.", 28, Palette.muted)
-                else -> Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(24.dp)) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(28.dp), verticalAlignment = Alignment.CenterVertically) {
-                        // Coming up or down into the pills lands on the one last used (first time: the open season), not whichever sits above the card the remote left.
-                        if (seasons.size > 1) LazyRow(Modifier.weight(1f, fill = false).focusRestorer(activePill), horizontalArrangement = Arrangement.spacedBy(14.dp), contentPadding = PaddingValues(vertical = 4.dp)) {
-                            items(seasons, key = { it.season.id }) { season ->
-                                val isActive = season.season.id == active?.season?.id
-                                Pill(seasonLabel(season), { seasonId = season.season.id }, active = isActive, focusRequester = if (isActive) activePill else null)
+            }
+            item(key = "episodes") {
+                val failure = error
+                Column(Modifier.fillParentMaxWidth().padding(top = 36.dp).onFocusChanged { if (it.hasFocus) scrollTo(1) }, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    when {
+                        failure != null && seasons.isEmpty() -> Column(Modifier.padding(start = PAGE_EDGE.dp).width(1400.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
+                            AppText(failure.text, 28, Palette.fault)
+                            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                                if (failure.gone && sourceId != null && sourceForm != null) AppButton("Edit source", { editing = true }, primary = true)
+                                AppButton("Try again", { retry++ }, primary = !(failure.gone && sourceForm != null))
+                                if (versions.isNotEmpty()) AppButton("Try another version", { choosingVersion = true })
                             }
                         }
-                        AppText("Hold select on an episode for more", 20, Palette.faint)
+                        loading -> Box(Modifier.padding(horizontal = PAGE_EDGE.dp)) { EpisodesSkeleton() }
+                        seasons.isEmpty() -> AppText("This series has no episodes.", 28, Palette.muted, modifier = Modifier.padding(start = PAGE_EDGE.dp))
+                        else -> {
+                            Row(Modifier.padding(start = PAGE_EDGE.dp), horizontalArrangement = Arrangement.spacedBy(28.dp), verticalAlignment = Alignment.CenterVertically) {
+                                // Coming up or down into the pills lands on the one last used (first time: the open season), not whichever sits above the card the remote left.
+                                if (seasons.size > 1) CompositionLocalProvider(LocalBringIntoViewSpec provides rowSpec) {
+                                    LazyRow(Modifier.weight(1f, fill = false).focusRestorer(activePill), horizontalArrangement = Arrangement.spacedBy(14.dp), contentPadding = PaddingValues(vertical = 4.dp)) {
+                                        items(seasons, key = { it.season.id }) { season ->
+                                            val isActive = season.season.id == active?.season?.id
+                                            Pill(seasonLabel(season), { seasonId = season.season.id }, active = isActive, focusRequester = if (isActive) activePill else null)
+                                        }
+                                    }
+                                } else if (active != null) AppText(seasonLabel(active), 28, Color(0xE6F2EEE7), FontWeight.SemiBold)
+                                AppText("Hold select on an episode for more", 20, Palette.faint)
+                            }
+                            EpisodeShelf(
+                                episodes, fallbackArt, nextIndex, key = active?.season?.id ?: "",
+                                onPlay = { episode, started -> onPlayEpisode(episode.id, playTitle(episode), started) },
+                                onOptions = { index, episode -> optionsFor = index to episode },
+                                modifier = Modifier.padding(start = 44.dp),
+                            )
+                        }
                     }
-                    EpisodeGrid(
-                        episodes, fallbackArt, nextIndex, key = active?.season?.id ?: "",
-                        onPlay = { episode, started -> onPlayEpisode(episode.id, playTitle(episode), started) },
-                        onOptions = { index, episode -> optionsFor = index to episode },
-                    )
                 }
             }
+            if (moreLike.isNotEmpty()) item(key = "more") {
+                PosterRow(
+                    "More like this", moreLike, { onOpenRelated(it.id, it.name) },
+                    Modifier.fillMaxWidth().padding(start = 44.dp, top = 12.dp, bottom = 60.dp).onFocusChanged { if (it.hasFocus) scrollTo(2) },
+                )
+            }
+          }
         }
         BackArrow(onBack, Modifier.padding(start = 24.dp, top = 44.dp))
         if (editing && sourceId != null && sourceForm != null) sourceForm(sourceId) { editing = false; retry++ }

@@ -49,6 +49,22 @@ fun SQLiteConnection.browseSeries(categoryId: String? = null, sourceId: String? 
     return query("SELECT $SERIES_COLUMNS FROM series sr WHERE ${clauses.joinToString(" AND ")} ORDER BY sr.rowid LIMIT ? OFFSET ?", *filters.toTypedArray(), limit, offset) { it.seriesRow() }
 }
 
+/**
+ * "More like this" on a series' page (native TV only): other shows from its category, those with a poster first and then by
+ * rating. Copies of the show itself and repeats of one title are left out.
+ */
+fun SQLiteConnection.listMoreLikeSeries(seriesId: String, limit: Int = 20): List<SeriesRow> {
+    val series = one("SELECT category_id, name FROM series WHERE id = ?", seriesId) { it.getText(0) to it.getText(1) } ?: return emptyList()
+    val own = com.evcalex.testcard.core.normalise.titleKey(series.second)
+    val rows = query(
+        """SELECT $SERIES_COLUMNS FROM series sr
+           WHERE sr.category_id = ? AND sr.id != ? AND ${titleShown("sr", CategoryKind.Series)}
+           ORDER BY (sr.poster_url IS NULL OR sr.poster_url = ''), CAST(sr.rating AS REAL) DESC, sr.rowid LIMIT ?""",
+        series.first, seriesId, limit * 3,
+    ) { it.seriesRow() }.filter { com.evcalex.testcard.core.normalise.titleKey(it.name) != own }
+    return com.evcalex.testcard.core.normalise.dedupeTitles(rows, { it.name }, limit)
+}
+
 fun SQLiteConnection.listSeriesCategories(sourceId: String? = null): List<CategoryRow> = query(
     """SELECT cat.id, cat.raw_name AS name, cat.country, cat.genre, cat.language, cat.service, cat.tags, COUNT(sr.id) AS series_count
        FROM series_categories cat

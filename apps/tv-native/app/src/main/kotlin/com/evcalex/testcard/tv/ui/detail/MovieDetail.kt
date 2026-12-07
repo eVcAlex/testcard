@@ -119,8 +119,16 @@ internal fun HeroArt(backdrop: String?, poster: String?, dim: Float, modifier: M
  * can do with it at the lower left (play, resume, start over, My list), and more from its shelf underneath. The plot, length
  * and picture are fetched from the provider the first time it is opened (`MovieDetail.tsx`; the layout is native TV only).
  */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-fun MovieDetailScreen(app: AppController, movieId: String, onPlay: (resume: Boolean) -> Unit, onBack: () -> Unit, onOpenVersion: (id: String, title: String) -> Unit) {
+fun MovieDetailScreen(
+    app: AppController,
+    movieId: String,
+    onPlay: (resume: Boolean) -> Unit,
+    onBack: () -> Unit,
+    onOpenVersion: (id: String, title: String) -> Unit,
+    onOpenRelated: (id: String, title: String) -> Unit = onOpenVersion,
+) {
     var tick by remember { mutableIntStateOf(0) }
     var choosingVersion by remember { mutableStateOf(false) }
     BackHandler(onBack = onBack)
@@ -171,13 +179,16 @@ fun MovieDetailScreen(app: AppController, movieId: String, onPlay: (resume: Bool
         ).filter { it.isNotEmpty() }.joinToString("  ·  ")
     }
     val change = { app.sync.notifyLocalChange(); tick++ }
-    val list = rememberLazyListState()
+    // A film opened from More like this starts at the top of its own page.
+    val list = remember(movieId) { androidx.compose.foundation.lazy.LazyListState() }
     val scope = rememberCoroutineScope()
     // Down to the rows, the picture steps back; up to the buttons again, the page returns to the top.
     val dim by animateFloatAsState(if (list.firstVisibleItemIndex > 0 || list.firstVisibleItemScrollOffset > 0) 0.55f else 0f, tween(260), label = "dim")
 
     Box(Modifier.fillMaxSize().background(Palette.background)) {
         HeroArt(loaded.backdrop, movie.posterUrl, dim)
+        // The page moves a section at a time in code (header, More like this), never stopping half way.
+        androidx.compose.runtime.CompositionLocalProvider(androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides com.evcalex.testcard.tv.ui.components.StillSpec) {
         LazyColumn(Modifier.fillMaxSize(), state = list) {
             item(key = "hero") {
                 Box(Modifier.fillParentMaxWidth().fillParentMaxHeight(0.8f)) {
@@ -211,8 +222,12 @@ fun MovieDetailScreen(app: AppController, movieId: String, onPlay: (resume: Bool
                 }
             }
             if (loaded.moreLike.isNotEmpty()) item(key = "more") {
-                PosterRow("More like this", loaded.moreLike, { onOpenVersion(it.id, it.name) }, Modifier.fillMaxWidth().padding(start = 44.dp, top = 28.dp, bottom = 60.dp))
+                PosterRow(
+                    "More like this", loaded.moreLike, { onOpenRelated(it.id, it.name) },
+                    Modifier.fillMaxWidth().padding(start = 44.dp, top = 28.dp, bottom = 60.dp).onFocusChanged { if (it.hasFocus) scope.launch { list.animateScrollToItem(1) } },
+                )
             }
+        }
         }
         BackArrow(onBack, Modifier.padding(start = 24.dp, top = 44.dp))
         if (choosingVersion) {

@@ -59,9 +59,22 @@ class RealProviderTest {
         Screens.shoot(rule, "provider-08-movie-page")
         Screens.press(rule, listOf(Key.DirectionDown), settleMs = 1500)
         Screens.shoot(rule, "provider-09-movie-more")
+        // A film from More like this, then Back: the first film's page again, not the Movies tab.
+        Screens.press(rule, listOf(Key.DirectionCenter), settleMs = 6000)
+        Screens.shoot(rule, "provider-09b-related-movie")
+        Screens.back(rule, 1500)
+        Screens.shoot(rule, "provider-09c-back-to-movie")
         Screens.back(rule, 1500)
         Screens.openSection(rule, 1)
         Screens.shoot(rule, "provider-05-series")
+        // A show's page (its episodes are fetched from the provider on open), then down to its episodes and More like this.
+        Screens.press(rule, listOf(Key.DirectionDown, Key.DirectionDown, Key.DirectionCenter), settleMs = 8000)
+        Screens.shoot(rule, "provider-10-series-page")
+        Screens.press(rule, listOf(Key.DirectionDown), settleMs = 1500)
+        Screens.shoot(rule, "provider-11-series-episodes")
+        Screens.press(rule, listOf(Key.DirectionDown, Key.DirectionDown), settleMs = 1500)
+        Screens.shoot(rule, "provider-12-series-more")
+        Screens.back(rule, 1500)
         val s = app.sources.single()
         println("provider imported in ${imported}ms: ${s.channels} channels, ${s.movies} movies, ${s.series} series")
     }

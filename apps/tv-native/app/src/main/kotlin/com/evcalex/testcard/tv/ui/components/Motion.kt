@@ -38,6 +38,17 @@ class PivotRowSpec(private val leadPx: Float) : BringIntoViewSpec {
 }
 
 /**
+ * Never scrolls to the focus: for a page that moves itself a whole section at a time in code (a title's page: its header, its
+ * episodes, More like this), so the focus scroll does not stop it halfway.
+ */
+object StillSpec : BringIntoViewSpec {
+    @Deprecated("Kept for the scroll's animation in this Compose version")
+    override val scrollAnimationSpec: AnimationSpec<Float> = Motion.glide()
+
+    override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float = 0f
+}
+
+/**
  * Scrolls only as far as needed to show what has focus, with the app's own glide. Used by lists that line themselves up in code
  * (the landing page's rows), so the platform's own TV pivot never pulls against them.
  */
