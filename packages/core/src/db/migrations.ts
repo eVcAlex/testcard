@@ -422,6 +422,13 @@ CREATE TABLE IF NOT EXISTS hidden_channels (
       db.exec("UPDATE movies SET details_fetched_at = NULL");
     },
   },
+  {
+    version: 20,
+    up: (db) => {
+      // A series' own genres, for the Series page's genre rows; filled by the next import.
+      addColumn(db, "series", "genres TEXT");
+    },
+  },
 ];
 
 /** The migrations still needed to bring a database at `fromVersion` up to date. Pure. */

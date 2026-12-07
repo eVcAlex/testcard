@@ -2,6 +2,7 @@ import type { Category, Episode, Movie, Season, Series, Source } from "../types.
 import type { CredentialsLookup } from "./client.js";
 import { fetchResponding } from "../fetchResponding.js";
 import { asReplyList } from "./reply.js";
+import { titleGenres } from "../../normalise/genres.js";
 
 /**
  * VOD/series methods live outside `SourceAdapter` — Xtream-only, so there's no M3U
@@ -34,6 +35,8 @@ interface XtreamSeriesListDTO {
   /** "YYYY-MM-DD" on most panels; some spell it `release_date`. */
   readonly releaseDate?: string;
   readonly release_date?: string;
+  /** "Crime, Mystery" and the like; see titleGenres. */
+  readonly genre?: string;
 }
 
 /** The year a series first aired, read from the start of its release date; nothing when the date is missing or unreadable. */
@@ -124,6 +127,7 @@ export function mapMovieDto(dto: XtreamVodStreamDTO, source: Source, category: C
 /** Pure DTO mapper — exported so Task 3's test exercises it without mocking `fetch`. */
 export function mapSeriesDto(dto: XtreamSeriesListDTO, source: Source, category: Category): Series {
   const releaseYear = releaseYearOf(dto.releaseDate) ?? releaseYearOf(dto.release_date);
+  const genres = titleGenres(dto.genre);
   return {
     id: idFor(source.id, String(dto.series_id)),
     sourceId: source.id,
@@ -134,6 +138,7 @@ export function mapSeriesDto(dto: XtreamSeriesListDTO, source: Source, category:
     ...(dto.rating !== undefined && String(dto.rating) !== "" && String(dto.rating) !== "0" ? { rating: String(dto.rating) } : {}),
     ...(dto.plot !== undefined && dto.plot !== "" ? { plot: dto.plot } : {}),
     ...(releaseYear !== undefined ? { releaseYear } : {}),
+    ...(genres !== null ? { genres } : {}),
   };
 }
 

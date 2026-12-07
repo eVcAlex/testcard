@@ -3,6 +3,7 @@ package com.evcalex.testcard.core.xtream
 import com.evcalex.testcard.core.crypto.Base64
 import com.evcalex.testcard.core.normalise.jsNumber
 import com.evcalex.testcard.core.normalise.jsTrim
+import com.evcalex.testcard.core.normalise.titleGenres
 import com.evcalex.testcard.core.sync.XtreamLogin
 import com.evcalex.testcard.core.sync.await
 import java.net.SocketTimeoutException
@@ -186,6 +187,8 @@ class XSeries(
     val plot: String?,
     /** The year it first aired, from the provider's release date. */
     val releaseYear: Int? = null,
+    /** Its genre keys as `series.genres` holds them (" drama crime "); see [titleGenres]. */
+    val genres: String? = null,
 )
 
 /** The year a series first aired, read from the start of its release date; null when the date is missing or unreadable. */
@@ -245,7 +248,8 @@ fun mapSeriesDto(dto: JsonObject, sourceId: String, category: XCategory): XSerie
     val seriesId = dto["series_id"].jsString() ?: ""
     val releaseYear = releaseYearOf((dto["releaseDate"] as? JsonPrimitive)?.takeIf { it.isString }?.content)
         ?: releaseYearOf((dto["release_date"] as? JsonPrimitive)?.takeIf { it.isString }?.content)
-    return XSeries("$sourceId:$seriesId", sourceId, category.id, seriesId, dto["name"].jsString() ?: "", dto["cover"].nonEmpty(), ratingOf(dto), dto["plot"].nonEmpty(), releaseYear)
+    return XSeries("$sourceId:$seriesId", sourceId, category.id, seriesId, dto["name"].jsString() ?: "", dto["cover"].nonEmpty(), ratingOf(dto), dto["plot"].nonEmpty(), releaseYear,
+        titleGenres((dto["genre"] as? JsonPrimitive)?.takeIf { it.isString }?.content))
 }
 
 /** JavaScript's own order for an object's keys: integer-like ones ascending first, then the rest as inserted. */

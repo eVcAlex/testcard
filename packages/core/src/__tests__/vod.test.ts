@@ -65,6 +65,17 @@ describe("mapSeriesDto", () => {
       expect(mapSeriesDto({ series_id: 903, name: "Undated", category_id: "20", releaseDate }, source, seriesCategory)).not.toHaveProperty("releaseYear");
     }
   });
+
+  it("reads its genres into the keys the genre rows use", () => {
+    const genres = (genre: string) => mapSeriesDto({ series_id: 904, name: "Show", category_id: "20", genre }, source, seriesCategory).genres;
+    expect(genres("Crime, Drama, Mystery")).toBe(" crime drama ");
+    expect(genres("Sci-Fi &amp; Fantasy, Action &amp; Adventure")).toBe(" scifi action ");
+    expect(genres("War & Politics / Western")).toBe(" action ");
+    expect(genres("Drame, Comédie")).toBe(" drama comedy ");
+    expect(genres("Talk, Reality")).toBe(" reality ");
+    expect(genres("Kids | Family | Animation")).toBe(" kids animation ");
+    for (const genre of ["", "Politics", "TV-Show", "null"]) expect(mapSeriesDto({ series_id: 905, name: "Show", category_id: "20", genre }, source, seriesCategory)).not.toHaveProperty("genres");
+  });
 });
 
 describe("mapSeriesDetailsDto", () => {

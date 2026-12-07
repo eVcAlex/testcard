@@ -137,4 +137,46 @@ describe("seriesHome", () => {
     const fresh = shelves.find((shelf) => shelf.key === "new");
     expect(fresh?.items[0]?.name).toMatch(/^New Show/);
   });
+
+  it("builds genre rows from each series' own genres when its category is a catch-all", () => {
+    const db = migrateDatabase(new Database(":memory:"));
+    const now = Date.now();
+    db.prepare("INSERT INTO sources (id, kind, name, base_url, created_at) VALUES ('a', 'xtream', 'a', 'http://x', ?)").run(now);
+    db.prepare("INSERT INTO series_categories (id, source_id, provider_id, raw_name, genre, tags) VALUES ('a:1', 'a', '1', 'SERIES', NULL, '')").run();
+    db.prepare("INSERT INTO series_categories (id, source_id, provider_id, raw_name, genre, tags) VALUES ('a:2', 'a', '2', 'KIDS', 'kids', '')").run();
+    const show = db.prepare("INSERT INTO series (id, source_id, category_id, provider_series_id, name, poster_url, rating, genres, first_seen_at, last_seen_at) VALUES (?, 'a', ?, ?, ?, 'http://p', NULL, ?, ?, ?)");
+    let n = 0;
+    const add = (category: string, name: string, genres: string | null) => {
+      n += 1;
+      show.run(`a:s${n}`, category, String(n), name, genres, now, now);
+    };
+    for (let i = 1; i <= 5; i += 1) add("a:1", `Crime Show ${i}`, " crime drama ");
+    add("a:1", "Whodunnit", " crime ");
+    for (let i = 1; i <= 3; i += 1) add("a:1", `Comedy Show ${i}`, " comedy ");
+    for (let i = 1; i <= 2; i += 1) add("a:1", `Plain Show ${i}`, null);
+    for (let i = 1; i <= 4; i += 1) add("a:2", `Cartoon ${i}`, " animation ");
+    const shelves = seriesHome(db, { perShelf: 10, minTitles: 3 });
+    expect(shelves.map((shelf) => shelf.key)).toEqual(["genre:crime", "genre:kids", "genre:comedy"]);
+    expect(shelves[0]?.label).toBe("Crime & mystery");
+    expect(shelves[0]?.items).toHaveLength(6);
+    // Drama would repeat the crime row's shows, so it has nothing new to show.
+    expect(shelves.some((shelf) => shelf.key === "genre:drama")).toBe(false);
+  });
+});
+
+describe("the top rows", () => {
+  it("leave out sports events and concerts", () => {
+    const db = migrateDatabase(new Database(":memory:"));
+    const now = Date.now();
+    db.prepare("INSERT INTO sources (id, kind, name, base_url, created_at) VALUES ('a', 'xtream', 'a', 'http://x', ?)").run(now);
+    const category = db.prepare("INSERT INTO movie_categories (id, source_id, provider_id, raw_name, genre, tags) VALUES (?, 'a', ?, ?, ?, '')");
+    category.run("a:1", "1", "SPORTS", "sports");
+    category.run("a:2", "2", "DRAMA", "drama");
+    const movie = db.prepare("INSERT INTO movies (id, source_id, category_id, provider_stream_id, name, poster_url, rating, first_seen_at, last_seen_at) VALUES (?, 'a', ?, ?, ?, 'http://p', ?, ?, ?)");
+    for (let i = 1; i <= 4; i += 1) movie.run(`a:f${i}`, "a:1", String(i), `Fight Night ${i}`, "9.5", now, now);
+    for (let i = 1; i <= 4; i += 1) movie.run(`a:d${i}`, "a:2", String(10 + i), `Drama Film ${i}`, "7", now, now);
+    const shelves = movieHome(db, { perShelf: 4, minTitles: 3 });
+    expect(shelves.find((shelf) => shelf.key === "top")?.items.map((item) => item.name)).toEqual(["Drama Film 1", "Drama Film 2", "Drama Film 3", "Drama Film 4"]);
+    expect(shelves.find((shelf) => shelf.key === "genre:sports")?.items).toHaveLength(4);
+  });
 });

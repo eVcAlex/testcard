@@ -13,7 +13,7 @@
  *    disappearing from a provider should not silently delete a user's favourite; a dangling
  *    favourite instead surfaces in the UI as "no longer available".
  */
-export const SCHEMA_VERSION = 19;
+export const SCHEMA_VERSION = 20;
 
 export const SCHEMA_SQL = `
 PRAGMA journal_mode = WAL;
@@ -221,7 +221,8 @@ CREATE TABLE IF NOT EXISTS series (
   first_seen_at        INTEGER NOT NULL,
   last_seen_at         INTEGER NOT NULL,
   remote_key           TEXT,  -- sha1(normalizedHost + providerSeriesId), see sync/remoteKey.ts
-  release_year         INTEGER             -- the year it first aired, from Xtream's releaseDate
+  release_year         INTEGER,            -- the year it first aired, from Xtream's releaseDate
+  genres               TEXT                -- its genre keys, " drama crime ", from get_series' genre (titleGenres)
 );
 CREATE INDEX IF NOT EXISTS idx_series_category ON series(category_id);
 CREATE INDEX IF NOT EXISTS idx_series_remote_key ON series(remote_key);

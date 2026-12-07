@@ -120,7 +120,7 @@ function seriesWorld(): { categories: Json; list: Record<string, Json[]>; info: 
   let id = 800;
   const add = (category: string, name: string, shape: "full" | "empty" | "specials") => {
     id += 1;
-    list[category]!.push({ series_id: id, name, category_id: category, cover: `http://img.example/s${id}.jpg`, plot: `Plot of ${name}`, rating: String(7 + (id % 3) / 2), ...(["2026-02-14", "2025-11-30", "", undefined][id % 4] !== undefined ? { releaseDate: ["2026-02-14", "2025-11-30", ""][id % 4] } : {}) });
+    list[category]!.push({ series_id: id, name, category_id: category, cover: `http://img.example/s${id}.jpg`, plot: `Plot of ${name}`, rating: String(7 + (id % 3) / 2), genre: ["Crime, Mystery", "Comedy", "Sci-Fi &amp; Fantasy", ""][id % 4], ...(["2026-02-14", "2025-11-30", "", undefined][id % 4] !== undefined ? { releaseDate: ["2026-02-14", "2025-11-30", ""][id % 4] } : {}) });
     const episode = (season: number, n: number) => ({
       id: String(id * 100 + season * 10 + n),
       episode_num: n,

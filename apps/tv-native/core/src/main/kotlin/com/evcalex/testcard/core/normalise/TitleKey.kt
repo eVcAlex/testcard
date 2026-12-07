@@ -120,7 +120,45 @@ val GENRE_LABELS: Map<String, String> = mapOf(
     "romance" to "Romance",
     "animation" to "Animation & anime",
     "holiday" to "Holiday",
+    "crime" to "Crime & mystery",
 )
+
+/**
+ * A provider's genre words for one title ("Crime, Mystery", "Sci-Fi &amp; Fantasy", "Drame") turned into the keys of
+ * [GENRE_LABELS]. Each word is matched whole after lower-casing, so an unknown word is simply dropped.
+ */
+private val TITLE_GENRE_WORDS: Map<String, String> = mapOf(
+    "drama" to "drama", "drame" to "drama", "dramma" to "drama", "soap" to "drama",
+    "comedy" to "comedy", "comédie" to "comedy", "comedia" to "comedy", "commedia" to "comedy", "komedi" to "comedy", "sitcom" to "comedy",
+    "action" to "action", "adventure" to "action", "aventure" to "action", "aventura" to "action", "war" to "action", "western" to "action",
+    "sci-fi" to "scifi", "science fiction" to "scifi", "science-fiction" to "scifi", "fantasy" to "scifi", "fantastique" to "scifi",
+    "animation" to "animation", "anime" to "animation", "animasyon" to "animation",
+    "documentary" to "documentary", "documentaire" to "documentary", "documental" to "documentary", "belgesel" to "documentary", "history" to "documentary",
+    "crime" to "crime", "crimen" to "crime", "mystery" to "crime", "mystère" to "crime", "misterio" to "crime", "gizem" to "crime",
+    "horror" to "horror", "thriller" to "horror", "suspense" to "horror",
+    "reality" to "reality", "talk" to "reality",
+    "kids" to "kids", "family" to "kids", "children" to "kids",
+    "news" to "news",
+    "romance" to "romance", "romantic" to "romance",
+    "music" to "music", "musical" to "music",
+)
+
+private val TITLE_GENRE_SPLIT = Regex("[,/|&;]| and ")
+
+/**
+ * The genre keys of one series, from the genre text Xtream's get_series list gives each title, stored the way
+ * `series.genres` holds them: space-separated with a space at each end (" drama crime "), so `LIKE '% crime %'` finds
+ * one. Null when none is recognised. Port of `titleGenres` in genres.ts.
+ */
+fun titleGenres(raw: String?): String? {
+    if (raw == null) return null
+    val keys = ArrayList<String>()
+    for (word in raw.lowercase(Locale.ROOT).replace("&amp;", "&").split(TITLE_GENRE_SPLIT)) {
+        val key = TITLE_GENRE_WORDS[word.jsTrim()] ?: continue
+        if (key !in keys) keys += key
+    }
+    return if (keys.isEmpty()) null else " ${keys.joinToString(" ")} "
+}
 
 class GenreOption(val genre: String, val label: String, val count: Int)
 

@@ -157,6 +157,8 @@ export interface Series {
   readonly plot?: string;
   /** The year it first aired, from the provider's release date. */
   readonly releaseYear?: number;
+  /** Its genre keys as `series.genres` holds them (" drama crime "); see titleGenres. */
+  readonly genres?: string;
 }
 
 /** One season of a Series, from the lazy `get_series_info` fetch (see `fetchSeriesDetails`). */

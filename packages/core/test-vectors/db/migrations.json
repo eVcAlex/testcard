@@ -532,7 +532,8 @@
      "first_seen_at",
      "last_seen_at",
      "remote_key",
-     "release_year"
+     "release_year",
+     "genres"
     ],
     "series_categories": [
      "id",
@@ -604,7 +605,7 @@
     "schema_meta": [
      {
       "key": "version",
-      "value": "19"
+      "value": "20"
      }
     ],
     "sources": [
@@ -1184,7 +1185,8 @@
      "first_seen_at",
      "last_seen_at",
      "remote_key",
-     "release_year"
+     "release_year",
+     "genres"
     ],
     "series_categories": [
      "id",
@@ -1256,7 +1258,7 @@
     "schema_meta": [
      {
       "key": "version",
-      "value": "19"
+      "value": "20"
      }
     ],
     "sources": [
@@ -1843,7 +1845,8 @@
      "first_seen_at",
      "last_seen_at",
      "remote_key",
-     "release_year"
+     "release_year",
+     "genres"
     ],
     "series_categories": [
      "id",
@@ -1915,7 +1918,7 @@
     "schema_meta": [
      {
       "key": "version",
-      "value": "19"
+      "value": "20"
      }
     ],
     "sources": [

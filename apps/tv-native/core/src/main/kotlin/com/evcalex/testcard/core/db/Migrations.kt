@@ -362,6 +362,11 @@ CREATE TABLE IF NOT EXISTS hidden_channels (
         if (columns.isNotEmpty() && "backdrop_url" !in columns) db.execSQL("ALTER TABLE movies ADD COLUMN backdrop_url TEXT")
         db.execSQL("UPDATE movies SET details_fetched_at = NULL")
     },
+    Migration(20) { db ->
+        // A series' own genres, for the Series page's genre rows; filled by the next import.
+        val columns = db.columnsOf("series")
+        if (columns.isNotEmpty() && "genres" !in columns) db.execSQL("ALTER TABLE series ADD COLUMN genres TEXT")
+    },
 )
 
 /** The migrations still needed to bring a database at [from] up to date. */

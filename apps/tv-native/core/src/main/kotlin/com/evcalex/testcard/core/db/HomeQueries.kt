@@ -84,18 +84,32 @@ private fun <T> SQLiteConnection.build(kind: Kind, opts: HomeOptions, nameOf: (T
     fun pick(extra: List<String>, order: String): List<T> =
         query("SELECT ${kind.columns} $from WHERE ${(clean + extra).joinToString(" AND ")} ORDER BY $order LIMIT $limit", *params.toTypedArray()) { read(it) }
 
+    // Sports events and concerts have their own rows; in the top rows they crowd out the films and shows.
+    val notEvents = "(c.genre IS NULL OR c.genre NOT IN ('sports', 'music'))"
     if (years.isNotEmpty()) {
-        add("top", "Top 10 this year", pick(listOf(rated, inYears), ratedOrder))
-        add("new", "New releases", pick(listOf(inYears), newestFirst))
-        add("rated", "Top rated", pick(listOf(rated), ratedOrder))
+        add("top", "Top 10 this year", pick(listOf(rated, inYears, notEvents), ratedOrder))
+        add("new", "New releases", pick(listOf(inYears, notEvents), newestFirst))
+        add("rated", "Top rated", pick(listOf(rated, notEvents), ratedOrder))
     } else {
-        add("top", "Top rated", pick(listOf(rated), ratedOrder))
+        add("top", "Top rated", pick(listOf(rated, notEvents), ratedOrder))
     }
 
-    val genres = query(
-        "SELECT c.genre AS genre, COUNT(*) AS n $from WHERE ${(clean + "c.genre IS NOT NULL").joinToString(" AND ")} GROUP BY c.genre ORDER BY n DESC",
-        *params.toTypedArray(),
-    ) { it.getText(0) }
+    // A series also has its own genres (series.genres), since providers file most series under catch-alls like "SERIES".
+    val titleGenres = kind.table == "series"
+    val inGenre = if (titleGenres) "(c.genre = ? OR $a.genres LIKE '% ' || ? || ' %')" else "c.genre = ?"
+    fun genreArgs(genre: String): Array<Any?> = (params + if (titleGenres) listOf(genre, genre) else listOf(genre)).toTypedArray()
+    val genres = if (titleGenres) {
+        GENRE_LABELS.keys
+            .map { genre -> genre to (one("SELECT COUNT(*) $from WHERE ${(clean + inGenre).joinToString(" AND ")}", *genreArgs(genre)) { it.getLong(0) } ?: 0L) }
+            .filter { it.second > 0 }
+            .sortedByDescending { it.second }
+            .map { it.first }
+    } else {
+        query(
+            "SELECT c.genre AS genre, COUNT(*) AS n $from WHERE ${(clean + "c.genre IS NOT NULL").joinToString(" AND ")} GROUP BY c.genre ORDER BY n DESC",
+            *params.toTypedArray(),
+        ) { it.getText(0) }
+    }
     var genreShelves = 0
     for (genre in genres) {
         val label = GENRE_LABELS[genre] ?: continue
@@ -105,8 +119,8 @@ private fun <T> SQLiteConnection.build(kind: Kind, opts: HomeOptions, nameOf: (T
             "genre:$genre",
             label,
             query(
-                "SELECT ${kind.columns} $from WHERE ${(clean + "c.genre = ?").joinToString(" AND ")} ORDER BY (CAST($a.rating AS REAL) > 0) DESC, CAST($a.rating AS REAL) DESC, $a.rowid LIMIT $limit",
-                *params.toTypedArray(), genre,
+                "SELECT ${kind.columns} $from WHERE ${(clean + inGenre).joinToString(" AND ")} ORDER BY (CAST($a.rating AS REAL) > 0) DESC, CAST($a.rating AS REAL) DESC, $a.rowid LIMIT $limit",
+                *genreArgs(genre),
             ) { read(it) },
         )
         if (shelves.size > before) genreShelves += 1

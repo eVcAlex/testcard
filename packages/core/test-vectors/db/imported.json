@@ -4816,7 +4816,7 @@
   "schema_meta": [
    {
     "key": "version",
-    "value": "19"
+    "value": "20"
    },
    {
     "key": "display_name_version",
@@ -4990,7 +4990,8 @@
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
     "remote_key": "eb131e7d62be870c73fb692b651e12c65e649679",
-    "release_year": 2025
+    "release_year": 2025,
+    "genres": " comedy "
    },
    {
     "id": "x1:802",
@@ -5005,7 +5006,8 @@
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
     "remote_key": "6a290e342bf6fee2a084e4d169908d3121fa42a4",
-    "release_year": null
+    "release_year": null,
+    "genres": " scifi "
    },
    {
     "id": "x1:803",
@@ -5020,7 +5022,8 @@
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
     "remote_key": "95b9d557cee59c4ed866db8a75be8b2ec1a6aa12",
-    "release_year": null
+    "release_year": null,
+    "genres": null
    },
    {
     "id": "x1:804",
@@ -5035,7 +5038,8 @@
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
     "remote_key": "a8cc0696501d671f055771d3fc06fa53ee4ebc15",
-    "release_year": 2026
+    "release_year": 2026,
+    "genres": " crime "
    },
    {
     "id": "x1:805",
@@ -5050,7 +5054,8 @@
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
     "remote_key": "22406aa631b69dd1d6d7a8b4451103ba62ef55e8",
-    "release_year": 2025
+    "release_year": 2025,
+    "genres": " comedy "
    },
    {
     "id": "x1:806",
@@ -5065,7 +5070,8 @@
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
     "remote_key": "cf1ebe9c3828a6ae4dc136eac3d18e802248fe9c",
-    "release_year": null
+    "release_year": null,
+    "genres": " scifi "
    },
    {
     "id": "x1:807",
@@ -5080,7 +5086,8 @@
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
     "remote_key": "c3bcd4cc606d072c0cfa30e82e72dc5aeb0896b5",
-    "release_year": null
+    "release_year": null,
+    "genres": null
    },
    {
     "id": "x1:808",
@@ -5095,7 +5102,8 @@
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
     "remote_key": "d42280910837a3997e1dd91f468e1e47def469f3",
-    "release_year": 2026
+    "release_year": 2026,
+    "genres": " crime "
    },
    {
     "id": "x1:809",
@@ -5110,7 +5118,8 @@
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
     "remote_key": "49cbda4461235ccf301e67e9b310b88ed8835e46",
-    "release_year": 2025
+    "release_year": 2025,
+    "genres": " comedy "
    },
    {
     "id": "x1:810",
@@ -5125,7 +5134,8 @@
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
     "remote_key": "82100a3f148b79a413d6dae569826f6ded72d2cf",
-    "release_year": null
+    "release_year": null,
+    "genres": " scifi "
    },
    {
     "id": "x1:811",
@@ -5140,7 +5150,8 @@
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
     "remote_key": "03cf74d15cbeccde8c6b3efa15f73d747d3fe072",
-    "release_year": null
+    "release_year": null,
+    "genres": null
    },
    {
     "id": "x1:812",
@@ -5155,7 +5166,8 @@
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
     "remote_key": "fae95ce112be102dec7e60a82ef1154b47ba7685",
-    "release_year": 2026
+    "release_year": 2026,
+    "genres": " crime "
    },
    {
     "id": "x1:813",
@@ -5170,7 +5182,8 @@
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
     "remote_key": "158b58a05c44b66617e22430530db6dc65d84c89",
-    "release_year": 2025
+    "release_year": 2025,
+    "genres": " comedy "
    },
    {
     "id": "x1:814",
@@ -5185,7 +5198,8 @@
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
     "remote_key": "24b3a8d57fcf874e1c33f2a87e33a3b8a42d7050",
-    "release_year": null
+    "release_year": null,
+    "genres": " scifi "
    },
    {
     "id": "x1:815",
@@ -5200,7 +5214,8 @@
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
     "remote_key": "d14c0f5faa73d07fa86bc05fff561011e5971ef8",
-    "release_year": null
+    "release_year": null,
+    "genres": null
    },
    {
     "id": "x1:816",
@@ -5215,7 +5230,8 @@
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
     "remote_key": "f6eaff5eaef68788d3064b6f3278791ee6a7c786",
-    "release_year": 2026
+    "release_year": 2026,
+    "genres": " crime "
    },
    {
     "id": "m1:s:the-playlist-show",
@@ -5230,7 +5246,8 @@
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
     "remote_key": "b9687eb7e9428bda16ae4822ca1d07b48e876a9d",
-    "release_year": null
+    "release_year": null,
+    "genres": null
    },
    {
     "id": "m1:s:another-show",
@@ -5245,7 +5262,8 @@
     "first_seen_at": 1790942400000,
     "last_seen_at": 1790942400000,
     "remote_key": "5798f4afbafb8c40c79cd2578a38a172349e5c38",
-    "release_year": null
+    "release_year": null,
+    "genres": null
    }
   ],
   "series_categories": [

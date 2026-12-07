@@ -38,10 +38,10 @@ export async function importSeries(
   const upsertSeries = db.prepare(`
     INSERT INTO series (
       id, source_id, category_id, provider_series_id, name, poster_url,
-      rating, plot, release_year, first_seen_at, last_seen_at, remote_key
+      rating, plot, release_year, genres, first_seen_at, last_seen_at, remote_key
     ) VALUES (
       @id, @sourceId, @categoryId, @providerSeriesId, @name, @posterUrl,
-      @rating, @plot, @releaseYear, @firstSeenAt, @lastSeenAt, @remoteKey
+      @rating, @plot, @releaseYear, @genres, @firstSeenAt, @lastSeenAt, @remoteKey
     )
     ON CONFLICT(id) DO UPDATE SET
       category_id         = excluded.category_id,
@@ -51,6 +51,7 @@ export async function importSeries(
       rating              = excluded.rating,
       plot                = excluded.plot,
       release_year        = excluded.release_year,
+      genres              = excluded.genres,
       episodes_fetched_at = NULL,
       last_seen_at        = excluded.last_seen_at,
       remote_key           = excluded.remote_key
@@ -58,7 +59,8 @@ export async function importSeries(
     WHERE series.category_id IS NOT excluded.category_id OR series.provider_series_id IS NOT excluded.provider_series_id
       OR series.name IS NOT excluded.name OR series.poster_url IS NOT excluded.poster_url
       OR series.rating IS NOT excluded.rating OR series.plot IS NOT excluded.plot
-      OR series.release_year IS NOT excluded.release_year OR series.remote_key IS NOT excluded.remote_key
+      OR series.release_year IS NOT excluded.release_year OR series.genres IS NOT excluded.genres
+      OR series.remote_key IS NOT excluded.remote_key
   `);
 
   const pages: { category: Category; series: readonly Series[] }[] = await fetchAll(categories, async (category) => ({
@@ -87,6 +89,7 @@ export async function importSeries(
           rating: series.rating ?? null,
           plot: series.plot ?? null,
           releaseYear: series.releaseYear ?? null,
+          genres: series.genres ?? null,
           firstSeenAt: now,
           lastSeenAt: now,
           remoteKey: remoteKeys.get(series.id),

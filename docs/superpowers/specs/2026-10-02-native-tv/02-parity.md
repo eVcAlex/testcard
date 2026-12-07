@@ -314,6 +314,7 @@ Paths: `m/` = `apps/mobile/`, `c/` = `packages/core/src/`, `s/` = `packages/sync
     - Top 10 this year (ranked),
     - New releases (this or last year from the title, "(2025)" or "- 2025", by year then first seen),
     - Top rated (0 < rating < 9.9),
+    - (the three rows above leave out sports and music categories: events and concerts crowded out the films),
     - up to 8 genre rows (most populous genres).
   - An **All categories** button.
 - **MOV-02 Browse.**
@@ -342,7 +343,7 @@ Paths: `m/` = `apps/mobile/`, `c/` = `packages/core/src/`, `s/` = `packages/sync
 
 ### 4.10 Series (SER)
 
-- **SER-01 Landing.** Rows: Recently watched (20, "S2 E3" / "Next · S2 E4" with progress) and My list. The same shelves as Movies; a show's year is the one in its title or else the year it first aired (`series.release_year`, from Xtream's `releaseDate`). **All categories**.
+- **SER-01 Landing.** Rows: Recently watched (20, "S2 E3" / "Next · S2 E4" with progress) and My list. The same shelves as Movies; a show's year is the one in its title or else the year it first aired (`series.release_year`, from Xtream's `releaseDate`). A series' genre rows also count its own genres (`series.genres`, " drama crime ", from get_series' `genre` via `titleGenres`; schema 20), since providers file most series under catch-alls like "SERIES"; this adds the Crime & mystery genre. **All categories**.
 - **SER-02 Browse.** My list, All series, Genres, categories; a 7-column grid; Pin/Hide.
 - **SER-03 Detail.**
   - A backdrop, poster, `seriesTitle`, facts (year, n seasons, n episodes, rating) and plot.

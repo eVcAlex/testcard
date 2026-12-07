@@ -97,17 +97,27 @@ function build<T extends { readonly id: string; readonly name: string }>(db: Dat
   const newestFirst = `CASE ${years.map((year, index) => `WHEN ${hasYear(year)} THEN ${years.length - index}`).join(" ")} ELSE 0 END DESC, ${a}.first_seen_at DESC, ${a}.rowid DESC`;
   const pick = (extra: string[], order: string) => db.prepare(`SELECT ${kind.columns} ${from} WHERE ${[...clean, ...extra].join(" AND ")} ORDER BY ${order} LIMIT ${limit}`).all(params) as T[];
 
+  // Sports events and concerts have their own rows; in the top rows they crowd out the films and shows.
+  const notEvents = `(c.genre IS NULL OR c.genre NOT IN ('sports', 'music'))`;
   if (years.length > 0) {
-    add("top", "Top 10 this year", pick([rated, inYears], ratedOrder));
-    add("new", "New releases", pick([inYears], newestFirst));
-    add("rated", "Top rated", pick([rated], ratedOrder));
+    add("top", "Top 10 this year", pick([rated, inYears, notEvents], ratedOrder));
+    add("new", "New releases", pick([inYears, notEvents], newestFirst));
+    add("rated", "Top rated", pick([rated, notEvents], ratedOrder));
   } else {
-    add("top", "Top rated", pick([rated], ratedOrder));
+    add("top", "Top rated", pick([rated, notEvents], ratedOrder));
   }
 
-  const genres = db
-    .prepare(`SELECT c.genre AS genre, COUNT(*) AS n ${from} WHERE ${[...clean, "c.genre IS NOT NULL"].join(" AND ")} GROUP BY c.genre ORDER BY n DESC`)
-    .all(params) as { genre: string; n: number }[];
+  // A series also has its own genres (series.genres), since providers file most series under catch-alls like "SERIES".
+  const titleGenres = kind.table === "series";
+  const inGenre = titleGenres ? `(c.genre = @genre OR ${a}.genres LIKE '% ' || @genre || ' %')` : "c.genre = @genre";
+  const genres = titleGenres
+    ? Object.keys(GENRE_LABELS)
+        .map((genre) => ({ genre, n: (db.prepare(`SELECT COUNT(*) AS n ${from} WHERE ${[...clean, inGenre].join(" AND ")}`).get({ ...params, genre }) as { n: number }).n }))
+        .filter((row) => row.n > 0)
+        .sort((x, y) => y.n - x.n)
+    : (db
+        .prepare(`SELECT c.genre AS genre, COUNT(*) AS n ${from} WHERE ${[...clean, "c.genre IS NOT NULL"].join(" AND ")} GROUP BY c.genre ORDER BY n DESC`)
+        .all(params) as { genre: string; n: number }[]);
   let genreShelves = 0;
   for (const { genre } of genres) {
     const label = GENRE_LABELS[genre];
@@ -118,7 +128,7 @@ function build<T extends { readonly id: string; readonly name: string }>(db: Dat
       `genre:${genre}`,
       label,
       db
-        .prepare(`SELECT ${kind.columns} ${from} WHERE ${[...clean, "c.genre = @genre"].join(" AND ")} ORDER BY (CAST(${a}.rating AS REAL) > 0) DESC, CAST(${a}.rating AS REAL) DESC, ${a}.rowid LIMIT ${limit}`)
+        .prepare(`SELECT ${kind.columns} ${from} WHERE ${[...clean, inGenre].join(" AND ")} ORDER BY (CAST(${a}.rating AS REAL) > 0) DESC, CAST(${a}.rating AS REAL) DESC, ${a}.rowid LIMIT ${limit}`)
         .all({ ...params, genre }) as T[],
     );
     if (shelves.length > before) genreShelves += 1;
