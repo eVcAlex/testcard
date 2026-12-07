@@ -147,5 +147,7 @@ internal fun StartPage(ctx: SectionContext, built: StartRows, refresh: () -> Uni
         },
         backToTop = ctx.backToTop,
         fetchDetail = fetchDetail,
+        // Only while Home is on screen: under the player or a page it leaves, so the two never share the provider's one stream.
+        livePreview = if (ctx.active) { id, name -> LivePreview(app, untag(id).id, name) } else null,
     )
 }

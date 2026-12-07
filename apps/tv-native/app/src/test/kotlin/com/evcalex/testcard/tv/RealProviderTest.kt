@@ -2,6 +2,7 @@ package com.evcalex.testcard.tv
 
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import com.evcalex.testcard.core.db.one
 import com.evcalex.testcard.core.sync.SourceDraft
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
@@ -81,8 +82,14 @@ class RealProviderTest {
         Screens.press(rule, listOf(Key.DirectionRight, Key.DirectionRight, Key.DirectionRight, Key.DirectionCenter), settleMs = 800)
         Screens.shoot(rule, "provider-13-settings-home")
         org.junit.Assert.assertEquals(com.evcalex.testcard.core.db.HomeFocus.Watch, app.homeFocus)
-        Screens.openSection(rule, -4, settleMs = 5000)
+        Screens.openSection(rule, -4, settleMs = 1500)
+        // The hero asks for the focused film's details after a short rest, timed on Compose's clock, which this harness only moves when told.
+        val before = runBlocking { app.db.read { c -> c.one("SELECT COUNT(*) FROM movies WHERE details_fetched_at IS NOT NULL") { r -> r.getLong(0) } } }!!
+        rule.mainClock.advanceTimeBy(1000)
+        Screens.settle(rule, 5000)
         Screens.shoot(rule, "provider-14-home-films-first")
+        val after = runBlocking { app.db.read { c -> c.one("SELECT COUNT(*) FROM movies WHERE details_fetched_at IS NOT NULL") { r -> r.getLong(0) } } }!!
+        org.junit.Assert.assertTrue("Home's hero fetched the focused film's details", after > before)
         val s = app.sources.single()
         println("provider imported in ${imported}ms: ${s.channels} channels, ${s.movies} movies, ${s.series} series")
     }

@@ -75,7 +75,15 @@ class HomeRow(
 class HeroActions(val primary: PrimaryAction, val actions: List<DetailAction>)
 
 /** What the provider only tells us when asked about one title. */
-class HomeDetail(val plot: String?, val durationSecs: Double?, /** A channel's guide; null (with [hasGuide]) when it has none at all. */ val guide: ChannelGuide? = null, val isGuide: Boolean = false)
+class HomeDetail(
+    val plot: String?,
+    val durationSecs: Double?,
+    /** A channel's guide; null (with [isGuide]) when it has none at all. */
+    val guide: ChannelGuide? = null,
+    val isGuide: Boolean = false,
+    /** A film's wide picture (native TV only), for the hero to fill the screen with. */
+    val backdropUrl: String? = null,
+)
 
 /** "1h 36m" / "42m". */
 fun runtimeLabel(secs: Double): String {

@@ -170,6 +170,9 @@ Paths: `m/` = `apps/mobile/`, `c/` = `packages/core/src/`, `s/` = `packages/sync
     - the plot, fetched after a 700 ms rest if missing;
     - "OK · Hold for more options".
   - Channels show a logo panel instead of art, plus a **NOW** line (title, progress bar, "x left") and a next line (HH:MM title), or "No programme guide for this channel". The guide is re-asked when the programme ends.
+  - *Native TV only (2026-12): a wide hero.*
+    - **Films:** the focused film's wide picture (`backdrop_url`, fetched with its details after the rest) fills the top of Home behind the hero and the first rows. It crossfades between films, is shaded from the left and the bottom so the text stays legible, and dims as the rows scroll up. Films without a wide picture keep the poster beside the text.
+    - **Channels:** the logo panel becomes a 16:9 frame playing the channel muted (`LivePreview`, the same one-stream preview as the Live TV screen), with the logo shown until the picture starts.
 - **HOME-03 OK on a card.** A film or series opens its detail page; a channel plays, zapping through that row.
 - **HOME-04 Hold OK (longSelect)** opens an options sheet:
   - Films: Play/Resume, More info, Add to / Remove from My list.

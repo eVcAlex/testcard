@@ -18,6 +18,7 @@ import androidx.sqlite.SQLiteConnection
 import com.evcalex.testcard.core.db.CategoryKind
 import com.evcalex.testcard.core.db.CategoryRow
 import com.evcalex.testcard.core.db.getMovieById
+import com.evcalex.testcard.core.db.getMovieBackdrop
 import com.evcalex.testcard.core.db.getMoviePlaybackTarget
 import com.evcalex.testcard.core.db.getUpNextEpisode
 import com.evcalex.testcard.core.db.hideCategory
@@ -112,7 +113,7 @@ suspend fun movieDetail(app: AppController, id: String): HomeDetail? {
     if (target.source.kind != "xtream") return null
     ensureMovieDetails(app.db, app.api(target.source.id), id)
     val movie = app.db.read { it.getMovieById(id) } ?: return null
-    return HomeDetail(movie.plot, movie.durationSecs)
+    return HomeDetail(movie.plot, movie.durationSecs, backdropUrl = app.db.read { it.getMovieBackdrop(id) })
 }
 
 /**

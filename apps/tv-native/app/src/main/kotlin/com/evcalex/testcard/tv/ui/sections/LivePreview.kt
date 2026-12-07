@@ -38,7 +38,11 @@ private const val TUNE_DELAY_MS = 800L
  * provider's connection with it (many accounts allow one stream). Does not add the channel to Recently watched.
  */
 @Composable
-internal fun LivePreview(app: AppController, channel: ChannelRow?) {
+internal fun LivePreview(app: AppController, channel: ChannelRow?) = LivePreview(app, channel?.id, channel?.normalisedName ?: "")
+
+/** The same, by the channel's id and name (Home's hero, which holds no [ChannelRow]). */
+@Composable
+internal fun LivePreview(app: AppController, channelId: String?, name: String) {
     val context = LocalContext.current
     val player = remember { Media3Player.create(context, app.http, vod = false).apply { volume = 0f } }
     var showing by remember { mutableStateOf(false) }
@@ -50,13 +54,13 @@ internal fun LivePreview(app: AppController, channel: ChannelRow?) {
         player.addListener(listener)
         onDispose { player.removeListener(listener); player.release() }
     }
-    LaunchedEffect(channel?.id) {
+    LaunchedEffect(channelId) {
         showing = false
         player.stop()
-        val tune = channel ?: return@LaunchedEffect
+        val tune = channelId ?: return@LaunchedEffect
         delay(TUNE_DELAY_MS)
         val url = try {
-            withContext(Dispatchers.Default) { resolveStream(app.db, app.logins, PlayItem(PlayKind.Channel, tune.id, tune.normalisedName), false).url }
+            withContext(Dispatchers.Default) { resolveStream(app.db, app.logins, PlayItem(PlayKind.Channel, tune, name), false).url }
         } catch (failure: Exception) {
             if (failure is CancellationException) throw failure
             return@LaunchedEffect
