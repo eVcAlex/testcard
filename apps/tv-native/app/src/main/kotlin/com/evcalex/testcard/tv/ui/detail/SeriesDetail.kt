@@ -14,6 +14,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import com.evcalex.testcard.tv.ui.components.StillSpec
 import androidx.compose.ui.graphics.graphicsLayer
 import com.evcalex.testcard.core.db.listMoreLikeSeries
+import com.evcalex.testcard.core.db.isSeriesInRecents
 import com.evcalex.testcard.tv.ui.components.PosterRow
 import com.evcalex.testcard.tv.ui.home.HomeItem
 import com.evcalex.testcard.tv.ui.home.homeSeries
@@ -105,7 +106,7 @@ private suspend fun fetchEpisodes(app: AppController, seriesId: String) = withCo
 
 internal class Failure(val text: String, val gone: Boolean)
 
-internal class SeriesState(val detail: SeriesDetail?)
+internal class SeriesState(val detail: SeriesDetail?, val inRecents: Boolean = false)
 
 internal class Versions(val rows: List<SeriesRow>, val sourceId: String?)
 
@@ -199,7 +200,7 @@ fun SeriesDetailScreen(
     // Read straight away, not after the episode fetch: the poster, plot and rating are already stored, so the page shows them
     // while the episodes load (and re-reads once they have).
     val state by produceState<SeriesState?>(null, seriesId, app.version, tick, loading, donors, donorsIn) {
-        value = app.db.read { c -> SeriesState(c.getSeriesDetail(seriesId)?.let { c.withBorrowedSeasons(it, donors.map { d -> d.id }) }) }
+        value = app.db.read { c -> SeriesState(c.getSeriesDetail(seriesId)?.let { c.withBorrowedSeasons(it, donors.map { d -> d.id }) }, c.isSeriesInRecents(seriesId)) }
     }
     val detail = state?.detail
     val seasons = detail?.seasons ?: emptyList()
@@ -267,7 +268,7 @@ fun SeriesDetailScreen(
                                         })
                                     }
                                     if (versions.isNotEmpty()) add(DetailAction("versions", "Other versions (${versions.size})", ActionGlyph.Versions) { choosingVersion = true })
-                                    add(DetailAction("remove", "Remove from Continue watching", ActionGlyph.Cross) {
+                                    if (state?.inRecents == true) add(DetailAction("remove", "Remove from Continue watching", ActionGlyph.Cross) {
                                         app.scope.launch { app.db.write { it.removeSeriesFromRecents(seriesId) }; app.sync.notifyLocalChange(); app.bump(); onBack() }
                                     })
                                 },

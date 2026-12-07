@@ -350,7 +350,7 @@ Paths: `m/` = `apps/mobile/`, `c/` = `packages/core/src/`, `s/` = `packages/sync
     - My list
     - Mark <Season> as watched/unwatched
     - Other versions (n)
-    - Remove from Continue watching
+    - Remove from Continue watching. *Native TV (2026-12):* only when the show is in `series_recents`. The TS app shows it whenever there is an up-next episode, which is every loaded show.
   - Skeletons pulse while loading. Errors: "The episodes didn't load. <reason>" with **Edit source** (server gone), **Try again**, **Try another version**.
   - A backup-server retry runs once. A daily re-read that fails keeps the list. Empty: "This series has no episodes."
   - *Native TV only (2026-12):* laid out like the film page (MOV-03): the blurred poster across the screen with the poster at the right (series rarely have a wide picture), the title, facts, plot and actions at the lower left; below them the seasons and episodes (SER-04), then a "More like this" row (other shows from its category, `listMoreLikeSeries`). The page moves a section at a time; moving down fades the header and dims the picture. Back from a show opened from More like this returns to the one it was opened from.

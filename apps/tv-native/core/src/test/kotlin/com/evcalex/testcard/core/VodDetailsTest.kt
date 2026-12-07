@@ -73,8 +73,10 @@ class VodDetailsTest {
             show("s:d", "s:1", "Fargo (2014)", "http://p", "8.9")
             show("s:e", "s:1", "Narcos (2015)", "http://p", "6")
             show("s:f", "s:2", "Other (2000)", "http://p", "9")
+            show("s:g", "s:1", "Punirunes", "http://p", "5") // a show without a year, listed twice: shown once
+            show("s:h", "s:1", "Punirunes", "http://p", "5")
         }
-        assertEquals(listOf("s:d", "s:e", "s:c"), db.read { it.listMoreLikeSeries("s:a") }.map { it.id })
+        assertEquals(listOf("s:d", "s:e", "s:g", "s:c"), db.read { it.listMoreLikeSeries("s:a") }.map { it.id })
         assertEquals(emptyList<String>(), db.read { it.listMoreLikeSeries("missing") }.map { it.id })
     }
 }
