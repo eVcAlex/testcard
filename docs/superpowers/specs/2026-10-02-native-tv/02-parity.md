@@ -282,6 +282,7 @@ Paths: `m/` = `apps/mobile/`, `c/` = `packages/core/src/`, `s/` = `packages/sync
   - Prev/next keys on the transport row; the list wraps; "x of n".
   - The **Last** key flips to the previous channel (label "Last: <name>", truncated to 16).
   - *Native TV only (2026-12): a channel banner.* A live channel opens, and each change of channel arrives, with a slim banner at the foot of the picture in place of the controls. It shows the logo, the LIVE (or BEHIND LIVE) pill, the channel number and name, what's on with a progress bar and "HH:MM to HH:MM · n min left", and "Next: HH:MM Title" (from the guide's now/next). It fades with the controls. Up/Down keep changing channel; any other key brings the full controls, and OK does not pause while only the banner is up.
+  - *Native TV only (2026-12): the channel list over the picture.* With the controls hidden on a live channel, Left opens a panel at the left listing the channels being zapped through (`Panel.Channels`): number, name, what's on now (imported guide in one read, `storedListings`; the provider asked for a few around the highlight, `fetchListings`), the playing one marked. Up/Down move, OK changes channel, Right or Back closes it.
 - **PLY-13 Play/pause.** The media key toggles once (a 450 ms check defers to the media session); OK on the Play key toggles; 500 ms debounce; a pulse flash.
 - **PLY-14 Rewind and fast-forward keys** step (seek, or zap on live).
 - **PLY-15 Captions (VOD only).**

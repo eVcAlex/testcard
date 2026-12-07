@@ -99,6 +99,14 @@ class RealProviderTest {
         // Any other key trades the banner for the full controls.
         Screens.press(rule, listOf(Key.DirectionCenter), settleMs = 1500)
         Screens.shoot(rule, "provider-17-player-controls")
+        // Back hides the controls; then Left opens the channel list over the picture, and OK on another channel changes to it.
+        Screens.back(rule, 1000)
+        Screens.press(rule, listOf(Key.DirectionLeft), settleMs = 4000)
+        Screens.shoot(rule, "provider-18-channel-list")
+        Screens.press(rule, listOf(Key.DirectionDown, Key.DirectionDown), settleMs = 3000)
+        Screens.shoot(rule, "provider-19-channel-list-moved")
+        Screens.press(rule, listOf(Key.DirectionCenter), settleMs = 5000)
+        Screens.shoot(rule, "provider-20-channel-from-list")
         val s = app.sources.single()
         println("provider imported in ${imported}ms: ${s.channels} channels, ${s.movies} movies, ${s.series} series")
     }

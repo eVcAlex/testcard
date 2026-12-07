@@ -31,6 +31,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -476,6 +477,27 @@ fun Playing(
         wake()
     }
 
+    // ---- the list of channels over the picture (Left on live): the channels being zapped through, with what's on each now.
+    var channelsAt by remember { mutableIntStateOf(0) }
+    val channelsOpen = panel == Panel.Channels
+    val channelRows by produceState<Map<String, ChannelRow>>(emptyMap(), channelsOpen) {
+        if (channelsOpen && channels != null) value = app.db.read { c -> c.channelsByIds(channels.map { it.id }).associateBy { it.id } }
+    }
+    val onNowIn = remember { mutableStateMapOf<String, List<Airing>>() }
+    LaunchedEffect(channelsOpen) {
+        if (!channelsOpen || channels == null) return@LaunchedEffect
+        onNowIn.putAll(withContext(Dispatchers.Default) { app.guides.storedListings(channels.map { it.id }) })
+    }
+    // Channels the imported guide does not cover are asked of the provider a few at a time, around the highlight.
+    LaunchedEffect(channelsOpen, channelsAt) {
+        if (!channelsOpen || channels == null) return@LaunchedEffect
+        delay(300)
+        for (index in Math.max(0, channelsAt - 4)..Math.min(channels.size - 1, channelsAt + 6)) {
+            val id = channels[index].id
+            if (id !in onNowIn) onNowIn[id] = try { withContext(Dispatchers.Default) { app.guides.fetchListings(id) } } catch (error: Exception) { if (error is kotlinx.coroutines.CancellationException) throw error else emptyList() }
+        }
+    }
+
     // ---- the remote
     val previousChannel = if (zapping) history.previous else null
     val captionsKey = tracks.groups.any { it.type == C.TRACK_TYPE_TEXT } && vod && captionOptions.isNotEmpty()
@@ -502,6 +524,7 @@ fun Playing(
             KeyAction.OpenCaptions -> { captionAt = Math.max(0, currentCaption); panel = Panel.Captions }
             KeyAction.OpenAudio -> { audioAt = Math.max(0, currentAudio); panel = Panel.Audio }
             KeyAction.OpenGuide -> openGuide()
+            KeyAction.OpenChannels -> { channelsAt = Math.max(0, at); panel = Panel.Channels }
             KeyAction.OpenMulti -> onMultiView?.invoke()
             KeyAction.CyclePicture -> cycleFit()
             KeyAction.CycleSpeed -> cycleSpeed()
@@ -511,12 +534,14 @@ fun Playing(
                 Panel.Audio -> audioAt = (audioAt + action.delta).coerceIn(0, Math.max(0, audioOptions.size - 1))
                 Panel.Captions -> captionAt = (captionAt + action.delta).coerceIn(0, captionRows - 1)
                 Panel.Guide -> guideAt = (guideAt + action.delta).coerceIn(0, Math.max(0, ((guide as? GuideState.Ready)?.entries?.size ?: 0) - 1))
+                Panel.Channels -> channelsAt = (channelsAt + action.delta).coerceIn(0, Math.max(0, (channels?.size ?: 0) - 1))
                 Panel.None -> {}
             }
             is KeyAction.PanelChoose -> when (action.panel) {
                 Panel.Audio -> { panel = Panel.None; chooseAudio(audioAt) }
                 Panel.Captions -> { panel = Panel.None; selectCaption(captionAt) }
                 Panel.Guide -> { val entry = (guide as? GuideState.Ready)?.entries?.getOrNull(guideAt); panel = Panel.None; guide = null; if (entry != null) onCatchup(entry.programme) }
+                Panel.Channels -> { val pick = channels?.getOrNull(channelsAt); panel = Panel.None; if (pick != null && pick.id != item.id) onZap(pick) }
                 Panel.None -> {}
             }
             is KeyAction.PanelClose -> { panel = Panel.None; guide = null }
@@ -790,8 +815,40 @@ fun Playing(
                     }
                 }
             }
+            Panel.Channels -> ChannelListPanel(channels.orEmpty(), item.id, channelsAt, channelRows, onNowIn, Modifier.align(Alignment.CenterStart))
             Panel.None -> {}
         }
+    }
+}
+
+/**
+ * The channels being zapped through, over the picture at the left (native TV only): number, name and what's on now, the one
+ * playing marked. Up and down move, OK changes channel, Right or Back closes it.
+ */
+@Composable
+private fun ChannelListPanel(
+    channels: List<PlayItem>, playingId: String, at: Int, rows: Map<String, ChannelRow>, listings: Map<String, List<Airing>>, modifier: Modifier,
+) {
+    Column(
+        modifier.padding(start = 96.dp, top = 110.dp, bottom = 110.dp).width(860.dp).fillMaxHeight().background(Color(0xE6000000), RoundedCornerShape(18.dp)).padding(28.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        AppText("CHANNELS", 20, Palette.muted, FontWeight.Medium, letterSpacing = 1.5f)
+        Box(Modifier.weight(1f)) {
+            PanelList(channels.size, at, rememberLazyListState()) { index, lit ->
+                val channel = channels[index]
+                val row = rows[channel.id]
+                val now = nowMs()
+                val airing = listings[channel.id]?.firstOrNull { it.start <= now && now < it.end }
+                PanelRow(lit) { ink ->
+                    AppText(row?.channelNumber?.toString() ?: "", 22, ink ?: Palette.muted, modifier = Modifier.width(72.dp), maxLines = 1)
+                    if (channel.id == playingId) Box(Modifier.size(10.dp).background(if (ink != null) ink else Palette.live, CircleShape))
+                    AppText(row?.normalisedName ?: channel.title, 26, ink ?: Palette.foreground, FontWeight.Medium, Modifier.weight(0.45f), maxLines = 1)
+                    AppText(airing?.let { plainTitle(it.title) } ?: "", 22, ink ?: Palette.foreground.copy(alpha = 0.6f), modifier = Modifier.weight(0.55f), maxLines = 1)
+                }
+            }
+        }
+        AppText("Up and down to choose, OK to watch, Right to close", 22, Palette.muted)
     }
 }
 

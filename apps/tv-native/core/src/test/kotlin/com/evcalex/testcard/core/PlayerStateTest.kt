@@ -304,6 +304,21 @@ class PlayerStateTest {
         assertTrue(keys.press(RemoteKey.Select, KeyContext(false, false, false, true, Panel.Guide, false, emptyList(), guideReady = true)).single() is KeyAction.PanelChoose)
     }
 
+    @Test fun leftOnLiveOpensTheChannelListWhichTakesTheKeys() {
+        val keys = PlayerKeys()
+        // Controls hidden on a channel with others to change to: Left opens the list. With the controls up it moves along them.
+        assertEquals(listOf(KeyAction.OpenChannels), keys.press(RemoteKey.Left, ctx(vod = false, zapping = true, chrome = false)).toList())
+        assertTrue(keys.press(RemoteKey.Left, ctx(vod = false, zapping = true, chrome = true)).none { it is KeyAction.OpenChannels })
+        // Catch-up and a film never open it.
+        assertTrue(keys.press(RemoteKey.Left, ctx(vod = false, zapping = false, chrome = false, timeshift = true)).none { it is KeyAction.OpenChannels })
+        assertTrue(keys.press(RemoteKey.Left, ctx(chrome = false)).none { it is KeyAction.OpenChannels })
+        val open = ctx(vod = false, zapping = true, chrome = false, panel = Panel.Channels)
+        assertEquals(-1, (keys.press(RemoteKey.Up, open).single() as KeyAction.PanelMove).delta)
+        assertTrue(keys.press(RemoteKey.Select, open).single() is KeyAction.PanelChoose)
+        assertTrue(keys.press(RemoteKey.Right, open).single() is KeyAction.PanelClose)
+        assertTrue(keys.press(RemoteKey.Left, open).isEmpty())
+    }
+
     @Test fun liveButtonDependsOnWhereYouAre() {
         val keys = PlayerKeys()
         assertTrue(keys.press(Control.Live, ctx(vod = false, timeshift = true)).single() is KeyAction.BackToLive)

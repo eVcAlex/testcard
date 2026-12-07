@@ -56,7 +56,8 @@ enum class KeyPhase {
 
 class KeyInput(val key: RemoteKey, val phase: KeyPhase = KeyPhase.Release)
 
-enum class Panel { None, Audio, Captions, Guide }
+/** Guide is catch-up's list; Channels is the list of channels over the picture (native TV only). */
+enum class Panel { None, Audio, Captions, Guide, Channels }
 
 /** What the key handler needs to know about the screen at the moment of a key. */
 class KeyContext(
@@ -93,6 +94,7 @@ sealed interface KeyAction {
     data object OpenCaptions : KeyAction
     data object OpenAudio : KeyAction
     data object OpenGuide : KeyAction
+    data object OpenChannels : KeyAction
     data object OpenMulti : KeyAction
     data object CyclePicture : KeyAction
     data object CycleSpeed : KeyAction
@@ -175,6 +177,13 @@ class PlayerKeys {
                 else if (key == RemoteKey.Left) out += KeyAction.PanelClose(Panel.Guide)
                 return out
             }
+            // The channel list sits at the left: Right (or Back) closes it, OK changes to the highlighted channel.
+            Panel.Channels -> {
+                if (vertical != 0) out += KeyAction.PanelMove(Panel.Channels, vertical)
+                else if (key == RemoteKey.Select) out += KeyAction.PanelChoose(Panel.Channels)
+                else if (key == RemoteKey.Right) out += KeyAction.PanelClose(Panel.Channels)
+                return out
+            }
             Panel.None -> {}
         }
         if (key == RemoteKey.PlayPause) return out + KeyAction.RemotePlayPause
@@ -187,6 +196,8 @@ class PlayerKeys {
             return out + KeyAction.Wake + KeyAction.Zap(vertical)
         }
         surfing = false
+        // Live with the controls hidden: Left opens the list of channels over the picture (native TV only).
+        if (c.zapping && !c.chrome && key == RemoteKey.Left) return out + KeyAction.OpenChannels
         if (!c.chrome) {
             // Any key brings the controls up, highlighted on Play/Pause; pausing is the play key's job. Left and right
             // skip straight away on a film or episode, as on every TV player.
