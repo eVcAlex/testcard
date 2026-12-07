@@ -43,6 +43,10 @@ class RealProviderTest {
         Screens.shoot(rule, "provider-02-live")
         Screens.press(rule, listOf(Key.DirectionDown, Key.DirectionDown), settleMs = 800)
         Screens.shoot(rule, "provider-03-live-down")
+        // The lists, by country and subject.
+        Screens.press(rule, listOf(Key.DirectionLeft, Key.DirectionLeft, Key.DirectionLeft), settleMs = 1200)
+        Screens.shoot(rule, "provider-03b-live-lists")
+        Screens.press(rule, listOf(Key.Back), settleMs = 800)
         Screens.openSection(rule, 1)
         Screens.shoot(rule, "provider-04-movies")
         // Into the first row and along it: the focused poster and the row gliding under it.

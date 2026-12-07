@@ -196,6 +196,7 @@ Paths: `m/` = `apps/mobile/`, `c/` = `packages/core/src/`, `s/` = `packages/sync
 - **LIVE-05 Logo fallback.** A 4-letter monogram (`monogram`) on a tone hashed from the name; a broken URL falls back to it.
 - **LIVE-06 Ordering.** Provider order (`rowid`); favourites by `position` then newest; recents newest first.
 - **LIVE-07 Not present (verified).** No country filter, number entry, channel up/down keycodes or EPG search on the TV.
+  - *Native TV only (2026-12):* the guide's list menu sorts channels by country, then by subject (Entertainment, Sports, Live events, News, Movies, Streaming, Kids, Documentaries, Music, Local, En Español, 24/7, Holiday, International). These lists are read from provider category names in the form "REGION | COUNTRY TOPIC" (`core/db/LiveLists.kt`). The device's country comes first, followed by UK/US/CA/IE/AU/NZ. The guide opens on Favourites, then Recents, then the first such list. The provider's raw categories are folded under "Provider groups", and junk/account categories are left out.
 
 ### 4.7 Guide and catch-up (EPG)
 
