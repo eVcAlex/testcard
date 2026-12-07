@@ -305,8 +305,9 @@ fun GuideScreen(ctx: SectionContext) {
         val current = shownList ?: return
         railOpen = true
         scope.launch {
-            // The separator after "recent" is an item of its own.
-            railState.scrollToItem(railItemIndex(lists.orEmpty(), current, collapsed))
+            // The separator after "recent" is an item of its own. One item above the current list stays in view, so a list that
+            // starts its section still shows the section's heading (the country) over it.
+            railState.scrollToItem(Math.max(0, railItemIndex(lists.orEmpty(), current, collapsed) - 1))
             androidx.compose.runtime.withFrameNanos { }
             runCatching { railRequesters[current]?.requestFocus() }
         }
