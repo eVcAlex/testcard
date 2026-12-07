@@ -55,6 +55,16 @@ describe("mapSeriesDto", () => {
       plot: "A show.",
     });
   });
+
+  it("reads the year it first aired from the release date", () => {
+    const dated = mapSeriesDto({ series_id: 901, name: "Dated", category_id: "20", releaseDate: "2024-03-08" }, source, seriesCategory);
+    expect(dated.releaseYear).toBe(2024);
+    const underscored = mapSeriesDto({ series_id: 902, name: "Other panel", category_id: "20", release_date: "1999" }, source, seriesCategory);
+    expect(underscored.releaseYear).toBe(1999);
+    for (const releaseDate of ["", "unknown", "0000-00-00", "12024-01-01"]) {
+      expect(mapSeriesDto({ series_id: 903, name: "Undated", category_id: "20", releaseDate }, source, seriesCategory)).not.toHaveProperty("releaseYear");
+    }
+  });
 });
 
 describe("mapSeriesDetailsDto", () => {

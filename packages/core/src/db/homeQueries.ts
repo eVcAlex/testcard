@@ -90,7 +90,9 @@ function build<T extends { readonly id: string; readonly name: string }>(db: Dat
   // Providers put the release year in the title, "Heat (2025)" or "Heat - 2025". That is what "new" means here: not
   // when the provider happened to add it, which for a fresh import is everything at once.
   const years = opts.year !== undefined ? [Math.trunc(opts.year), Math.trunc(opts.year) - 1] : [];
-  const hasYear = (year: number) => `(${a}.name LIKE '%(${year})%' OR ${a}.name LIKE '% - ${year}' OR ${a}.name LIKE '% - ${year} %')`;
+  // A series also has the year it first aired, from the provider's release date, which most series titles lack.
+  const releaseYear = (year: number) => (kind.table === "series" ? ` OR ${a}.release_year = ${year}` : "");
+  const hasYear = (year: number) => `(${a}.name LIKE '%(${year})%' OR ${a}.name LIKE '% - ${year}' OR ${a}.name LIKE '% - ${year} %'${releaseYear(year)})`;
   const inYears = `(${years.map(hasYear).join(" OR ")})`;
   const newestFirst = `CASE ${years.map((year, index) => `WHEN ${hasYear(year)} THEN ${years.length - index}`).join(" ")} ELSE 0 END DESC, ${a}.first_seen_at DESC, ${a}.rowid DESC`;
   const pick = (extra: string[], order: string) => db.prepare(`SELECT ${kind.columns} ${from} WHERE ${[...clean, ...extra].join(" AND ")} ORDER BY ${order} LIMIT ${limit}`).all(params) as T[];

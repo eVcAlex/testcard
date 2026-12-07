@@ -105,8 +105,8 @@ private const val UPSERT_MOVIE = """INSERT INTO movies (
 
 private const val UPSERT_SERIES = """INSERT INTO series (
       id, source_id, category_id, provider_series_id, name, poster_url,
-      rating, plot, first_seen_at, last_seen_at, remote_key
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      rating, plot, release_year, first_seen_at, last_seen_at, remote_key
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(id) DO UPDATE SET
       category_id         = excluded.category_id,
       provider_series_id  = excluded.provider_series_id,
@@ -114,13 +114,14 @@ private const val UPSERT_SERIES = """INSERT INTO series (
       poster_url          = excluded.poster_url,
       rating              = excluded.rating,
       plot                = excluded.plot,
+      release_year        = excluded.release_year,
       episodes_fetched_at = NULL,
       last_seen_at        = excluded.last_seen_at,
       remote_key           = excluded.remote_key
     WHERE series.category_id IS NOT excluded.category_id OR series.provider_series_id IS NOT excluded.provider_series_id
       OR series.name IS NOT excluded.name OR series.poster_url IS NOT excluded.poster_url
       OR series.rating IS NOT excluded.rating OR series.plot IS NOT excluded.plot
-      OR series.remote_key IS NOT excluded.remote_key"""
+      OR series.release_year IS NOT excluded.release_year OR series.remote_key IS NOT excluded.remote_key"""
 
 class VodResult(val categories: Int, val count: Int, val durationMs: Long)
 
@@ -161,7 +162,7 @@ suspend fun importSeries(db: Db, api: XtreamApi, source: CatalogueSource): VodRe
         connection.run(categoryUpsert("series_categories"), category.id, category.sourceId, category.providerId, category.rawName, *categoryColumns(category.rawName))
         connection.prepare(UPSERT_SERIES).use { statement ->
             for (show: XSeries in series) {
-                statement.exec(show.id, show.sourceId, show.categoryId, show.providerSeriesId, show.name, show.posterUrl, show.rating, show.plot, now, now, remoteKeys.getValue(show.id))
+                statement.exec(show.id, show.sourceId, show.categoryId, show.providerSeriesId, show.name, show.posterUrl, show.rating, show.plot, show.releaseYear, now, now, remoteKeys.getValue(show.id))
                 count += 1
             }
         }

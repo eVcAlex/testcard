@@ -1374,7 +1374,8 @@
     "category_id": "1",
     "cover": "http://img.example/s801.jpg",
     "plot": "Plot of Drama Show 1 (2019)",
-    "rating": "7"
+    "rating": "7",
+    "releaseDate": "2025-11-30"
    },
    {
     "series_id": 802,
@@ -1382,7 +1383,8 @@
     "category_id": "1",
     "cover": "http://img.example/s802.jpg",
     "plot": "Plot of Drama Show 2 (2019)",
-    "rating": "7.5"
+    "rating": "7.5",
+    "releaseDate": ""
    },
    {
     "series_id": 803,
@@ -1398,7 +1400,8 @@
     "category_id": "1",
     "cover": "http://img.example/s804.jpg",
     "plot": "Plot of Drama Show 4 (2019)",
-    "rating": "7"
+    "rating": "7",
+    "releaseDate": "2026-02-14"
    },
    {
     "series_id": 805,
@@ -1406,7 +1409,8 @@
     "category_id": "1",
     "cover": "http://img.example/s805.jpg",
     "plot": "Plot of Drama Show 5 (2019)",
-    "rating": "7.5"
+    "rating": "7.5",
+    "releaseDate": "2025-11-30"
    },
    {
     "series_id": 806,
@@ -1414,7 +1418,8 @@
     "category_id": "1",
     "cover": "http://img.example/s806.jpg",
     "plot": "Plot of Drama Show 6 (2019)",
-    "rating": "8"
+    "rating": "8",
+    "releaseDate": ""
    },
    {
     "series_id": 807,
@@ -1430,7 +1435,8 @@
     "category_id": "1",
     "cover": "http://img.example/s808.jpg",
     "plot": "Plot of Drama Show 8 (2019)",
-    "rating": "7.5"
+    "rating": "7.5",
+    "releaseDate": "2026-02-14"
    }
   ],
   "get_series|2": [
@@ -1440,7 +1446,8 @@
     "category_id": "2",
     "cover": "http://img.example/s809.jpg",
     "plot": "Plot of 4K-TOP - Drama Show 1 (2019)",
-    "rating": "8"
+    "rating": "8",
+    "releaseDate": "2025-11-30"
    },
    {
     "series_id": 810,
@@ -1448,7 +1455,8 @@
     "category_id": "2",
     "cover": "http://img.example/s810.jpg",
     "plot": "Plot of Kids Show 1",
-    "rating": "7"
+    "rating": "7",
+    "releaseDate": ""
    },
    {
     "series_id": 811,
@@ -1464,7 +1472,8 @@
     "category_id": "2",
     "cover": "http://img.example/s812.jpg",
     "plot": "Plot of Kids Show 3",
-    "rating": "8"
+    "rating": "8",
+    "releaseDate": "2026-02-14"
    },
    {
     "series_id": 813,
@@ -1472,7 +1481,8 @@
     "category_id": "2",
     "cover": "http://img.example/s813.jpg",
     "plot": "Plot of Kids Show 4",
-    "rating": "7"
+    "rating": "7",
+    "releaseDate": "2025-11-30"
    },
    {
     "series_id": 814,
@@ -1480,7 +1490,8 @@
     "category_id": "2",
     "cover": "http://img.example/s814.jpg",
     "plot": "Plot of Kids Show 5",
-    "rating": "7.5"
+    "rating": "7.5",
+    "releaseDate": ""
    },
    {
     "series_id": 815,
@@ -1496,7 +1507,8 @@
     "category_id": "2",
     "cover": "http://img.example/s816.jpg",
     "plot": "Plot of Kids Show 7",
-    "rating": "7"
+    "rating": "7",
+    "releaseDate": "2026-02-14"
    }
   ],
   "get_series_info|801": {

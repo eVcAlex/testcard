@@ -351,6 +351,11 @@ CREATE TABLE IF NOT EXISTS hidden_channels (
 )""",
         )
     },
+    Migration(18) { db ->
+        // The year a series first aired, for the "this year" and "New releases" shelves; filled by the next import.
+        val columns = db.columnsOf("series")
+        if (columns.isNotEmpty() && "release_year" !in columns) db.execSQL("ALTER TABLE series ADD COLUMN release_year INTEGER")
+    },
 )
 
 /** The migrations still needed to bring a database at [from] up to date. */

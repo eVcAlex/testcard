@@ -530,7 +530,8 @@
      "episodes_fetched_at",
      "first_seen_at",
      "last_seen_at",
-     "remote_key"
+     "remote_key",
+     "release_year"
     ],
     "series_categories": [
      "id",
@@ -602,7 +603,7 @@
     "schema_meta": [
      {
       "key": "version",
-      "value": "17"
+      "value": "18"
      }
     ],
     "sources": [
@@ -1180,7 +1181,8 @@
      "episodes_fetched_at",
      "first_seen_at",
      "last_seen_at",
-     "remote_key"
+     "remote_key",
+     "release_year"
     ],
     "series_categories": [
      "id",
@@ -1252,7 +1254,7 @@
     "schema_meta": [
      {
       "key": "version",
-      "value": "17"
+      "value": "18"
      }
     ],
     "sources": [
@@ -1837,7 +1839,8 @@
      "episodes_fetched_at",
      "first_seen_at",
      "last_seen_at",
-     "remote_key"
+     "remote_key",
+     "release_year"
     ],
     "series_categories": [
      "id",
@@ -1909,7 +1912,7 @@
     "schema_meta": [
      {
       "key": "version",
-      "value": "17"
+      "value": "18"
      }
     ],
     "sources": [

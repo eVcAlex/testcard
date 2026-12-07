@@ -76,7 +76,9 @@ private fun <T> SQLiteConnection.build(kind: Kind, opts: HomeOptions, nameOf: (T
     val ratedOrder = "CAST($a.rating AS REAL) DESC, $a.rowid"
     // Providers put the release year in the title, "Heat (2025)" or "Heat - 2025". That is what "new" means here.
     val years = if (opts.year != null) listOf(opts.year, opts.year - 1) else emptyList()
-    fun hasYear(year: Int) = "($a.name LIKE '%($year)%' OR $a.name LIKE '% - $year' OR $a.name LIKE '% - $year %')"
+    // A series also has the year it first aired, from the provider's release date, which most series titles lack.
+    fun releaseYear(year: Int) = if (kind.table == "series") " OR $a.release_year = $year" else ""
+    fun hasYear(year: Int) = "($a.name LIKE '%($year)%' OR $a.name LIKE '% - $year' OR $a.name LIKE '% - $year %'${releaseYear(year)})"
     val inYears = "(${years.joinToString(" OR ") { year -> hasYear(year) }})"
     val newestFirst = "CASE ${years.withIndex().joinToString(" ") { (index, year) -> "WHEN ${hasYear(year)} THEN ${years.size - index}" }} ELSE 0 END DESC, $a.first_seen_at DESC, $a.rowid DESC"
     fun pick(extra: List<String>, order: String): List<T> =

@@ -407,6 +407,13 @@ CREATE TABLE IF NOT EXISTS hidden_channels (
 );`);
     },
   },
+  {
+    version: 18,
+    up: (db) => {
+      // The year a series first aired, for the "this year" and "New releases" shelves; filled by the next import.
+      addColumn(db, "series", "release_year INTEGER");
+    },
+  },
 ];
 
 /** The migrations still needed to bring a database at `fromVersion` up to date. Pure. */

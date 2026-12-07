@@ -114,4 +114,27 @@ describe("seriesHome", () => {
   it("returns nothing for an empty catalogue", () => {
     expect(seriesHome(migrateDatabase(new Database(":memory:")))).toEqual([]);
   });
+
+  it("builds this-year rows from the provider's release year when the title has none", () => {
+    const db = migrateDatabase(new Database(":memory:"));
+    const now = Date.now();
+    db.prepare("INSERT INTO sources (id, kind, name, base_url, created_at) VALUES ('a', 'xtream', 'a', 'http://x', ?)").run(now);
+    db.prepare("INSERT INTO series_categories (id, source_id, provider_id, raw_name, genre, tags) VALUES ('a:1', 'a', '1', 'DRAMA', 'drama', '')").run();
+    const show = db.prepare("INSERT INTO series (id, source_id, category_id, provider_series_id, name, poster_url, rating, release_year, first_seen_at, last_seen_at) VALUES (?, 'a', 'a:1', ?, ?, 'http://p', ?, ?, ?, ?)");
+    let n = 0;
+    const add = (name: string, rating: string, year: number | null, seenAt = now) => {
+      n += 1;
+      show.run(`a:s${n}`, String(n), name, rating, year, seenAt, seenAt);
+    };
+    for (let i = 1; i <= 3; i += 1) add(`Old Show ${i}`, "9", 2010, now + 100);
+    for (let i = 1; i <= 3; i += 1) add(`Last Year Show ${i}`, "8", 2025, now + 50);
+    for (let i = 1; i <= 3; i += 1) add(`New Show ${i}`, "7", 2026);
+    add("Undated Show", "8.5", null);
+    const shelves = seriesHome(db, { year: 2026, perShelf: 4, minTitles: 2 });
+    const top = shelves.find((shelf) => shelf.key === "top");
+    expect(top?.label).toBe("Top 10 this year");
+    expect(top?.items.map((item) => item.name).every((name) => /^(New|Last Year) Show/.test(name))).toBe(true);
+    const fresh = shelves.find((shelf) => shelf.key === "new");
+    expect(fresh?.items[0]?.name).toMatch(/^New Show/);
+  });
 });

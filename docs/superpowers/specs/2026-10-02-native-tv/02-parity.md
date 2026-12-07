@@ -302,7 +302,7 @@ Paths: `m/` = `apps/mobile/`, `c/` = `packages/core/src/`, `s/` = `packages/sync
   - Rows: Continue watching (unfinished films, "x left"), My list (30).
   - Shelves of 16 titles, de-duplicated across the page by `titleKey`, poster required, no adult/junk/separator or Asian-named categories, in the device language or unlabelled/multi, a shelf needing 6 titles:
     - Top 10 this year (ranked),
-    - New releases (this or last year, by year then first seen),
+    - New releases (this or last year from the title, "(2025)" or "- 2025", by year then first seen),
     - Top rated (0 < rating < 9.9),
     - up to 8 genre rows (most populous genres).
   - An **All categories** button.
@@ -325,7 +325,7 @@ Paths: `m/` = `apps/mobile/`, `c/` = `packages/core/src/`, `s/` = `packages/sync
 
 ### 4.10 Series (SER)
 
-- **SER-01 Landing.** Rows: Recently watched (20, "S2 E3" / "Next · S2 E4" with progress) and My list. The same shelves as Movies. **All categories**.
+- **SER-01 Landing.** Rows: Recently watched (20, "S2 E3" / "Next · S2 E4" with progress) and My list. The same shelves as Movies; a show's year is the one in its title or else the year it first aired (`series.release_year`, from Xtream's `releaseDate`). **All categories**.
 - **SER-02 Browse.** My list, All series, Genres, categories; a 7-column grid; Pin/Hide.
 - **SER-03 Detail.**
   - A backdrop, poster, `seriesTitle`, facts (year, n seasons, n episodes, rating) and plot.

@@ -31,6 +31,16 @@ interface XtreamSeriesListDTO {
   readonly cover?: string;
   readonly plot?: string;
   readonly rating?: string | number;
+  /** "YYYY-MM-DD" on most panels; some spell it `release_date`. */
+  readonly releaseDate?: string;
+  readonly release_date?: string;
+}
+
+/** The year a series first aired, read from the start of its release date; nothing when the date is missing or unreadable. */
+export function releaseYearOf(date: unknown): number | undefined {
+  if (typeof date !== "string") return undefined;
+  const match = /^\s*((?:19|20)\d{2})(?!\d)/.exec(date);
+  return match ? Number(match[1]) : undefined;
 }
 
 interface XtreamSeasonDTO {
@@ -113,6 +123,7 @@ export function mapMovieDto(dto: XtreamVodStreamDTO, source: Source, category: C
 
 /** Pure DTO mapper — exported so Task 3's test exercises it without mocking `fetch`. */
 export function mapSeriesDto(dto: XtreamSeriesListDTO, source: Source, category: Category): Series {
+  const releaseYear = releaseYearOf(dto.releaseDate) ?? releaseYearOf(dto.release_date);
   return {
     id: idFor(source.id, String(dto.series_id)),
     sourceId: source.id,
@@ -122,6 +133,7 @@ export function mapSeriesDto(dto: XtreamSeriesListDTO, source: Source, category:
     ...(dto.cover !== undefined && dto.cover !== "" ? { posterUrl: dto.cover } : {}),
     ...(dto.rating !== undefined && String(dto.rating) !== "" && String(dto.rating) !== "0" ? { rating: String(dto.rating) } : {}),
     ...(dto.plot !== undefined && dto.plot !== "" ? { plot: dto.plot } : {}),
+    ...(releaseYear !== undefined ? { releaseYear } : {}),
   };
 }
 
