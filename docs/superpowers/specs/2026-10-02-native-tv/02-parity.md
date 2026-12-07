@@ -357,7 +357,7 @@ Paths: `m/` = `apps/mobile/`, `c/` = `packages/core/src/`, `s/` = `packages/sync
 - **SER-04 Episodes.**
   - Season pills when there is more than one; the default season is the up-next one.
   - A grid of 2–6 columns by width. *Native TV (2026-12):* one sideways row of 420dp cards instead, gliding like the poster rows; it opens on the next unwatched episode, and coming back to it lands on the card last used. A single season shows its name in place of the pills.
-  - Cards: a still, else a borrowed blurred season/show poster behind a veil, else a film glyph (falls through on broken links); an "E#" badge; a Watched badge and veil; progress; the title; "Resume from m:ss" or the runtime.
+  - Cards: a still, else a borrowed blurred season/show poster behind a veil, else a film glyph (falls through on broken links); an "E#" badge; a Watched badge and veil; progress; the title; "Resume from m:ss" or the runtime. *Native TV (2026-12):* the title is `episodeLabel`: "Episode 3" when the provider's name is only the show and a code ("Show - S01E03", "S01E03") or empty, which the hold sheet, the player's title and its Next corner follow.
   - The grid starts scrolled to the next unwatched row, which is aligned to the top on focus. "Hold select on an episode for more".
 - **SER-05 Episode hold sheet.** Mark as watched/unwatched, Mark watched up to here (not on the first), Play from the start.
 - **SER-06 Borrowed seasons.** Up to 3 other copies (same quality first) fill empty or missing seasons; empty seasons are hidden.

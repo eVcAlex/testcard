@@ -58,6 +58,17 @@ fun episodeTitle(name: String): String {
     return if (match != null && match.jsTrim() != "") match.jsTrim() else name
 }
 
+private val ONLY_A_CODE = Regex("^(?:.*[$WS]-[$WS]*)?(?:S[0-9]{1,3}[$WS]*E[0-9]{1,3}|Ep(?:isode)?[$WS.]*[0-9]{1,4})[$WS]*\\z", RegexOption.IGNORE_CASE)
+
+/**
+ * What an episode is called on its card (native TV only): its own title, or "Episode 3" when the provider sends only the show's
+ * name and a code ("Show - S01E03", "S01E03", "Ep 3") or nothing at all.
+ */
+fun episodeLabel(name: String, number: Int): String {
+    val title = episodeTitle(name).jsTrim()
+    return if (title.isEmpty() || ONLY_A_CODE.matches(title)) "Episode $number" else title
+}
+
 private val TRAILING_YEAR_OR_COUNTRY = Regex("([$WS]*\\((?:[0-9]{4}|[A-Z]{2,3})\\))+\\z")
 
 /** A series' name without the provider's catalogue tag or year. */

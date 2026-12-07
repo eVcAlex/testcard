@@ -39,7 +39,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.evcalex.testcard.core.db.EpisodeRow
 import com.evcalex.testcard.core.shouldPromptResume
-import com.evcalex.testcard.core.text.episodeTitle
+import com.evcalex.testcard.core.text.episodeLabel
 import com.evcalex.testcard.tv.ui.components.AppText
 import com.evcalex.testcard.tv.ui.components.ArtImage
 import com.evcalex.testcard.tv.ui.components.Focusable
@@ -111,7 +111,7 @@ internal fun EpisodeCard(
                 }
                 if (ratio > 0f) Box(Modifier.fillMaxWidth().height(6.dp).background(Color(0x80000000))) { Box(Modifier.fillMaxHeight().fillMaxWidth(ratio).background(Palette.accent)) }
             }
-            AppText(episodeTitle(episode.name), 24, if (focused) Palette.foreground else Palette.muted, FontWeight.Medium, maxLines = 1)
+            AppText(episodeLabel(episode.name, episode.episodeNumber), 24, if (focused) Palette.foreground else Palette.muted, FontWeight.Medium, maxLines = 1)
             AppText(if (started && position != null) "Resume from ${positionLabel(position)}" else duration, 21, if (started) Palette.accent else Palette.faint, maxLines = 1, modifier = Modifier.height(28.dp))
         }
     }

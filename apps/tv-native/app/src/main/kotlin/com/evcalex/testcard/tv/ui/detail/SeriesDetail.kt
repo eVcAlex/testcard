@@ -62,7 +62,7 @@ import com.evcalex.testcard.core.db.withBorrowedSeasons
 import com.evcalex.testcard.core.importing.ensureSeriesEpisodes
 import com.evcalex.testcard.core.normalise.splitTitle
 import com.evcalex.testcard.core.sync.unreachable
-import com.evcalex.testcard.core.text.episodeTitle
+import com.evcalex.testcard.core.text.episodeLabel
 import com.evcalex.testcard.core.text.plainReason
 import com.evcalex.testcard.core.text.seriesTitle
 import com.evcalex.testcard.core.text.serverGone
@@ -217,7 +217,7 @@ fun SeriesDetailScreen(
     val fallbackArt = remember(active?.season?.posterUrl, series?.posterUrl) { listOfNotNull(active?.season?.posterUrl, series?.posterUrl).filter { it.isNotEmpty() } }
     val seasonWatched = episodes.isNotEmpty() && episodes.all { it.watched }
     val fullTitle = seriesTitle(title)
-    fun playTitle(episode: EpisodeRow) = "$fullTitle · ${episodeTitle(episode.name)}"
+    fun playTitle(episode: EpisodeRow) = "$fullTitle · ${episodeLabel(episode.name, episode.episodeNumber)}"
     val change = { app.sync.notifyLocalChange(); tick++ }
     // Marking by hand: a whole season from the action row, or one episode (or everything before it) from the sheet that holding select on it opens.
     fun markWatched(ids: List<String>, watched: Boolean) { app.scope.launch { app.db.write { it.setWatched("episode", ids, watched) }; change() } }
@@ -336,7 +336,7 @@ fun SeriesDetailScreen(
         }
         optionsFor?.let { (index, episode) ->
             OptionsSheet(
-                title = "E${episode.episodeNumber} · ${episodeTitle(episode.name)}",
+                title = episodeLabel(episode.name, episode.episodeNumber).let { if (it == "Episode ${episode.episodeNumber}") it else "E${episode.episodeNumber} · $it" },
                 options = buildList {
                     add(if (episode.watched) SheetOption("unwatched", "Mark as unwatched") else SheetOption("watched", "Mark as watched"))
                     if (index > 0) add(SheetOption("before", "Mark watched up to here"))

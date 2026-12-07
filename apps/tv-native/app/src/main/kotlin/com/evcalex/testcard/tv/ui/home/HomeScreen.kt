@@ -195,7 +195,7 @@ fun HomeScreen(
             CompositionLocalProvider(LocalBringIntoViewSpec provides GentleSpec) {
             LazyColumn(state = listState, contentPadding = PaddingValues(top = 20.dp, bottom = 100.dp)) {
                 if (offsetRows == 1) item("header") {
-                    Row(Modifier.padding(start = ROW_EDGE.dp, bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Row(Modifier.padding(start = ROW_EDGE.dp, bottom = 28.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                         if (browseAll != null) HeaderButton("All categories", browseAll)
                     }
                 }
