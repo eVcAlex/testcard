@@ -6231,7 +6231,7 @@
    "CA| DOCUMENTARY EN"
   ],
   "out": {
-   "title": "CA| DOCUMENTARY EN",
+   "title": "DOCUMENTARY EN",
    "year": null,
    "is4k": false
   }
@@ -6241,7 +6241,7 @@
   "in": [
    "CA| DOCUMENTARY EN"
   ],
-  "out": "ca documentary en|"
+  "out": "documentary en|"
  },
  {
   "fn": "isDatedTitle",
@@ -6321,7 +6321,7 @@
    "CA| DOCUMENTARY FR"
   ],
   "out": {
-   "title": "CA| DOCUMENTARY FR",
+   "title": "DOCUMENTARY FR",
    "year": null,
    "is4k": false
   }
@@ -6331,7 +6331,7 @@
   "in": [
    "CA| DOCUMENTARY FR"
   ],
-  "out": "ca documentary fr|"
+  "out": "documentary fr|"
  },
  {
   "fn": "isDatedTitle",
@@ -6411,7 +6411,7 @@
    "CA| Kids"
   ],
   "out": {
-   "title": "CA| Kids",
+   "title": "Kids",
    "year": null,
    "is4k": false
   }
@@ -6421,7 +6421,7 @@
   "in": [
    "CA| Kids"
   ],
-  "out": "ca kids|"
+  "out": "kids|"
  },
  {
   "fn": "isDatedTitle",
@@ -6501,7 +6501,7 @@
    "CA| KIDS"
   ],
   "out": {
-   "title": "CA| KIDS",
+   "title": "KIDS",
    "year": null,
    "is4k": false
   }
@@ -6511,7 +6511,7 @@
   "in": [
    "CA| KIDS"
   ],
-  "out": "ca kids|"
+  "out": "kids|"
  },
  {
   "fn": "isDatedTitle",
@@ -6591,7 +6591,7 @@
    "CA| MUSIC FR"
   ],
   "out": {
-   "title": "CA| MUSIC FR",
+   "title": "MUSIC FR",
    "year": null,
    "is4k": false
   }
@@ -6601,7 +6601,7 @@
   "in": [
    "CA| MUSIC FR"
   ],
-  "out": "ca music fr|"
+  "out": "music fr|"
  },
  {
   "fn": "isDatedTitle",
@@ -6681,7 +6681,7 @@
    "CA| News"
   ],
   "out": {
-   "title": "CA| News",
+   "title": "News",
    "year": null,
    "is4k": false
   }
@@ -6691,7 +6691,7 @@
   "in": [
    "CA| News"
   ],
-  "out": "ca news|"
+  "out": "news|"
  },
  {
   "fn": "isDatedTitle",
@@ -6771,7 +6771,7 @@
    "CA| NEWS EN"
   ],
   "out": {
-   "title": "CA| NEWS EN",
+   "title": "NEWS EN",
    "year": null,
    "is4k": false
   }
@@ -6781,7 +6781,7 @@
   "in": [
    "CA| NEWS EN"
   ],
-  "out": "ca news en|"
+  "out": "news en|"
  },
  {
   "fn": "isDatedTitle",
@@ -9361,7 +9361,7 @@
    "UK| MUSIC"
   ],
   "out": {
-   "title": "UK| MUSIC",
+   "title": "MUSIC",
    "year": null,
    "is4k": false
   }
@@ -9371,7 +9371,7 @@
   "in": [
    "UK| MUSIC"
   ],
-  "out": "uk music|"
+  "out": "music|"
  },
  {
   "fn": "isDatedTitle",
@@ -9451,7 +9451,7 @@
    "UK| MUSIC ᴴᴰ/ᴿᴬᵂ"
   ],
   "out": {
-   "title": "UK| MUSIC ᴴᴰ/ᴿᴬᵂ",
+   "title": "MUSIC ᴴᴰ/ᴿᴬᵂ",
    "year": null,
    "is4k": false
   }
@@ -9461,7 +9461,7 @@
   "in": [
    "UK| MUSIC ᴴᴰ/ᴿᴬᵂ"
   ],
-  "out": "uk music ᴴᴰ ᴿᴬᵂ|"
+  "out": "music ᴴᴰ ᴿᴬᵂ|"
  },
  {
   "fn": "isDatedTitle",
@@ -9543,7 +9543,7 @@
    "UK| News"
   ],
   "out": {
-   "title": "UK| News",
+   "title": "News",
    "year": null,
    "is4k": false
   }
@@ -9553,7 +9553,7 @@
   "in": [
    "UK| News"
   ],
-  "out": "uk news|"
+  "out": "news|"
  },
  {
   "fn": "isDatedTitle",
@@ -9633,7 +9633,7 @@
    "UK| NEWS"
   ],
   "out": {
-   "title": "UK| NEWS",
+   "title": "NEWS",
    "year": null,
    "is4k": false
   }
@@ -9643,7 +9643,7 @@
   "in": [
    "UK| NEWS"
   ],
-  "out": "uk news|"
+  "out": "news|"
  },
  {
   "fn": "isDatedTitle",
@@ -9723,7 +9723,7 @@
    "UK| NEWS ᴴᴰ/ᴿᴬᵂ"
   ],
   "out": {
-   "title": "UK| NEWS ᴴᴰ/ᴿᴬᵂ",
+   "title": "NEWS ᴴᴰ/ᴿᴬᵂ",
    "year": null,
    "is4k": false
   }
@@ -9733,7 +9733,7 @@
   "in": [
    "UK| NEWS ᴴᴰ/ᴿᴬᵂ"
   ],
-  "out": "uk news ᴴᴰ ᴿᴬᵂ|"
+  "out": "news ᴴᴰ ᴿᴬᵂ|"
  },
  {
   "fn": "isDatedTitle",
@@ -9815,7 +9815,7 @@
    "UK| NEWS ʰᵉᵛᶜ"
   ],
   "out": {
-   "title": "UK| NEWS ʰᵉᵛᶜ",
+   "title": "NEWS ʰᵉᵛᶜ",
    "year": null,
    "is4k": false
   }
@@ -9825,7 +9825,7 @@
   "in": [
    "UK| NEWS ʰᵉᵛᶜ"
   ],
-  "out": "uk news ʰᵉᵛᶜ|"
+  "out": "news ʰᵉᵛᶜ|"
  },
  {
   "fn": "isDatedTitle",
@@ -9905,7 +9905,7 @@
    "UK| REALITY SHOW TV"
   ],
   "out": {
-   "title": "UK| REALITY SHOW TV",
+   "title": "REALITY SHOW TV",
    "year": null,
    "is4k": false
   }
@@ -9915,7 +9915,7 @@
   "in": [
    "UK| REALITY SHOW TV"
   ],
-  "out": "uk reality show tv|"
+  "out": "reality show tv|"
  },
  {
   "fn": "isDatedTitle",
@@ -9995,7 +9995,7 @@
    "UK| REALITY SHOW TV ᴿᴬᵂ"
   ],
   "out": {
-   "title": "UK| REALITY SHOW TV ᴿᴬᵂ",
+   "title": "REALITY SHOW TV ᴿᴬᵂ",
    "year": null,
    "is4k": false
   }
@@ -10005,7 +10005,7 @@
   "in": [
    "UK| REALITY SHOW TV ᴿᴬᵂ"
   ],
-  "out": "uk reality show tv ᴿᴬᵂ|"
+  "out": "reality show tv ᴿᴬᵂ|"
  },
  {
   "fn": "isDatedTitle",
@@ -10087,7 +10087,7 @@
    "US| 24/7 ACTION/ADVENTURE ᴿᴬᵂ ⁶⁰ᶠᵖˢ"
   ],
   "out": {
-   "title": "US| 24/7 ACTION/ADVENTURE ᴿᴬᵂ ⁶⁰ᶠᵖˢ",
+   "title": "24/7 ACTION/ADVENTURE ᴿᴬᵂ ⁶⁰ᶠᵖˢ",
    "year": null,
    "is4k": false
   }
@@ -10097,7 +10097,7 @@
   "in": [
    "US| 24/7 ACTION/ADVENTURE ᴿᴬᵂ ⁶⁰ᶠᵖˢ"
   ],
-  "out": "us 24 7 action adventure ᴿᴬᵂ ⁶⁰ᶠᵖˢ|"
+  "out": "24 7 action adventure ᴿᴬᵂ ⁶⁰ᶠᵖˢ|"
  },
  {
   "fn": "isDatedTitle",
@@ -10179,7 +10179,7 @@
    "US| 24/7 COMEDY ᴿᴬᵂ ⁶⁰ᶠᵖˢ"
   ],
   "out": {
-   "title": "US| 24/7 COMEDY ᴿᴬᵂ ⁶⁰ᶠᵖˢ",
+   "title": "24/7 COMEDY ᴿᴬᵂ ⁶⁰ᶠᵖˢ",
    "year": null,
    "is4k": false
   }
@@ -10189,7 +10189,7 @@
   "in": [
    "US| 24/7 COMEDY ᴿᴬᵂ ⁶⁰ᶠᵖˢ"
   ],
-  "out": "us 24 7 comedy ᴿᴬᵂ ⁶⁰ᶠᵖˢ|"
+  "out": "24 7 comedy ᴿᴬᵂ ⁶⁰ᶠᵖˢ|"
  },
  {
   "fn": "isDatedTitle",
@@ -10271,7 +10271,7 @@
    "US| 24/7 REALITY ᴿᴬᵂ ⁶⁰ᶠᵖˢ"
   ],
   "out": {
-   "title": "US| 24/7 REALITY ᴿᴬᵂ ⁶⁰ᶠᵖˢ",
+   "title": "24/7 REALITY ᴿᴬᵂ ⁶⁰ᶠᵖˢ",
    "year": null,
    "is4k": false
   }
@@ -10281,7 +10281,7 @@
   "in": [
    "US| 24/7 REALITY ᴿᴬᵂ ⁶⁰ᶠᵖˢ"
   ],
-  "out": "us 24 7 reality ᴿᴬᵂ ⁶⁰ᶠᵖˢ|"
+  "out": "24 7 reality ᴿᴬᵂ ⁶⁰ᶠᵖˢ|"
  },
  {
   "fn": "isDatedTitle",
@@ -10363,7 +10363,7 @@
    "US| NEWS ᴴᴰ/ᴿᴬᵂ ⁶⁰ᶠᵖˢ"
   ],
   "out": {
-   "title": "US| NEWS ᴴᴰ/ᴿᴬᵂ ⁶⁰ᶠᵖˢ",
+   "title": "NEWS ᴴᴰ/ᴿᴬᵂ ⁶⁰ᶠᵖˢ",
    "year": null,
    "is4k": false
   }
@@ -10373,7 +10373,7 @@
   "in": [
    "US| NEWS ᴴᴰ/ᴿᴬᵂ ⁶⁰ᶠᵖˢ"
   ],
-  "out": "us news ᴴᴰ ᴿᴬᵂ ⁶⁰ᶠᵖˢ|"
+  "out": "news ᴴᴰ ᴿᴬᵂ ⁶⁰ᶠᵖˢ|"
  },
  {
   "fn": "isDatedTitle",
@@ -10455,7 +10455,7 @@
    "US| NEWS NETWORK"
   ],
   "out": {
-   "title": "US| NEWS NETWORK",
+   "title": "NEWS NETWORK",
    "year": null,
    "is4k": false
   }
@@ -10465,7 +10465,7 @@
   "in": [
    "US| NEWS NETWORK"
   ],
-  "out": "us news network|"
+  "out": "news network|"
  },
  {
   "fn": "isDatedTitle",
@@ -10727,7 +10727,7 @@
    " UK| Sky Sports "
   ],
   "out": {
-   "title": "UK| Sky Sports",
+   "title": "Sky Sports",
    "year": null,
    "is4k": false
   }
@@ -10737,7 +10737,7 @@
   "in": [
    " UK| Sky Sports "
   ],
-  "out": "uk sky sports|"
+  "out": "sky sports|"
  },
  {
   "fn": "isDatedTitle",
@@ -10817,7 +10817,7 @@
    "﻿UK| BOM Channel"
   ],
   "out": {
-   "title": "UK| BOM Channel",
+   "title": "BOM Channel",
    "year": null,
    "is4k": false
   }
@@ -10827,7 +10827,7 @@
   "in": [
    "﻿UK| BOM Channel"
   ],
-  "out": "uk bom channel|"
+  "out": "bom channel|"
  },
  {
   "fn": "isDatedTitle",
@@ -10907,7 +10907,7 @@
    "　UK| Ideographic Space　"
   ],
   "out": {
-   "title": "UK| Ideographic Space",
+   "title": "Ideographic Space",
    "year": null,
    "is4k": false
   }
@@ -10917,7 +10917,7 @@
   "in": [
    "　UK| Ideographic Space　"
   ],
-  "out": "uk ideographic space|"
+  "out": "ideographic space|"
  },
  {
   "fn": "isDatedTitle",
@@ -10997,7 +10997,7 @@
    "UK| Sky Sports Main Event ᵁᴴᴰ ᴴᴰᴿ"
   ],
   "out": {
-   "title": "UK| Sky Sports Main Event ᵁᴴᴰ ᴴᴰᴿ",
+   "title": "Sky Sports Main Event ᵁᴴᴰ ᴴᴰᴿ",
    "year": null,
    "is4k": false
   }
@@ -11007,7 +11007,7 @@
   "in": [
    "UK| Sky Sports Main Event ᵁᴴᴰ ᴴᴰᴿ"
   ],
-  "out": "uk sky sports main event ᵁᴴᴰ ᴴᴰᴿ|"
+  "out": "sky sports main event ᵁᴴᴰ ᴴᴰᴿ|"
  },
  {
   "fn": "isDatedTitle",
@@ -11089,7 +11089,7 @@
    "UK| TNT Sports ᴳᴬᴺᴶᴬ"
   ],
   "out": {
-   "title": "UK| TNT Sports ᴳᴬᴺᴶᴬ",
+   "title": "TNT Sports ᴳᴬᴺᴶᴬ",
    "year": null,
    "is4k": false
   }
@@ -11099,7 +11099,7 @@
   "in": [
    "UK| TNT Sports ᴳᴬᴺᴶᴬ"
   ],
-  "out": "uk tnt sports ᴳᴬᴺᴶᴬ|"
+  "out": "tnt sports ᴳᴬᴺᴶᴬ|"
  },
  {
   "fn": "isDatedTitle",
@@ -11446,7 +11446,7 @@
    "UK| Movies 🇬🇧"
   ],
   "out": {
-   "title": "UK| Movies 🇬🇧",
+   "title": "Movies 🇬🇧",
    "year": null,
    "is4k": false
   }
@@ -11456,7 +11456,7 @@
   "in": [
    "UK| Movies 🇬🇧"
   ],
-  "out": "uk movies 🇬🇧|"
+  "out": "movies 🇬🇧|"
  },
  {
   "fn": "isDatedTitle",
@@ -12646,6 +12646,725 @@
  {
   "fn": "parseName",
   "in": [
+   "EN| Millionaire Hot Seat"
+  ],
+  "out": {
+   "normalised": "Millionaire Hot Seat",
+   "country": "EN",
+   "isOffline": false
+  }
+ },
+ {
+  "fn": "dropVariantMarks",
+  "in": [
+   "EN| Millionaire Hot Seat"
+  ],
+  "out": "EN| Millionaire Hot Seat"
+ },
+ {
+  "fn": "displayName",
+  "in": [
+   "EN| Millionaire Hot Seat"
+  ],
+  "out": "Millionaire Hot Seat"
+ },
+ {
+  "fn": "channelDisplayName",
+  "in": [
+   "EN| Millionaire Hot Seat"
+  ],
+  "out": "Millionaire Hot Seat"
+ },
+ {
+  "fn": "categoryDisplayName",
+  "in": [
+   "EN| Millionaire Hot Seat"
+  ],
+  "out": "Millionaire Hot Seat"
+ },
+ {
+  "fn": "sameChannelKey",
+  "in": [
+   "EN| Millionaire Hot Seat"
+  ],
+  "out": "en| millionaire hot seat"
+ },
+ {
+  "fn": "fallbackRank",
+  "in": [
+   "EN| Millionaire Hot Seat"
+  ],
+  "out": 1
+ },
+ {
+  "fn": "splitTitle",
+  "in": [
+   "EN| Millionaire Hot Seat"
+  ],
+  "out": {
+   "title": "Millionaire Hot Seat",
+   "year": null,
+   "is4k": false
+  }
+ },
+ {
+  "fn": "titleKey",
+  "in": [
+   "EN| Millionaire Hot Seat"
+  ],
+  "out": "millionaire hot seat|"
+ },
+ {
+  "fn": "isDatedTitle",
+  "in": [
+   "EN| Millionaire Hot Seat"
+  ],
+  "out": false
+ },
+ {
+  "fn": "classifyCategory",
+  "in": [
+   "EN| Millionaire Hot Seat"
+  ],
+  "out": {
+   "genre": null,
+   "service": null,
+   "language": "en",
+   "tags": []
+  }
+ },
+ {
+  "fn": "parseName",
+  "in": [
+   "EN | Babies (2024)"
+  ],
+  "out": {
+   "normalised": "Babies (2024)",
+   "country": "EN",
+   "isOffline": false
+  }
+ },
+ {
+  "fn": "dropVariantMarks",
+  "in": [
+   "EN | Babies (2024)"
+  ],
+  "out": "EN | Babies (2024)"
+ },
+ {
+  "fn": "displayName",
+  "in": [
+   "EN | Babies (2024)"
+  ],
+  "out": "Babies (2024)"
+ },
+ {
+  "fn": "channelDisplayName",
+  "in": [
+   "EN | Babies (2024)"
+  ],
+  "out": "Babies (2024)"
+ },
+ {
+  "fn": "categoryDisplayName",
+  "in": [
+   "EN | Babies (2024)"
+  ],
+  "out": "Babies (2024)"
+ },
+ {
+  "fn": "sameChannelKey",
+  "in": [
+   "EN | Babies (2024)"
+  ],
+  "out": "en | babies (2024)"
+ },
+ {
+  "fn": "fallbackRank",
+  "in": [
+   "EN | Babies (2024)"
+  ],
+  "out": 1
+ },
+ {
+  "fn": "splitTitle",
+  "in": [
+   "EN | Babies (2024)"
+  ],
+  "out": {
+   "title": "Babies",
+   "year": "2024",
+   "is4k": false
+  }
+ },
+ {
+  "fn": "titleKey",
+  "in": [
+   "EN | Babies (2024)"
+  ],
+  "out": "babies|2024"
+ },
+ {
+  "fn": "isDatedTitle",
+  "in": [
+   "EN | Babies (2024)"
+  ],
+  "out": true
+ },
+ {
+  "fn": "classifyCategory",
+  "in": [
+   "EN | Babies (2024)"
+  ],
+  "out": {
+   "genre": null,
+   "service": null,
+   "language": "en",
+   "tags": []
+  }
+ },
+ {
+  "fn": "parseName",
+  "in": [
+   "4K-EN|The Box"
+  ],
+  "out": {
+   "normalised": "4K-EN|The Box",
+   "isOffline": false
+  }
+ },
+ {
+  "fn": "dropVariantMarks",
+  "in": [
+   "4K-EN|The Box"
+  ],
+  "out": "4K-EN|The Box"
+ },
+ {
+  "fn": "displayName",
+  "in": [
+   "4K-EN|The Box"
+  ],
+  "out": "The Box 4K"
+ },
+ {
+  "fn": "channelDisplayName",
+  "in": [
+   "4K-EN|The Box"
+  ],
+  "out": "The Box 4K"
+ },
+ {
+  "fn": "categoryDisplayName",
+  "in": [
+   "4K-EN|The Box"
+  ],
+  "out": "The Box 4K"
+ },
+ {
+  "fn": "sameChannelKey",
+  "in": [
+   "4K-EN|The Box"
+  ],
+  "out": "4k-en|the box"
+ },
+ {
+  "fn": "fallbackRank",
+  "in": [
+   "4K-EN|The Box"
+  ],
+  "out": 1
+ },
+ {
+  "fn": "splitTitle",
+  "in": [
+   "4K-EN|The Box"
+  ],
+  "out": {
+   "title": "The Box",
+   "year": null,
+   "is4k": true
+  }
+ },
+ {
+  "fn": "titleKey",
+  "in": [
+   "4K-EN|The Box"
+  ],
+  "out": "the box|"
+ },
+ {
+  "fn": "isDatedTitle",
+  "in": [
+   "4K-EN|The Box"
+  ],
+  "out": false
+ },
+ {
+  "fn": "classifyCategory",
+  "in": [
+   "4K-EN|The Box"
+  ],
+  "out": {
+   "genre": null,
+   "service": null,
+   "language": null,
+   "tags": [
+    "4k"
+   ]
+  }
+ },
+ {
+  "fn": "parseName",
+  "in": [
+   "The Grand Tour (2026) [MULTI-SUB]"
+  ],
+  "out": {
+   "normalised": "The Grand Tour (2026) [MULTI-SUB]",
+   "isOffline": false
+  }
+ },
+ {
+  "fn": "dropVariantMarks",
+  "in": [
+   "The Grand Tour (2026) [MULTI-SUB]"
+  ],
+  "out": "The Grand Tour (2026) [MULTI-SUB]"
+ },
+ {
+  "fn": "displayName",
+  "in": [
+   "The Grand Tour (2026) [MULTI-SUB]"
+  ],
+  "out": "The Grand Tour (2026) [MULTI-SUB]"
+ },
+ {
+  "fn": "channelDisplayName",
+  "in": [
+   "The Grand Tour (2026) [MULTI-SUB]"
+  ],
+  "out": "The Grand Tour (2026) [MULTI-SUB]"
+ },
+ {
+  "fn": "categoryDisplayName",
+  "in": [
+   "The Grand Tour (2026) [MULTI-SUB]"
+  ],
+  "out": "The Grand Tour (2026) [MULTI-SUB]"
+ },
+ {
+  "fn": "sameChannelKey",
+  "in": [
+   "The Grand Tour (2026) [MULTI-SUB]"
+  ],
+  "out": "the grand tour (2026) [multi-sub]"
+ },
+ {
+  "fn": "fallbackRank",
+  "in": [
+   "The Grand Tour (2026) [MULTI-SUB]"
+  ],
+  "out": 1
+ },
+ {
+  "fn": "splitTitle",
+  "in": [
+   "The Grand Tour (2026) [MULTI-SUB]"
+  ],
+  "out": {
+   "title": "The Grand Tour",
+   "year": "2026",
+   "is4k": false
+  }
+ },
+ {
+  "fn": "titleKey",
+  "in": [
+   "The Grand Tour (2026) [MULTI-SUB]"
+  ],
+  "out": "the grand tour|2026"
+ },
+ {
+  "fn": "isDatedTitle",
+  "in": [
+   "The Grand Tour (2026) [MULTI-SUB]"
+  ],
+  "out": true
+ },
+ {
+  "fn": "classifyCategory",
+  "in": [
+   "The Grand Tour (2026) [MULTI-SUB]"
+  ],
+  "out": {
+   "genre": null,
+   "service": null,
+   "language": "multi",
+   "tags": []
+  }
+ },
+ {
+  "fn": "parseName",
+  "in": [
+   "EN| Dune [4K] (2021)"
+  ],
+  "out": {
+   "normalised": "Dune [4K] (2021)",
+   "country": "EN",
+   "isOffline": false
+  }
+ },
+ {
+  "fn": "dropVariantMarks",
+  "in": [
+   "EN| Dune [4K] (2021)"
+  ],
+  "out": "EN| Dune [4K] (2021)"
+ },
+ {
+  "fn": "displayName",
+  "in": [
+   "EN| Dune [4K] (2021)"
+  ],
+  "out": "Dune [4K] (2021)"
+ },
+ {
+  "fn": "channelDisplayName",
+  "in": [
+   "EN| Dune [4K] (2021)"
+  ],
+  "out": "Dune [4K] (2021)"
+ },
+ {
+  "fn": "categoryDisplayName",
+  "in": [
+   "EN| Dune [4K] (2021)"
+  ],
+  "out": "Dune [4K] (2021)"
+ },
+ {
+  "fn": "sameChannelKey",
+  "in": [
+   "EN| Dune [4K] (2021)"
+  ],
+  "out": "en| dune [4k] (2021)"
+ },
+ {
+  "fn": "fallbackRank",
+  "in": [
+   "EN| Dune [4K] (2021)"
+  ],
+  "out": 1
+ },
+ {
+  "fn": "splitTitle",
+  "in": [
+   "EN| Dune [4K] (2021)"
+  ],
+  "out": {
+   "title": "Dune",
+   "year": "2021",
+   "is4k": true
+  }
+ },
+ {
+  "fn": "titleKey",
+  "in": [
+   "EN| Dune [4K] (2021)"
+  ],
+  "out": "dune|2021"
+ },
+ {
+  "fn": "isDatedTitle",
+  "in": [
+   "EN| Dune [4K] (2021)"
+  ],
+  "out": true
+ },
+ {
+  "fn": "classifyCategory",
+  "in": [
+   "EN| Dune [4K] (2021)"
+  ],
+  "out": {
+   "genre": null,
+   "service": null,
+   "language": "en",
+   "tags": [
+    "4k"
+   ]
+  }
+ },
+ {
+  "fn": "parseName",
+  "in": [
+   "Heat (1995) (US) [MULTI-SUB]"
+  ],
+  "out": {
+   "normalised": "Heat (1995) (US) [MULTI-SUB]",
+   "isOffline": false
+  }
+ },
+ {
+  "fn": "dropVariantMarks",
+  "in": [
+   "Heat (1995) (US) [MULTI-SUB]"
+  ],
+  "out": "Heat (1995) (US) [MULTI-SUB]"
+ },
+ {
+  "fn": "displayName",
+  "in": [
+   "Heat (1995) (US) [MULTI-SUB]"
+  ],
+  "out": "Heat (1995) (US) [MULTI-SUB]"
+ },
+ {
+  "fn": "channelDisplayName",
+  "in": [
+   "Heat (1995) (US) [MULTI-SUB]"
+  ],
+  "out": "Heat (1995) (US) [MULTI-SUB]"
+ },
+ {
+  "fn": "categoryDisplayName",
+  "in": [
+   "Heat (1995) (US) [MULTI-SUB]"
+  ],
+  "out": "Heat (1995) (US) [MULTI-SUB]"
+ },
+ {
+  "fn": "sameChannelKey",
+  "in": [
+   "Heat (1995) (US) [MULTI-SUB]"
+  ],
+  "out": "heat (1995) (us) [multi-sub]"
+ },
+ {
+  "fn": "fallbackRank",
+  "in": [
+   "Heat (1995) (US) [MULTI-SUB]"
+  ],
+  "out": 1
+ },
+ {
+  "fn": "splitTitle",
+  "in": [
+   "Heat (1995) (US) [MULTI-SUB]"
+  ],
+  "out": {
+   "title": "Heat",
+   "year": "1995",
+   "is4k": false
+  }
+ },
+ {
+  "fn": "titleKey",
+  "in": [
+   "Heat (1995) (US) [MULTI-SUB]"
+  ],
+  "out": "heat|1995"
+ },
+ {
+  "fn": "isDatedTitle",
+  "in": [
+   "Heat (1995) (US) [MULTI-SUB]"
+  ],
+  "out": true
+ },
+ {
+  "fn": "classifyCategory",
+  "in": [
+   "Heat (1995) (US) [MULTI-SUB]"
+  ],
+  "out": {
+   "genre": null,
+   "service": null,
+   "language": "multi",
+   "tags": []
+  }
+ },
+ {
+  "fn": "parseName",
+  "in": [
+   "Love | Death (2019)"
+  ],
+  "out": {
+   "normalised": "Love | Death (2019)",
+   "isOffline": false
+  }
+ },
+ {
+  "fn": "dropVariantMarks",
+  "in": [
+   "Love | Death (2019)"
+  ],
+  "out": "Love | Death (2019)"
+ },
+ {
+  "fn": "displayName",
+  "in": [
+   "Love | Death (2019)"
+  ],
+  "out": "Love | Death (2019)"
+ },
+ {
+  "fn": "channelDisplayName",
+  "in": [
+   "Love | Death (2019)"
+  ],
+  "out": "Love | Death (2019)"
+ },
+ {
+  "fn": "categoryDisplayName",
+  "in": [
+   "Love | Death (2019)"
+  ],
+  "out": "Love | Death (2019)"
+ },
+ {
+  "fn": "sameChannelKey",
+  "in": [
+   "Love | Death (2019)"
+  ],
+  "out": "love | death (2019)"
+ },
+ {
+  "fn": "fallbackRank",
+  "in": [
+   "Love | Death (2019)"
+  ],
+  "out": 1
+ },
+ {
+  "fn": "splitTitle",
+  "in": [
+   "Love | Death (2019)"
+  ],
+  "out": {
+   "title": "Love | Death",
+   "year": "2019",
+   "is4k": false
+  }
+ },
+ {
+  "fn": "titleKey",
+  "in": [
+   "Love | Death (2019)"
+  ],
+  "out": "love death|2019"
+ },
+ {
+  "fn": "isDatedTitle",
+  "in": [
+   "Love | Death (2019)"
+  ],
+  "out": true
+ },
+ {
+  "fn": "classifyCategory",
+  "in": [
+   "Love | Death (2019)"
+  ],
+  "out": {
+   "genre": null,
+   "service": null,
+   "language": null,
+   "tags": []
+  }
+ },
+ {
+  "fn": "parseName",
+  "in": [
+   "[MULTI-SUB]"
+  ],
+  "out": {
+   "normalised": "[MULTI-SUB]",
+   "isOffline": false
+  }
+ },
+ {
+  "fn": "dropVariantMarks",
+  "in": [
+   "[MULTI-SUB]"
+  ],
+  "out": "[MULTI-SUB]"
+ },
+ {
+  "fn": "displayName",
+  "in": [
+   "[MULTI-SUB]"
+  ],
+  "out": "Multi-SUB]"
+ },
+ {
+  "fn": "channelDisplayName",
+  "in": [
+   "[MULTI-SUB]"
+  ],
+  "out": "Multi-SUB]"
+ },
+ {
+  "fn": "categoryDisplayName",
+  "in": [
+   "[MULTI-SUB]"
+  ],
+  "out": "Multi-SUB]"
+ },
+ {
+  "fn": "sameChannelKey",
+  "in": [
+   "[MULTI-SUB]"
+  ],
+  "out": "[multi-sub]"
+ },
+ {
+  "fn": "fallbackRank",
+  "in": [
+   "[MULTI-SUB]"
+  ],
+  "out": 1
+ },
+ {
+  "fn": "splitTitle",
+  "in": [
+   "[MULTI-SUB]"
+  ],
+  "out": {
+   "title": "[MULTI-SUB]",
+   "year": null,
+   "is4k": false
+  }
+ },
+ {
+  "fn": "titleKey",
+  "in": [
+   "[MULTI-SUB]"
+  ],
+  "out": "multi sub|"
+ },
+ {
+  "fn": "isDatedTitle",
+  "in": [
+   "[MULTI-SUB]"
+  ],
+  "out": false
+ },
+ {
+  "fn": "classifyCategory",
+  "in": [
+   "[MULTI-SUB]"
+  ],
+  "out": {
+   "genre": null,
+   "service": null,
+   "language": "multi",
+   "tags": []
+  }
+ },
+ {
+  "fn": "parseName",
+  "in": [
    "TNT Sports Ultimate (OFFLINE)"
   ],
   "out": {
@@ -13245,7 +13964,7 @@
    "UK| BBC One HD"
   ],
   "out": {
-   "title": "UK| BBC One HD",
+   "title": "BBC One HD",
    "year": null,
    "is4k": false
   }
@@ -13255,7 +13974,7 @@
   "in": [
    "UK| BBC One HD"
   ],
-  "out": "uk bbc one hd|"
+  "out": "bbc one hd|"
  },
  {
   "fn": "isDatedTitle",
@@ -13514,7 +14233,7 @@
    "US| ESPN 2 (SD)"
   ],
   "out": {
-   "title": "US| ESPN 2",
+   "title": "ESPN 2",
    "year": null,
    "is4k": false
   }
@@ -13524,7 +14243,7 @@
   "in": [
    "US| ESPN 2 (SD)"
   ],
-  "out": "us espn 2|"
+  "out": "espn 2|"
  },
  {
   "fn": "isDatedTitle",
@@ -13604,7 +14323,7 @@
    "FR | TF1"
   ],
   "out": {
-   "title": "FR | TF1",
+   "title": "TF1",
    "year": null,
    "is4k": false
   }
@@ -13614,7 +14333,7 @@
   "in": [
    "FR | TF1"
   ],
-  "out": "fr tf1|"
+  "out": "tf1|"
  },
  {
   "fn": "isDatedTitle",
@@ -14676,7 +15395,7 @@
    "US| MILB PPV"
   ],
   "out": {
-   "title": "US| MILB PPV",
+   "title": "MILB PPV",
    "year": null,
    "is4k": false
   }
@@ -14686,7 +15405,7 @@
   "in": [
    "US| MILB PPV"
   ],
-  "out": "us milb ppv|"
+  "out": "milb ppv|"
  },
  {
   "fn": "isDatedTitle",
@@ -14859,7 +15578,7 @@
    "VIP | PREMIUM"
   ],
   "out": {
-   "title": "VIP | PREMIUM",
+   "title": "PREMIUM",
    "year": null,
    "is4k": false
   }
@@ -14869,7 +15588,7 @@
   "in": [
    "VIP | PREMIUM"
   ],
-  "out": "vip premium|"
+  "out": "premium|"
  },
  {
   "fn": "isDatedTitle",

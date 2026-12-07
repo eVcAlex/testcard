@@ -127,6 +127,28 @@ export function groupVariants(
   return channels;
 }
 
+/**
+ * Channel numbers across a source's categories, fetched one category at a time. Many panels number each category's
+ * reply from 1 again, so every category has a channel 1. When at least two categories start at 1, each category's
+ * numbers are moved up past the highest number of the categories before it, in the provider's order, which gives
+ * back the numbers of the provider's own full list. Numbers that are already unique across the source are kept.
+ */
+export function numberAcrossCategories<T extends { readonly channelNumber?: number }>(pages: readonly (readonly T[])[]): T[][] {
+  const lowest = pages.map((channels) => Math.min(...channels.flatMap((c) => (c.channelNumber === undefined ? [] : [c.channelNumber]))));
+  if (lowest.filter((n) => n === 1).length < 2) return pages.map((channels) => [...channels]);
+  let offset = 0;
+  return pages.map((channels) => {
+    let highest = 0;
+    const renumbered = channels.map((channel) => {
+      if (channel.channelNumber === undefined) return channel;
+      highest = Math.max(highest, channel.channelNumber);
+      return { ...channel, channelNumber: channel.channelNumber + offset };
+    });
+    offset += highest;
+    return renumbered;
+  });
+}
+
 /** Highest resolution/framerate first, so the default-selected variant is the best one. */
 function sortVariantsByQuality(variants: readonly ChannelVariant[]): ChannelVariant[] {
   return [...variants].sort((a, b) => qualityRank(b.quality) - qualityRank(a.quality));

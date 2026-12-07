@@ -136,6 +136,19 @@ private fun dayLabel(at: Long, now: Long): String {
     }
 }
 
+/** Two capitals ("UK", "EU", "DE") or "USA"; not "UFC" or "NBA", which name what is in the list. */
+private val CODE_WORD = Regex("^(?:[A-Z]{2}|USA)$")
+
+/**
+ * The two letters a list shows in the closed rail. A leading country or region code is skipped when more follows, as a
+ * provider's lists mostly share it: "UK General", "UK Sport" and "UK Kids" read "Ge", "Sp" and "Ki", not "UK" three times.
+ */
+internal fun railLetters(label: String): String {
+    val words = label.split(Regex("[^\\p{L}\\p{N}]+")).filter { it.isNotEmpty() }
+    val word = if (words.size > 1 && CODE_WORD.matches(words[0])) words[1] else label.trim()
+    return word.take(2).replaceFirstChar { it.uppercase() }
+}
+
 /**
  * Live TV: the TV guide, channels down the side, time across the top, what is on and what is coming as blocks the remote moves
  * over, and a rail of lists (favourites, recents, categories) at the left that Left from the first block opens. OK on any block
@@ -168,7 +181,7 @@ fun GuideScreen(ctx: SectionContext) {
         // Categories pinned to Home come first in the rail (in the order they were pinned), then the rest as the provider lists them.
         val pinOrder = app.db.read { c -> c.pinnedCategoryIds(CategoryKind.Live).toList() }
         fun <T> pinnedFirst(items: List<T>, idOf: (T) -> String): List<T> = items.sortedBy { item -> pinOrder.indexOf(idOf(item)).let { if (it < 0) Int.MAX_VALUE else it } }
-        fun mark(label: String) = RailMark.Letters(label.trim().take(2).replaceFirstChar { it.uppercase() })
+        fun mark(label: String) = RailMark.Letters(railLetters(label))
         value = buildList {
             add(GuideList("favourites", "Favourites", favourites, RailMark.Icon(Glyph.Star)))
             add(GuideList("recent", "Recently watched", recents, RailMark.Icon(Glyph.Restart)))

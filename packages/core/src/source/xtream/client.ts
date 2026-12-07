@@ -1,7 +1,7 @@
 import { fetchAll } from "../inTurn.js";
 import type { Category, ChannelVariant, Source, SourceAdapter } from "../types.js";
 import type { XtreamCredentials } from "./detect.js";
-import { groupVariants, type RawChannelEntry } from "../../normalise/groupVariants.js";
+import { groupVariants, numberAcrossCategories, type RawChannelEntry } from "../../normalise/groupVariants.js";
 import { fetchResponding } from "../fetchResponding.js";
 import { asReplyList } from "./reply.js";
 
@@ -107,7 +107,9 @@ export function createXtreamAdapter(getCredentials: CredentialsLookup): SourceAd
       // M3U adapter there's no whole-playlist re-fetch to avoid, so this is a thin wrapper. A few at once.
       const categories = await this.fetchCategories(source);
       const pages = await fetchAll(categories, async (category) => ({ category, channels: await this.fetchChannels(source, category) }));
-      yield* pages;
+      // Numbered from 1 in every category by many panels: give back the numbers of the provider's full list.
+      const numbered = numberAcrossCategories(pages.map((page) => page.channels));
+      yield* pages.map((page, at) => ({ category: page.category, channels: numbered[at] ?? page.channels }));
     },
   };
 }
