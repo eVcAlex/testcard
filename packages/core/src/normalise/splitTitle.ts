@@ -12,6 +12,8 @@ export interface TitleParts {
 /** "4K-TOP - ", and the pipe form most panels use: "EN| ", "EN |", "4K-EN|". */
 const PREFIX = /^([A-Z0-9][A-Z0-9+&]*(?:-[A-Z0-9+&]+)*)(?:\s+-\s+|\s*\|\s*)/;
 const YEAR = /\s*\((\d{4})\)\s*$/;
+/** The year written after a dash instead of in brackets, as many panels do: "Heat - 1995". */
+const DASH_YEAR = /\s+-\s+((?:19|20)\d{2})\s*$/;
 /** A trailing country tag, "(US)" or "(IT)", which providers put after the year. */
 const COUNTRY = /\s*\([A-Z]{2,3}\)\s*$/;
 /** A trailing tag in square brackets: "[MULTI-SUB]", "[4K]", "[EVENT ONLY]". */
@@ -51,7 +53,7 @@ export function splitTitle(name: string): TitleParts {
   rest = before.rest;
 
   let year: string | null = null;
-  const yearMatch = YEAR.exec(rest);
+  const yearMatch = YEAR.exec(rest) ?? DASH_YEAR.exec(rest);
   if (yearMatch && yearMatch[1] !== undefined) {
     year = yearMatch[1];
     rest = rest.slice(0, yearMatch.index);

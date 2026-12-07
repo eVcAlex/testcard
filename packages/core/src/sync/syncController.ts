@@ -368,7 +368,7 @@ export class SyncController {
       const reread = this.db.prepare(`SELECT 1 FROM schema_meta WHERE key = 'sync_source_edits_reread'`).get() === undefined;
       const pull = await this.client.pull(reread ? 0 : state.lastPulledAt, profile === MAIN_PROFILE ? undefined : profile);
       const addedSourceIds: string[] = [];
-      const applyResult = await applyRemoteChanges(this.db, pull, password, salt, async (remoteKey, label, payload, updatedAt) => {
+      await applyRemoteChanges(this.db, pull, password, salt, async (remoteKey, label, payload, updatedAt) => {
         const existing = this.db.prepare(`SELECT id, sync_updated_at AS updatedAt FROM sources WHERE remote_key = ?`).get(remoteKey) as { id: string; updatedAt: number | null } | undefined;
         if (existing) {
           // Already configured here: the id stays, but a newer edit made elsewhere (a rename, new login, content switches) is taken.
@@ -418,9 +418,8 @@ export class SyncController {
         removeSourceRows(this.db, existing.id, { recordTombstone: false });
         await this.platform.deleteCredentials?.(existing.id);
       }, profile);
-      const nextPulledAt =
-        applyResult.deferredBeforeMs !== undefined ? Math.min(pull.serverCursor, applyResult.deferredBeforeMs - 1) : pull.serverCursor;
-      setSyncState(this.db, { lastPulledAt: nextPulledAt });
+      // Rows for titles not here wait in pending_title_sync, so the cursor always moves on to the server's.
+      setSyncState(this.db, { lastPulledAt: pull.serverCursor });
       if (reread) this.db.prepare(`INSERT OR REPLACE INTO schema_meta (key, value) VALUES ('sync_source_edits_reread', '1')`).run();
       this.lastSyncedAt = Date.now();
       this.lastError = undefined;

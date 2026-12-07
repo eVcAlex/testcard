@@ -134,7 +134,7 @@ Paths: `m/` = `apps/mobile/`, `c/` = `packages/core/src/`, `s/` = `packages/sync
 - **SYNC-03 Never synced.** Captions prefs, audio language, source pick, per-channel picture fit, update settings, guides and the catalogue itself.
 - **SYNC-04 Conflicts.**
   - Last write wins on client `updatedAt`, on the server and locally.
-  - Rows for titles not imported yet hold the pull cursor back; channel rows wait 30 days in `pending_channel_sync` instead.
+  - Rows for titles not here yet wait 90 days in `pending_title_sync`, channel rows 30 days in `pending_channel_sync`; neither holds the pull cursor back.
   - A cleared position for a missing title is skipped. A source re-added after its remote removal is kept.
 - **SYNC-05 Offline.** The app is fully browsable from the local DB. Sync errors read:
   - "Can't reach the sync server. It will retry shortly."

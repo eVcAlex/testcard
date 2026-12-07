@@ -90,10 +90,10 @@ describe("applyRemoteChanges with a removed source", () => {
   it("does not wait for a title to clear a position on when the clear is all there is", async () => {
     const db = seed();
     const progress = (deletedAt: number | null) => ({ remoteKey: "gone", itemType: "movie" as const, positionSecs: 0, durationSecs: null, watched: false, updatedAt: 10, deletedAt });
-    const cleared = await applyRemoteChanges(db, { ...empty, sources: [], progress: [progress(10)] }, "password", "salt", async () => undefined, async () => undefined);
-    expect(cleared.deferredBeforeMs).toBeUndefined();
-    // A live position for a title not imported yet still waits for it.
-    const live = await applyRemoteChanges(db, { ...empty, sources: [], progress: [progress(null)] }, "password", "salt", async () => undefined, async () => undefined);
-    expect(live.deferredBeforeMs).toBe(10);
+    await applyRemoteChanges(db, { ...empty, sources: [], progress: [progress(10)] }, "password", "salt", async () => undefined, async () => undefined);
+    expect(db.prepare("SELECT COUNT(*) AS n FROM pending_title_sync").get()).toEqual({ n: 0 });
+    // A live position for a title not imported yet waits for it.
+    await applyRemoteChanges(db, { ...empty, sources: [], progress: [progress(null)] }, "password", "salt", async () => undefined, async () => undefined);
+    expect(db.prepare("SELECT kind, remote_key AS remoteKey FROM pending_title_sync").all()).toEqual([{ kind: "movie_progress", remoteKey: "gone" }]);
   });
 });

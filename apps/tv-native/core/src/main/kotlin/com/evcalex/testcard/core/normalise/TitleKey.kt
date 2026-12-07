@@ -9,6 +9,8 @@ class TitleParts(val title: String, val year: String?, val is4k: Boolean)
 private val PREFIX = Regex("^([A-Z0-9][A-Z0-9+&]*(?:-[A-Z0-9+&]+)*)(?:[$WS]+-[$WS]+|[$WS]*\\|[$WS]*)")
 private val YEAR = Regex("[$WS]*\\(([0-9]{4})\\)[$WS]*\\z")
 private val COUNTRY = Regex("[$WS]*\\([A-Z]{2,3}\\)[$WS]*\\z")
+/** The year written after a dash instead of in brackets, as many panels do: "Heat - 1995". */
+private val DASH_YEAR = Regex("[$WS]+-[$WS]+((?:19|20)[0-9]{2})[$WS]*\\z")
 /** A trailing tag in square brackets: "[MULTI-SUB]", "[4K]", "[EVENT ONLY]". */
 private val BRACKET_TAG = Regex("[$WS]*\\[([^\\[\\]]*)\\][$WS]*\\z")
 private val FOUR_K = Regex("\\b4K\\b", RegexOption.IGNORE_CASE)
@@ -58,7 +60,7 @@ fun splitTitle(name: String): TitleParts {
     val before = dropTrailingTags(rest)
     rest = before.first
     var year: String? = null
-    val yearMatch = YEAR.find(rest)
+    val yearMatch = YEAR.find(rest) ?: DASH_YEAR.find(rest)
     if (yearMatch != null) {
         year = yearMatch.groupValues[1]
         rest = rest.substring(0, yearMatch.range.first)

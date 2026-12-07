@@ -393,6 +393,20 @@ CREATE TABLE IF NOT EXISTS hidden_channels (
       addColumn(db, "sources", "epg_optimise INTEGER NOT NULL DEFAULT 0");
     },
   },
+  {
+    version: 17,
+    up: (db) => {
+      // Synced rows for titles not here yet wait for them instead of holding the pull cursor back (sync/titleHistory.ts).
+      db.exec(`CREATE TABLE IF NOT EXISTS pending_title_sync (
+  kind          TEXT NOT NULL,
+  remote_key    TEXT NOT NULL,
+  row           TEXT NOT NULL,
+  updated_at    INTEGER NOT NULL,
+  received_at   INTEGER NOT NULL,
+  PRIMARY KEY (kind, remote_key)
+);`);
+    },
+  },
 ];
 
 /** The migrations still needed to bring a database at `fromVersion` up to date. Pure. */

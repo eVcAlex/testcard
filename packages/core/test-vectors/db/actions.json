@@ -2905,6 +2905,7 @@
    }
   ],
   "pending_channel_sync": [],
+  "pending_title_sync": [],
   "playback_progress": [],
   "profile_stash": [
    {
@@ -5159,7 +5160,7 @@
   "schema_meta": [
    {
     "key": "version",
-    "value": "16"
+    "value": "17"
    },
    {
     "key": "display_name_version",
@@ -8346,6 +8347,7 @@
    }
   ],
   "pending_channel_sync": [],
+  "pending_title_sync": [],
   "playback_progress": [
    {
     "item_type": "movie",
@@ -10561,7 +10563,7 @@
   "schema_meta": [
    {
     "key": "version",
-    "value": "16"
+    "value": "17"
    },
    {
     "key": "display_name_version",
@@ -13784,6 +13786,7 @@
    }
   ],
   "pending_channel_sync": [],
+  "pending_title_sync": [],
   "playback_progress": [
    {
     "item_type": "movie",
@@ -16009,7 +16012,7 @@
   "schema_meta": [
    {
     "key": "version",
-    "value": "16"
+    "value": "17"
    },
    {
     "key": "display_name_version",

@@ -346,16 +346,15 @@ class SyncController(
                     profile = currentProfile,
                 )
             }
-            val deferred = applied.deferredBeforeMs
-            val nextPulledAt = if (deferred != null) minOf(pull.serverCursor, deferred - 1) else pull.serverCursor
+            // Rows for titles not here wait in pending_title_sync, so the cursor always moves on to the server's.
             db.write {
-                it.setSyncState(lastPulledAt = nextPulledAt)
+                it.setSyncState(lastPulledAt = pull.serverCursor)
                 if (reread) it.run("INSERT OR REPLACE INTO schema_meta (key, value) VALUES ('sync_source_edits_reread', '1')")
             }
             lastSyncedAt = now()
             lastError = null
-            // Not on every pull with rows: those are mostly this device's own pushes coming back, or rows after a held
-            // cursor sent again. Each new value makes every screen read its data again and the guides be looked at.
+            // Not on every pull with rows: those are mostly this device's own pushes coming back. Each new value makes
+            // every screen read its data again and the guides be looked at.
             if (applied.changed) lastChangedAt = now()
             publish()
             if (addedSourceIds.isNotEmpty()) onSourcesAdded(addedSourceIds)

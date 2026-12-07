@@ -26,6 +26,18 @@ describe("splitTitle", () => {
     expect(splitTitle("Heat (1995) (US) [MULTI-SUB]")).toEqual({ title: "Heat", year: "1995", is4k: false });
   });
 
+  it("reads a year written after a dash", () => {
+    expect(splitTitle("EN| Heat - 1995")).toEqual({ title: "Heat", year: "1995", is4k: false });
+    expect(splitTitle("EN| The Box - 2024 [4K]")).toEqual({ title: "The Box", year: "2024", is4k: true });
+    expect(splitTitle("Mission: Impossible - Dead Reckoning - 2023 [MULTI-SUB]")).toEqual({ title: "Mission: Impossible - Dead Reckoning", year: "2023", is4k: false });
+  });
+
+  it("does not take a number in the title for a year", () => {
+    expect(splitTitle("Blade Runner 2049")).toEqual({ title: "Blade Runner 2049", year: null, is4k: false });
+    expect(splitTitle("Room - 1408").year).toBeNull();
+    expect(splitTitle("2012").title).toBe("2012");
+  });
+
   it("keeps a title that is nothing but a tag", () => {
     expect(splitTitle("[MULTI-SUB]").title).toBe("[MULTI-SUB]");
     expect(splitTitle("EN|").title).toBe("EN|");

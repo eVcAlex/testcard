@@ -1,5 +1,6 @@
 import { hiddenForSource } from "./hidden.js";
 import { applyChannelHistory, collectChannelHistory } from "./channelHistory.js";
+import { applyTitleHistory } from "./titleHistory.js";
 import type Database from "better-sqlite3";
 import { decryptCredentials, decryptJson, encryptCredentials, encryptJson } from "./credentialCrypto.js";
 import { keyPrefix, MAIN_PROFILE } from "../db/profiles.js";
@@ -252,13 +253,10 @@ export function clearTombstones(db: Database.Database, beforeMs: number): void {
 /**
  * Applies a `SyncPullResponse` into local tables, matching each remote row to its local row by
  * `remote_key` (never by local id, which differs per device — see the design spec's "Portable
- * content identity"). A row with no local match yet (this device hasn't imported that title) is
- * skipped for favourites/recents/progress — there's nothing local to attach it to until a
- * catalog refresh imports it. Skipping a row like this is only safe because the caller is
- * prevented from advancing its pull cursor past it (via the returned `deferredBeforeMs`, the
- * minimum `updatedAt` among skipped rows this call): the row stays behind the caller's `since`
- * value and is therefore redelivered on a future pull, once the missing content has been
- * imported — at which point the parent lookup succeeds and the row applies normally. Xtream
+ * content identity"). A favourite, recent or position with no local match yet (this device has
+ * not imported that title, or not opened that series) waits in `pending_title_sync` and applies
+ * once the title is here (`titleHistory.ts`), so the caller always advances its pull cursor to
+ * the server's. `changed` says whether any of those rows changed anything here. Xtream
  * source credentials are decrypted here, immediately before being written to
  * `credentials.enc.json` by the caller (Task 14) — this function never touches that file
  * directly, keeping `packages/core` free of Electron's `safeStorage`.
@@ -276,8 +274,7 @@ export async function applyRemoteChanges(
   onRemovedSource: (remoteKey: string, deletedAt: number) => Promise<void> = async () => undefined,
   /** Whose rows are in the tables now: only that profile's rows apply, with their key prefix taken off. */
   profile: string = MAIN_PROFILE,
-): Promise<{ readonly deferredBeforeMs: number | undefined }> {
-  let minDeferred: number | undefined;
+): Promise<{ readonly changed: boolean }> {
   const prefix = keyPrefix(profile);
   // A server that predates profiles sends every row; another profile's are not this one's to apply (and must not
   // hold the cursor back, as a row for a title not here yet does).
@@ -328,97 +325,9 @@ export async function applyRemoteChanges(
     await onDecryptedSource(source.remoteKey, source.label, decrypted, source.updatedAt);
   }
 
-  const applyAll = db.transaction(() => {
-    for (const row of response.movieFavourites) {
-      if (row.deletedAt !== null) {
-        db.prepare(`DELETE FROM movie_favourites WHERE remote_key = ?`).run(row.remoteKey);
-        continue;
-      }
-      const movie = db.prepare(`SELECT id FROM movies WHERE remote_key = ?`).get(row.remoteKey) as { id: string } | undefined;
-      if (!movie) {
-        if (minDeferred === undefined || row.updatedAt < minDeferred) minDeferred = row.updatedAt;
-        continue;
-      }
-      db.prepare(
-        `INSERT INTO movie_favourites (movie_id, added_at, remote_key, updated_at) VALUES (?, ?, ?, ?)
-         ON CONFLICT(movie_id) DO UPDATE SET added_at = excluded.added_at, updated_at = excluded.updated_at
-         WHERE excluded.updated_at > movie_favourites.updated_at`,
-      ).run(movie.id, row.addedAt, row.remoteKey, row.updatedAt);
-    }
-
-    for (const row of response.movieRecents) {
-      if (row.deletedAt !== null) {
-        db.prepare(`DELETE FROM movie_recents WHERE remote_key = ?`).run(row.remoteKey);
-        continue;
-      }
-      const movie = db.prepare(`SELECT id FROM movies WHERE remote_key = ?`).get(row.remoteKey) as { id: string } | undefined;
-      if (!movie) {
-        if (minDeferred === undefined || row.updatedAt < minDeferred) minDeferred = row.updatedAt;
-        continue;
-      }
-      db.prepare(
-        `INSERT INTO movie_recents (movie_id, played_at, remote_key, updated_at) VALUES (?, ?, ?, ?)
-         ON CONFLICT(movie_id) DO UPDATE SET played_at = excluded.played_at, updated_at = excluded.updated_at
-         WHERE excluded.updated_at > movie_recents.updated_at`,
-      ).run(movie.id, row.playedAt, row.remoteKey, row.updatedAt);
-    }
-
-    for (const row of response.seriesFavourites) {
-      if (row.deletedAt !== null) {
-        db.prepare(`DELETE FROM series_favourites WHERE remote_key = ?`).run(row.remoteKey);
-        continue;
-      }
-      const series = db.prepare(`SELECT id FROM series WHERE remote_key = ?`).get(row.remoteKey) as { id: string } | undefined;
-      if (!series) {
-        if (minDeferred === undefined || row.updatedAt < minDeferred) minDeferred = row.updatedAt;
-        continue;
-      }
-      db.prepare(
-        `INSERT INTO series_favourites (series_id, added_at, remote_key, updated_at) VALUES (?, ?, ?, ?)
-         ON CONFLICT(series_id) DO UPDATE SET added_at = excluded.added_at, updated_at = excluded.updated_at
-         WHERE excluded.updated_at > series_favourites.updated_at`,
-      ).run(series.id, row.addedAt, row.remoteKey, row.updatedAt);
-    }
-
-    for (const row of response.seriesRecents) {
-      if (row.deletedAt !== null) {
-        db.prepare(`DELETE FROM series_recents WHERE remote_key = ?`).run(row.remoteKey);
-        continue;
-      }
-      const series = db.prepare(`SELECT id FROM series WHERE remote_key = ?`).get(row.remoteKey) as { id: string } | undefined;
-      if (!series) {
-        if (minDeferred === undefined || row.updatedAt < minDeferred) minDeferred = row.updatedAt;
-        continue;
-      }
-      db.prepare(
-        `INSERT INTO series_recents (series_id, played_at, remote_key, updated_at) VALUES (?, ?, ?, ?)
-         ON CONFLICT(series_id) DO UPDATE SET played_at = excluded.played_at, updated_at = excluded.updated_at
-         WHERE excluded.updated_at > series_recents.updated_at`,
-      ).run(series.id, row.playedAt, row.remoteKey, row.updatedAt);
-    }
-
-    for (const row of response.progress) {
-      const table = row.itemType === "movie" ? "movies" : "episodes";
-      const item = db.prepare(`SELECT id FROM ${table} WHERE remote_key = ?`).get(row.remoteKey) as { id: string } | undefined;
-      if (!item) {
-        // A cleared position for a title this device does not have has nothing to clear here. Waiting for the title
-        // would hold the sync cursor back on it for good when it never comes (its source was removed).
-        if (row.deletedAt !== null) continue;
-        if (minDeferred === undefined || row.updatedAt < minDeferred) minDeferred = row.updatedAt;
-        continue;
-      }
-      db.prepare(
-        `INSERT INTO playback_progress (item_type, item_id, position_secs, duration_secs, watched, updated_at, remote_key, deleted_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-         ON CONFLICT(item_type, item_id) DO UPDATE SET
-           position_secs = excluded.position_secs, duration_secs = excluded.duration_secs,
-           watched = excluded.watched, updated_at = excluded.updated_at, deleted_at = excluded.deleted_at
-         WHERE excluded.updated_at > playback_progress.updated_at`,
-      ).run(row.itemType, item.id, row.positionSecs, row.durationSecs, row.watched ? 1 : 0, row.updatedAt, row.remoteKey, row.deletedAt);
-    }
-  });
-  applyAll();
-  // Channels: never deferred (see channelHistory.ts); waiting ones are tried again on every pull.
-  applyChannelHistory(db, response.channelFavourites, response.channelRecents);
-  return { deferredBeforeMs: minDeferred };
+  // Films, series and positions: a row whose title is not here waits for it (see titleHistory.ts), never holding the cursor.
+  const titlesChanged = applyTitleHistory(db, response);
+  // Channels: likewise (see channelHistory.ts).
+  const channelsChanged = applyChannelHistory(db, response.channelFavourites, response.channelRecents);
+  return { changed: titlesChanged || channelsChanged };
 }

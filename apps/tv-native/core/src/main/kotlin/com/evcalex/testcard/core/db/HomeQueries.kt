@@ -74,10 +74,11 @@ private fun <T> SQLiteConnection.build(kind: Kind, opts: HomeOptions, nameOf: (T
     val limit = perShelf * SPARE
 
     val ratedOrder = "CAST($a.rating AS REAL) DESC, $a.rowid"
-    // Providers put the release year in the title, "Heat (2025)". That is what "new" means here.
+    // Providers put the release year in the title, "Heat (2025)" or "Heat - 2025". That is what "new" means here.
     val years = if (opts.year != null) listOf(opts.year, opts.year - 1) else emptyList()
-    val inYears = "(${years.joinToString(" OR ") { year -> "$a.name LIKE '%($year)%'" }})"
-    val newestFirst = "CASE ${years.withIndex().joinToString(" ") { (index, year) -> "WHEN $a.name LIKE '%($year)%' THEN ${years.size - index}" }} ELSE 0 END DESC, $a.first_seen_at DESC, $a.rowid DESC"
+    fun hasYear(year: Int) = "($a.name LIKE '%($year)%' OR $a.name LIKE '% - $year' OR $a.name LIKE '% - $year %')"
+    val inYears = "(${years.joinToString(" OR ") { year -> hasYear(year) }})"
+    val newestFirst = "CASE ${years.withIndex().joinToString(" ") { (index, year) -> "WHEN ${hasYear(year)} THEN ${years.size - index}" }} ELSE 0 END DESC, $a.first_seen_at DESC, $a.rowid DESC"
     fun pick(extra: List<String>, order: String): List<T> =
         query("SELECT ${kind.columns} $from WHERE ${(clean + extra).joinToString(" AND ")} ORDER BY $order LIMIT $limit", *params.toTypedArray()) { read(it) }
 

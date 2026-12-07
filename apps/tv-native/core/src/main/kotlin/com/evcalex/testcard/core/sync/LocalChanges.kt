@@ -170,16 +170,18 @@ fun SQLiteConnection.collectLocalChanges(sinceMs: Long, key: ByteArray, login: (
 fun SQLiteConnection.clearTombstones(beforeMs: Long) = run("DELETE FROM sync_tombstones WHERE deleted_at <= ?", beforeMs)
 
 /**
- * Applies a pull into the local tables, matching each remote row to its local row by `remote_key` (never by local id).
- * A row with no local match yet (a title this device has not imported) is skipped; that is only safe because the caller
- * does not advance its pull cursor past it (the returned `deferredBeforeMs`). `profile` is whose rows are in the tables
- * now: only that profile's rows apply, with their key prefix taken off.
- */
-/**
  * What a pull did here. [changed] is false when every row was already applied: the server sends this device's own
- * pushes back, and rows after a held cursor again on every pull, so "the pull had rows" is not "something changed".
+ * pushes back on the next pull, so "the pull had rows" is not "something changed".
  */
-class RemoteApply(val deferredBeforeMs: Long?, val changed: Boolean)
+class RemoteApply(val changed: Boolean)
+
+/**
+ * Applies a pull into the local tables, matching each remote row to its local row by `remote_key` (never by local id).
+ * A favourite, recent or position with no local match yet (a title this device has not imported, or a series not
+ * opened) waits in `pending_title_sync` until it is here (`TitleHistory.kt`), so the caller always moves its pull cursor
+ * on to the server's. `profile` is whose rows are in the tables now: only that profile's rows apply, with their key
+ * prefix taken off.
+ */
 
 fun SQLiteConnection.applyRemoteChanges(
     pulled: PullResponse,
@@ -190,10 +192,7 @@ fun SQLiteConnection.applyRemoteChanges(
     onRemovedSource: (remoteKey: String, deletedAt: Long) -> Boolean,
     profile: String = MAIN_PROFILE,
 ): RemoteApply {
-    var minDeferred: Long? = null
     var changed = false
-    fun wrote() { if (changes() > 0) changed = true }
-    fun defer(updatedAt: Long) { if (minDeferred == null || updatedAt < minDeferred!!) minDeferred = updatedAt }
     val prefix = keyPrefix(profile)
     // A server that predates profiles sends every row; another profile's are not this one's to apply (and must not hold
     // the cursor back, as a row for a title not here yet does).
@@ -241,85 +240,18 @@ fun SQLiteConnection.applyRemoteChanges(
         if (onDecryptedSource(source.remoteKey, source.label!!, payload, source.updatedAt)) changed = true
     }
 
-    atomic {
-        for (row in pulled.movieFavourites) {
-            val remoteKey = mine(row.remoteKey) ?: continue
-            if (row.deletedAt != null) { run("DELETE FROM movie_favourites WHERE remote_key = ?", remoteKey); wrote(); continue }
-            val id = one("SELECT id FROM movies WHERE remote_key = ?", remoteKey) { it.getText(0) }
-            if (id == null) { defer(row.updatedAt); continue }
-            run(
-                """INSERT INTO movie_favourites (movie_id, added_at, remote_key, updated_at) VALUES (?, ?, ?, ?)
-                   ON CONFLICT(movie_id) DO UPDATE SET added_at = excluded.added_at, updated_at = excluded.updated_at
-                   WHERE excluded.updated_at > movie_favourites.updated_at""",
-                id, row.addedAt, remoteKey, row.updatedAt,
-            )
-            wrote()
-        }
-        for (row in pulled.movieRecents) {
-            val remoteKey = mine(row.remoteKey) ?: continue
-            if (row.deletedAt != null) { run("DELETE FROM movie_recents WHERE remote_key = ?", remoteKey); wrote(); continue }
-            val id = one("SELECT id FROM movies WHERE remote_key = ?", remoteKey) { it.getText(0) }
-            if (id == null) { defer(row.updatedAt); continue }
-            run(
-                """INSERT INTO movie_recents (movie_id, played_at, remote_key, updated_at) VALUES (?, ?, ?, ?)
-                   ON CONFLICT(movie_id) DO UPDATE SET played_at = excluded.played_at, updated_at = excluded.updated_at
-                   WHERE excluded.updated_at > movie_recents.updated_at""",
-                id, row.playedAt, remoteKey, row.updatedAt,
-            )
-            wrote()
-        }
-        for (row in pulled.seriesFavourites) {
-            val remoteKey = mine(row.remoteKey) ?: continue
-            if (row.deletedAt != null) { run("DELETE FROM series_favourites WHERE remote_key = ?", remoteKey); wrote(); continue }
-            val id = one("SELECT id FROM series WHERE remote_key = ?", remoteKey) { it.getText(0) }
-            if (id == null) { defer(row.updatedAt); continue }
-            run(
-                """INSERT INTO series_favourites (series_id, added_at, remote_key, updated_at) VALUES (?, ?, ?, ?)
-                   ON CONFLICT(series_id) DO UPDATE SET added_at = excluded.added_at, updated_at = excluded.updated_at
-                   WHERE excluded.updated_at > series_favourites.updated_at""",
-                id, row.addedAt, remoteKey, row.updatedAt,
-            )
-            wrote()
-        }
-        for (row in pulled.seriesRecents) {
-            val remoteKey = mine(row.remoteKey) ?: continue
-            if (row.deletedAt != null) { run("DELETE FROM series_recents WHERE remote_key = ?", remoteKey); wrote(); continue }
-            val id = one("SELECT id FROM series WHERE remote_key = ?", remoteKey) { it.getText(0) }
-            if (id == null) { defer(row.updatedAt); continue }
-            run(
-                """INSERT INTO series_recents (series_id, played_at, remote_key, updated_at) VALUES (?, ?, ?, ?)
-                   ON CONFLICT(series_id) DO UPDATE SET played_at = excluded.played_at, updated_at = excluded.updated_at
-                   WHERE excluded.updated_at > series_recents.updated_at""",
-                id, row.playedAt, remoteKey, row.updatedAt,
-            )
-            wrote()
-        }
-        for (row in pulled.progress) {
-            val remoteKey = mine(row.remoteKey) ?: continue
-            val table = if (row.itemType == "movie") "movies" else "episodes"
-            val id = one("SELECT id FROM $table WHERE remote_key = ?", remoteKey) { it.getText(0) }
-            if (id == null) {
-                // A cleared position for a title this device does not have has nothing to clear here. Waiting for the
-                // title would hold the sync cursor back on it for good when it never comes.
-                if (row.deletedAt == null) defer(row.updatedAt)
-                continue
-            }
-            run(
-                """INSERT INTO playback_progress (item_type, item_id, position_secs, duration_secs, watched, updated_at, remote_key, deleted_at)
-                   VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-                   ON CONFLICT(item_type, item_id) DO UPDATE SET
-                     position_secs = excluded.position_secs, duration_secs = excluded.duration_secs,
-                     watched = excluded.watched, updated_at = excluded.updated_at, deleted_at = excluded.deleted_at
-                   WHERE excluded.updated_at > playback_progress.updated_at""",
-                row.itemType, id, row.positionSecs, row.durationSecs, if (row.watched) 1 else 0, row.updatedAt, remoteKey, row.deletedAt,
-            )
-            wrote()
-        }
-    }
-    // Channels: never deferred (see channelHistory.ts); waiting ones are tried again on every pull.
+    // Films, series and positions: a row whose title is not here waits for it (see titleHistory.ts), never holding the cursor.
+    val titlesChanged = applyTitleHistory(
+        pulled.movieFavourites.mapNotNull { row -> mine(row.remoteKey)?.let { row.copy(remoteKey = it) } },
+        pulled.movieRecents.mapNotNull { row -> mine(row.remoteKey)?.let { row.copy(remoteKey = it) } },
+        pulled.seriesFavourites.mapNotNull { row -> mine(row.remoteKey)?.let { row.copy(remoteKey = it) } },
+        pulled.seriesRecents.mapNotNull { row -> mine(row.remoteKey)?.let { row.copy(remoteKey = it) } },
+        pulled.progress.mapNotNull { row -> mine(row.remoteKey)?.let { row.copy(remoteKey = it) } },
+    )
+    // Channels: likewise (see channelHistory.ts).
     val channelsChanged = applyChannelHistory(
         pulled.channelFavourites.mapNotNull { row -> mine(row.remoteKey)?.let { WireChannelFavourite(it, row.updatedAt, row.deletedAt, row.addedAt, row.position) } },
         pulled.channelRecents.mapNotNull { row -> mine(row.remoteKey)?.let { WireRecent(it, row.updatedAt, row.deletedAt, row.playedAt) } },
     )
-    return RemoteApply(minDeferred, changed || channelsChanged)
+    return RemoteApply(changed || titlesChanged || channelsChanged)
 }

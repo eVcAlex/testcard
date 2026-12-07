@@ -1,5 +1,6 @@
 package com.evcalex.testcard.core
 
+import com.evcalex.testcard.core.db.query
 import com.evcalex.testcard.core.db.run
 import com.evcalex.testcard.core.sync.PullResponse
 import com.evcalex.testcard.core.sync.RemoteApply
@@ -14,9 +15,8 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
- * Whether a pull changed anything here. The server sends a device's own pushes back on the next pull, and rows after a
- * held cursor on every pull: neither may count as a change, or every screen re-reads and the guides are looked at again
- * once a minute for good.
+ * Whether a pull changed anything here. The server sends a device's own pushes back on the next pull: that may not
+ * count as a change, or every screen re-reads and the guides are looked at again once a minute for good.
  */
 class RemoteApplyTest {
     private val key = ByteArray(32)
@@ -51,17 +51,15 @@ class RemoteApplyTest {
         assertTrue(apply(db, newer).changed)
     }
 
-    @Test fun `a title not here holds the cursor but is no change`() = withMovie { db ->
+    @Test fun `a title not here waits, and is no change`() = withMovie { db ->
         val pull = PullResponse(
             movieRecents = listOf(WireRecent("not-here", updatedAt = 50, playedAt = 50)),
             channelRecents = listOf(WireRecent("no-such-channel", updatedAt = 60, playedAt = 60)),
             serverCursor = 60,
         )
-        repeat(3) {
-            val applied = apply(db, pull)
-            assertFalse(applied.changed)
-            assertEquals(50L, applied.deferredBeforeMs)
-        }
+        repeat(3) { assertFalse(apply(db, pull).changed) }
+        val waiting = runBlocking { db.read { it.query("SELECT kind, remote_key FROM pending_title_sync") { r -> r.getText(0) to r.getText(1) } } }
+        assertEquals(listOf("movie_recent" to "not-here"), waiting)
     }
 
     @Test fun `removing a favourite that is here is a change, removing it again is not`() = withMovie { db ->

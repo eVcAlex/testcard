@@ -2613,6 +2613,7 @@
    }
   ],
   "pending_channel_sync": [],
+  "pending_title_sync": [],
   "playback_progress": [],
   "profile_stash": [],
   "profiles": [],
@@ -4750,7 +4751,7 @@
   "schema_meta": [
    {
     "key": "version",
-    "value": "16"
+    "value": "17"
    },
    {
     "key": "display_name_version",

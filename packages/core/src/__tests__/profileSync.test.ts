@@ -30,11 +30,12 @@ describe("profile sync", () => {
     expect((await collectLocalChanges(db, 0, "pw", "salt", credentials, "kid1")).movieFavourites.map((row) => row.remoteKey)).toEqual(["p.kid1.mk1"]);
   });
 
-  it("applies only the watching profile's rows, and never holds the cursor back on another's", async () => {
+  it("applies only the watching profile's rows, and never keeps another's waiting", async () => {
     const db = seed();
     const pulled = { ...empty, movieFavourites: [{ remoteKey: "p.kid1.mk1", addedAt: 7, updatedAt: 7, deletedAt: null }, { remoteKey: "p.kid2.zz", addedAt: 8, updatedAt: 8, deletedAt: null }] };
-    expect((await applyRemoteChanges(db, pulled, "pw", "salt", noSource, noSource)).deferredBeforeMs).toBeUndefined();
+    expect((await applyRemoteChanges(db, pulled, "pw", "salt", noSource, noSource)).changed).toBe(false);
     expect(db.prepare("SELECT COUNT(*) AS n FROM movie_favourites").get()).toEqual({ n: 0 });
+    expect(db.prepare("SELECT COUNT(*) AS n FROM pending_title_sync").get()).toEqual({ n: 0 });
     await applyRemoteChanges(db, pulled, "pw", "salt", noSource, noSource, "kid1");
     expect(db.prepare("SELECT movie_id AS id, remote_key AS key FROM movie_favourites").all()).toEqual([{ id: "m1", key: "mk1" }]);
   });

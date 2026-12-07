@@ -1045,6 +1045,34 @@
  {
   "fn": "guideKey",
   "in": [
+   "EN| Heat - 1995"
+  ],
+  "out": "heat1995"
+ },
+ {
+  "fn": "guideKey",
+  "in": [
+   "EN| The Box - 2024 [4K]"
+  ],
+  "out": "thebox2024"
+ },
+ {
+  "fn": "guideKey",
+  "in": [
+   "Mission: Impossible - Dead Reckoning - 2023 [MULTI-SUB]"
+  ],
+  "out": "missionimpossibledeadreckoning2023multisub"
+ },
+ {
+  "fn": "guideKey",
+  "in": [
+   "Room - 1408"
+  ],
+  "out": "room1408"
+ },
+ {
+  "fn": "guideKey",
+  "in": [
    "TNT Sports Ultimate (OFFLINE)"
   ],
   "out": "tntsportsultimate"
@@ -2567,6 +2595,34 @@
    "[MULTI-SUB]"
   ],
   "out": "multisub"
+ },
+ {
+  "fn": "guideKey",
+  "in": [
+   "EN| Heat - 1995"
+  ],
+  "out": "heat1995"
+ },
+ {
+  "fn": "guideKey",
+  "in": [
+   "EN| The Box - 2024 [4K]"
+  ],
+  "out": "thebox2024"
+ },
+ {
+  "fn": "guideKey",
+  "in": [
+   "Mission: Impossible - Dead Reckoning - 2023 [MULTI-SUB]"
+  ],
+  "out": "missionimpossibledeadreckoning2023multisub"
+ },
+ {
+  "fn": "guideKey",
+  "in": [
+   "Room - 1408"
+  ],
+  "out": "room1408"
  },
  {
   "fn": "guideKey",

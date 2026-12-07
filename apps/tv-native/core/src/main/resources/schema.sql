@@ -97,6 +97,15 @@ CREATE TABLE IF NOT EXISTS pending_channel_sync (
   received_at   INTEGER NOT NULL,
   PRIMARY KEY (kind, remote_key)
 );
+-- Synced film and series favourites, recents and positions for a title this device does not have (yet), applied once it arrives.
+CREATE TABLE IF NOT EXISTS pending_title_sync (
+  kind          TEXT NOT NULL,     -- movie_favourite, movie_recent, series_favourite, series_recent, movie_progress, episode_progress
+  remote_key    TEXT NOT NULL,
+  row           TEXT NOT NULL,     -- the synced row, as JSON
+  updated_at    INTEGER NOT NULL,  -- the row's sync clock: a newer copy replaces it
+  received_at   INTEGER NOT NULL,
+  PRIMARY KEY (kind, remote_key)
+);
 CREATE INDEX IF NOT EXISTS idx_recents_played_at ON recents(played_at DESC);
 
 -- FTS5 over the normalised name. Kept in sync with the channels table by triggers rather

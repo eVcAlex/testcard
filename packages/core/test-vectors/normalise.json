@@ -13365,6 +13365,366 @@
  {
   "fn": "parseName",
   "in": [
+   "EN| Heat - 1995"
+  ],
+  "out": {
+   "normalised": "Heat - 1995",
+   "country": "EN",
+   "isOffline": false
+  }
+ },
+ {
+  "fn": "dropVariantMarks",
+  "in": [
+   "EN| Heat - 1995"
+  ],
+  "out": "EN| Heat - 1995"
+ },
+ {
+  "fn": "displayName",
+  "in": [
+   "EN| Heat - 1995"
+  ],
+  "out": "Heat - 1995"
+ },
+ {
+  "fn": "channelDisplayName",
+  "in": [
+   "EN| Heat - 1995"
+  ],
+  "out": "Heat - 1995"
+ },
+ {
+  "fn": "categoryDisplayName",
+  "in": [
+   "EN| Heat - 1995"
+  ],
+  "out": "Heat - 1995"
+ },
+ {
+  "fn": "sameChannelKey",
+  "in": [
+   "EN| Heat - 1995"
+  ],
+  "out": "en| heat - 1995"
+ },
+ {
+  "fn": "fallbackRank",
+  "in": [
+   "EN| Heat - 1995"
+  ],
+  "out": 1
+ },
+ {
+  "fn": "splitTitle",
+  "in": [
+   "EN| Heat - 1995"
+  ],
+  "out": {
+   "title": "Heat",
+   "year": "1995",
+   "is4k": false
+  }
+ },
+ {
+  "fn": "titleKey",
+  "in": [
+   "EN| Heat - 1995"
+  ],
+  "out": "heat|1995"
+ },
+ {
+  "fn": "isDatedTitle",
+  "in": [
+   "EN| Heat - 1995"
+  ],
+  "out": true
+ },
+ {
+  "fn": "classifyCategory",
+  "in": [
+   "EN| Heat - 1995"
+  ],
+  "out": {
+   "genre": null,
+   "service": null,
+   "language": "en",
+   "tags": []
+  }
+ },
+ {
+  "fn": "parseName",
+  "in": [
+   "EN| The Box - 2024 [4K]"
+  ],
+  "out": {
+   "normalised": "The Box - 2024 [4K]",
+   "country": "EN",
+   "isOffline": false
+  }
+ },
+ {
+  "fn": "dropVariantMarks",
+  "in": [
+   "EN| The Box - 2024 [4K]"
+  ],
+  "out": "EN| The Box - 2024 [4K]"
+ },
+ {
+  "fn": "displayName",
+  "in": [
+   "EN| The Box - 2024 [4K]"
+  ],
+  "out": "The Box - 2024 [4K]"
+ },
+ {
+  "fn": "channelDisplayName",
+  "in": [
+   "EN| The Box - 2024 [4K]"
+  ],
+  "out": "The Box - 2024 [4K]"
+ },
+ {
+  "fn": "categoryDisplayName",
+  "in": [
+   "EN| The Box - 2024 [4K]"
+  ],
+  "out": "The Box - 2024 [4K]"
+ },
+ {
+  "fn": "sameChannelKey",
+  "in": [
+   "EN| The Box - 2024 [4K]"
+  ],
+  "out": "en| the box - 2024"
+ },
+ {
+  "fn": "fallbackRank",
+  "in": [
+   "EN| The Box - 2024 [4K]"
+  ],
+  "out": 3
+ },
+ {
+  "fn": "splitTitle",
+  "in": [
+   "EN| The Box - 2024 [4K]"
+  ],
+  "out": {
+   "title": "The Box",
+   "year": "2024",
+   "is4k": true
+  }
+ },
+ {
+  "fn": "titleKey",
+  "in": [
+   "EN| The Box - 2024 [4K]"
+  ],
+  "out": "the box|2024"
+ },
+ {
+  "fn": "isDatedTitle",
+  "in": [
+   "EN| The Box - 2024 [4K]"
+  ],
+  "out": true
+ },
+ {
+  "fn": "classifyCategory",
+  "in": [
+   "EN| The Box - 2024 [4K]"
+  ],
+  "out": {
+   "genre": null,
+   "service": null,
+   "language": "en",
+   "tags": [
+    "4k"
+   ]
+  }
+ },
+ {
+  "fn": "parseName",
+  "in": [
+   "Mission: Impossible - Dead Reckoning - 2023 [MULTI-SUB]"
+  ],
+  "out": {
+   "normalised": "Mission: Impossible - Dead Reckoning - 2023 [MULTI-SUB]",
+   "isOffline": false
+  }
+ },
+ {
+  "fn": "dropVariantMarks",
+  "in": [
+   "Mission: Impossible - Dead Reckoning - 2023 [MULTI-SUB]"
+  ],
+  "out": "Mission: Impossible - Dead Reckoning - 2023 [MULTI-SUB]"
+ },
+ {
+  "fn": "displayName",
+  "in": [
+   "Mission: Impossible - Dead Reckoning - 2023 [MULTI-SUB]"
+  ],
+  "out": "Mission: Impossible - Dead Reckoning - 2023 [MULTI-SUB]"
+ },
+ {
+  "fn": "channelDisplayName",
+  "in": [
+   "Mission: Impossible - Dead Reckoning - 2023 [MULTI-SUB]"
+  ],
+  "out": "Mission: Impossible - Dead Reckoning - 2023 [MULTI-SUB]"
+ },
+ {
+  "fn": "categoryDisplayName",
+  "in": [
+   "Mission: Impossible - Dead Reckoning - 2023 [MULTI-SUB]"
+  ],
+  "out": "Mission: Impossible - Dead Reckoning - 2023 [MULTI-SUB]"
+ },
+ {
+  "fn": "sameChannelKey",
+  "in": [
+   "Mission: Impossible - Dead Reckoning - 2023 [MULTI-SUB]"
+  ],
+  "out": "mission: impossible - dead reckoning - 2023 [multi-sub]"
+ },
+ {
+  "fn": "fallbackRank",
+  "in": [
+   "Mission: Impossible - Dead Reckoning - 2023 [MULTI-SUB]"
+  ],
+  "out": 1
+ },
+ {
+  "fn": "splitTitle",
+  "in": [
+   "Mission: Impossible - Dead Reckoning - 2023 [MULTI-SUB]"
+  ],
+  "out": {
+   "title": "Mission: Impossible - Dead Reckoning",
+   "year": "2023",
+   "is4k": false
+  }
+ },
+ {
+  "fn": "titleKey",
+  "in": [
+   "Mission: Impossible - Dead Reckoning - 2023 [MULTI-SUB]"
+  ],
+  "out": "mission impossible dead reckoning|2023"
+ },
+ {
+  "fn": "isDatedTitle",
+  "in": [
+   "Mission: Impossible - Dead Reckoning - 2023 [MULTI-SUB]"
+  ],
+  "out": true
+ },
+ {
+  "fn": "classifyCategory",
+  "in": [
+   "Mission: Impossible - Dead Reckoning - 2023 [MULTI-SUB]"
+  ],
+  "out": {
+   "genre": null,
+   "service": null,
+   "language": "multi",
+   "tags": []
+  }
+ },
+ {
+  "fn": "parseName",
+  "in": [
+   "Room - 1408"
+  ],
+  "out": {
+   "normalised": "Room - 1408",
+   "isOffline": false
+  }
+ },
+ {
+  "fn": "dropVariantMarks",
+  "in": [
+   "Room - 1408"
+  ],
+  "out": "Room - 1408"
+ },
+ {
+  "fn": "displayName",
+  "in": [
+   "Room - 1408"
+  ],
+  "out": "Room - 1408"
+ },
+ {
+  "fn": "channelDisplayName",
+  "in": [
+   "Room - 1408"
+  ],
+  "out": "Room - 1408"
+ },
+ {
+  "fn": "categoryDisplayName",
+  "in": [
+   "Room - 1408"
+  ],
+  "out": "Room - 1408"
+ },
+ {
+  "fn": "sameChannelKey",
+  "in": [
+   "Room - 1408"
+  ],
+  "out": "room - 1408"
+ },
+ {
+  "fn": "fallbackRank",
+  "in": [
+   "Room - 1408"
+  ],
+  "out": 1
+ },
+ {
+  "fn": "splitTitle",
+  "in": [
+   "Room - 1408"
+  ],
+  "out": {
+   "title": "Room - 1408",
+   "year": null,
+   "is4k": false
+  }
+ },
+ {
+  "fn": "titleKey",
+  "in": [
+   "Room - 1408"
+  ],
+  "out": "room 1408|"
+ },
+ {
+  "fn": "isDatedTitle",
+  "in": [
+   "Room - 1408"
+  ],
+  "out": false
+ },
+ {
+  "fn": "classifyCategory",
+  "in": [
+   "Room - 1408"
+  ],
+  "out": {
+   "genre": null,
+   "service": null,
+   "language": null,
+   "tags": []
+  }
+ },
+ {
+  "fn": "parseName",
+  "in": [
    "TNT Sports Ultimate (OFFLINE)"
   ],
   "out": {
@@ -15216,8 +15576,8 @@
    "UK: Movie Title - 2019"
   ],
   "out": {
-   "title": "UK: Movie Title - 2019",
-   "year": null,
+   "title": "UK: Movie Title",
+   "year": "2019",
    "is4k": false
   }
  },
@@ -15226,14 +15586,14 @@
   "in": [
    "UK: Movie Title - 2019"
   ],
-  "out": "uk movie title 2019|"
+  "out": "uk movie title|2019"
  },
  {
   "fn": "isDatedTitle",
   "in": [
    "UK: Movie Title - 2019"
   ],
-  "out": false
+  "out": true
  },
  {
   "fn": "classifyCategory",

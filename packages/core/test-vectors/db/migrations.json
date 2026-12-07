@@ -219,6 +219,10 @@
     },
     {
      "type": "table",
+     "name": "pending_title_sync"
+    },
+    {
+     "type": "table",
      "name": "playback_progress"
     },
     {
@@ -459,6 +463,13 @@
      "row",
      "received_at"
     ],
+    "pending_title_sync": [
+     "kind",
+     "remote_key",
+     "row",
+     "updated_at",
+     "received_at"
+    ],
     "playback_progress": [
      "item_type",
      "item_id",
@@ -591,7 +602,7 @@
     "schema_meta": [
      {
       "key": "version",
-      "value": "16"
+      "value": "17"
      }
     ],
     "sources": [
@@ -858,6 +869,10 @@
     },
     {
      "type": "table",
+     "name": "pending_title_sync"
+    },
+    {
+     "type": "table",
      "name": "playback_progress"
     },
     {
@@ -1098,6 +1113,13 @@
      "row",
      "received_at"
     ],
+    "pending_title_sync": [
+     "kind",
+     "remote_key",
+     "row",
+     "updated_at",
+     "received_at"
+    ],
     "playback_progress": [
      "item_type",
      "item_id",
@@ -1230,7 +1252,7 @@
     "schema_meta": [
      {
       "key": "version",
-      "value": "16"
+      "value": "17"
      }
     ],
     "sources": [
@@ -1504,6 +1526,10 @@
     },
     {
      "type": "table",
+     "name": "pending_title_sync"
+    },
+    {
+     "type": "table",
      "name": "playback_progress"
     },
     {
@@ -1744,6 +1770,13 @@
      "row",
      "received_at"
     ],
+    "pending_title_sync": [
+     "kind",
+     "remote_key",
+     "row",
+     "updated_at",
+     "received_at"
+    ],
     "playback_progress": [
      "item_type",
      "item_id",
@@ -1876,7 +1909,7 @@
     "schema_meta": [
      {
       "key": "version",
-      "value": "16"
+      "value": "17"
      }
     ],
     "sources": [
