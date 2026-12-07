@@ -3,6 +3,8 @@ package com.evcalex.testcard.core
 import com.evcalex.testcard.core.db.Db
 import com.evcalex.testcard.core.db.LiveTopic
 import com.evcalex.testcard.core.db.browseLiveList
+import com.evcalex.testcard.core.db.homeLiveLists
+import com.evcalex.testcard.core.db.channelsByIds
 import com.evcalex.testcard.core.db.listLiveLists
 import com.evcalex.testcard.core.db.liveListId
 import com.evcalex.testcard.core.db.liveScopeOf
@@ -102,5 +104,16 @@ class LiveListsTest {
         val db = seeded()
         val names = runBlocking { db.read { c -> c.browseLiveList(liveListId("UK", LiveTopic.Entertainment)).map { it.normalisedName } } }
         assertEquals(listOf("BBC One", "BBC One HD", "BBC Two", "ITV1", "Dave", "Gold"), names)
+    }
+
+    @Test fun `Home's on-now rows are the viewer's country, each station once`() {
+        val db = seeded()
+        val rows = runBlocking { db.read { it.homeLiveLists(preferred = "GB") } }
+        assertEquals(listOf(LiveTopic.Entertainment, LiveTopic.Sports), rows.map { it.list.topic })
+        val names = runBlocking { db.read { c -> c.channelsByIds(rows[0].channelIds).map { it.normalisedName } } }
+        assertEquals(listOf("BBC One", "BBC Two", "ITV1", "Dave", "Gold"), names)
+        // The US has news, but it is not the viewer's country.
+        val us = runBlocking { db.read { it.homeLiveLists(preferred = "US") } }
+        assertEquals(listOf("US" to LiveTopic.News), us.map { it.list.country to it.list.topic })
     }
 }

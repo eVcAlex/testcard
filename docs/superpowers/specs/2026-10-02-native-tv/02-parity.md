@@ -157,6 +157,10 @@ Paths: `m/` = `apps/mobile/`, `c/` = `packages/core/src/`, `s/` = `packages/sync
   5. **Pinned categories** in pin order (live 24, VOD 30), labelled from the current category name via `displayName`, with a "Pinned" badge.
   6. **New movies**, **New series**.
   7. **Top 10 movies this year** (ranked numerals).
+  - *Native TV only (2026-12): what Home leads with.* Settings has a **Home** pane: **Automatic** (the default), **Live TV** or **Films & series**, kept per profile in `schema_meta ui:home` (`HomeFocus.kt`).
+    - **Live TV:** Recently watched (channels), Favourite channels, then "Entertainment on now", "Sports on now" and "News on now" from the viewer's own country's live lists (LIVE-07; each station once, up to 24, `homeLiveLists`), then Continue watching, My list, pins and the VOD shelves.
+    - **Films & series:** Continue watching, My list, pins and the VOD shelves, then Recently watched channels and Favourite channels.
+    - **Automatic:** whichever the profile has played more of in the last 14 days (`recents` against `movie_recents` + `series_recents`); live TV when even and for a new profile.
 - **HOME-02 Hero.**
   - It follows the focused card after 240 ms, or the first row's first item at rest.
   - Contents:

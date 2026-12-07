@@ -75,6 +75,14 @@ class RealProviderTest {
         Screens.press(rule, listOf(Key.DirectionDown, Key.DirectionDown), settleMs = 1500)
         Screens.shoot(rule, "provider-12-series-more")
         Screens.back(rule, 1500)
+        // Settings, Home: from Automatic (live TV first for a new profile, as provider-01 shows) to films and series first.
+        Screens.openSection(rule, 2)
+        Screens.press(rule, listOf(Key.DirectionDown), settleMs = 800)
+        Screens.press(rule, listOf(Key.DirectionRight, Key.DirectionRight, Key.DirectionRight, Key.DirectionCenter), settleMs = 800)
+        Screens.shoot(rule, "provider-13-settings-home")
+        org.junit.Assert.assertEquals(com.evcalex.testcard.core.db.HomeFocus.Watch, app.homeFocus)
+        Screens.openSection(rule, -4, settleMs = 5000)
+        Screens.shoot(rule, "provider-14-home-films-first")
         val s = app.sources.single()
         println("provider imported in ${imported}ms: ${s.channels} channels, ${s.movies} movies, ${s.series} series")
     }

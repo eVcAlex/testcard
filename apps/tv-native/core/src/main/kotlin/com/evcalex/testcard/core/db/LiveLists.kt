@@ -156,10 +156,40 @@ fun SQLiteConnection.listLiveLists(sourceId: String? = null, preferred: String? 
 }
 
 /**
+ * The "on now" rows for a live-first Home (native TV only): the viewer's own country's Entertainment, Sports and News lists, in
+ * that order, each list's stations once. Lists the provider does not have are skipped.
+ */
+fun SQLiteConnection.homeLiveLists(sourceId: String? = null, preferred: String? = null, perList: Int = 24): List<HomeLiveList> {
+    val lists = listLiveLists(sourceId, preferred)
+    val country = lists.firstOrNull()?.country ?: return emptyList()
+    return listOf(LiveTopic.Entertainment, LiveTopic.Sports, LiveTopic.News).mapNotNull { topic ->
+        val list = lists.firstOrNull { it.country == country && it.topic == topic } ?: return@mapNotNull null
+        val ids = browseLiveListIds(list.id, sourceId, perList, onePerStation = true)
+        if (ids.isEmpty()) null else HomeLiveList(list, ids)
+    }
+}
+
+/** One of Home's on-now rows: the list, and its channels' ids (cheap to keep; the rows are read fresh with [channelsByIds]). */
+class HomeLiveList(val list: LiveList, val channelIds: List<String>)
+
+/** Channels by id, in the order asked; ids no longer there are skipped. */
+fun SQLiteConnection.channelsByIds(ids: List<String>): List<ChannelRow> {
+    val byId = HashMap<String, ChannelRow>()
+    for (part in ids.distinct().chunked(500)) {
+        for (row in query("SELECT $CHANNEL_COLUMNS FROM channels c WHERE c.id IN (${part.joinToString(",") { "?" }})", *part.toTypedArray()) { it.channelRow() }) byId[row.id] = row
+    }
+    return ids.mapNotNull { byId[it] }
+}
+
+/**
  * The channels of one live list, in the provider's order (which is usually the order people know: BBC One before BBC Two), with each
  * station's other copies (HD, SD, a second feed) straight after its first, so one that will not play has its alternative beside it.
  */
-fun SQLiteConnection.browseLiveList(id: String, sourceId: String? = null, limit: Int = 5000): List<ChannelRow> {
+fun SQLiteConnection.browseLiveList(id: String, sourceId: String? = null, limit: Int = 5000): List<ChannelRow> =
+    channelsByIds(browseLiveListIds(id, sourceId, limit))
+
+/** [browseLiveList]'s channel ids; with [onePerStation], each station's first copy alone. */
+fun SQLiteConnection.browseLiveListIds(id: String, sourceId: String? = null, limit: Int = 5000, onePerStation: Boolean = false): List<String> {
     val ref = parseLiveListId(id) ?: return emptyList()
     val scopes = HashMap<String, LiveScope>()
     val rows = liveRows(ref.sourceId ?: sourceId).filter { row ->
@@ -168,10 +198,6 @@ fun SQLiteConnection.browseLiveList(id: String, sourceId: String? = null, limit:
     }
     val stations = LinkedHashMap<String, MutableList<String>>()
     for (row in rows) stations.getOrPut("${row.sourceId}\u0000${sameChannelKey(row.name)}") { mutableListOf() }.add(row.channelId)
-    val ids = stations.values.flatten().distinct().take(limit)
-    val byId = HashMap<String, ChannelRow>()
-    for (part in ids.chunked(500)) {
-        for (row in query("SELECT $CHANNEL_COLUMNS FROM channels c WHERE c.id IN (${part.joinToString(",") { "?" }})", *part.toTypedArray()) { it.channelRow() }) byId[row.id] = row
-    }
-    return ids.mapNotNull { byId[it] }
+    // A row on Home wants each station once (its first copy), not BBC One, BBC One HD and BBC One SD side by side.
+    return (if (onePerStation) stations.values.map { it.first() } else stations.values.flatten()).distinct().take(limit)
 }

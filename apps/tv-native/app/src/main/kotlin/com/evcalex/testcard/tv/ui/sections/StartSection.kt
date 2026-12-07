@@ -3,6 +3,9 @@ package com.evcalex.testcard.tv.ui.sections
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import com.evcalex.testcard.core.db.CategoryKind
+import com.evcalex.testcard.core.db.HomeFocus
+import com.evcalex.testcard.core.db.homeLiveLists
+import com.evcalex.testcard.core.db.resolveHomeFocus
 import com.evcalex.testcard.core.db.removeChannelFromRecents
 import com.evcalex.testcard.core.db.removeMovieFromHistory
 import com.evcalex.testcard.core.db.removeSeriesFromRecents
@@ -45,10 +48,14 @@ fun StartSection(ctx: SectionContext) {
     val sourceId = ctx.sourceId
     val version = versionWhileShown(ctx)
     val tick = refreshOnShow(ctx.active)
-    val built = rememberRows(app, "start|${sourceId ?: ""}", version, app.catalogue, sourceId, tick.intValue) {
+    val chosen = app.homeFocus
+    val built = rememberRows(app, "start|${sourceId ?: ""}|${chosen.id}", version, app.catalogue, sourceId, tick.intValue, chosen) {
         val movies = app.memoByCatalogue("movies-home", sourceId) { it.movieShelvesFor(sourceId) }
         val series = app.memoByCatalogue("series-home", sourceId) { it.seriesShelvesFor(sourceId) }
-        app.db.read { it.buildStartRows(sourceId, movies, series) }
+        // Live TV or films and series first: as chosen in Settings, or by what has been watched lately.
+        val focus = app.db.read { it.resolveHomeFocus(chosen) }
+        val onNow = if (focus == HomeFocus.Live) app.memoByCatalogue("home-on-now", sourceId) { it.homeLiveLists(sourceId, java.util.Locale.getDefault().country) } else emptyList()
+        app.db.read { it.buildStartRows(sourceId, movies, series, focus, onNow) }
     }
     if (built == null) { Loading(); return }
     if (built.rows.isEmpty()) { EmptyNote(emptyHomeNote(app.sources.isNotEmpty(), app.progress.isNotEmpty(), app.localMode)); return }

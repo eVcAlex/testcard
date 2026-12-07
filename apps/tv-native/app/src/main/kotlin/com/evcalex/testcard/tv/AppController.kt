@@ -9,6 +9,9 @@ import androidx.compose.runtime.setValue
 import com.evcalex.testcard.core.db.Db
 import com.evcalex.testcard.core.db.MAIN_PROFILE
 import com.evcalex.testcard.core.db.PROFILE_META_KEYS
+import com.evcalex.testcard.core.db.HomeFocus
+import com.evcalex.testcard.core.db.readHomeFocus
+import com.evcalex.testcard.core.db.writeHomeFocus
 import com.evcalex.testcard.core.db.Profile
 import com.evcalex.testcard.core.db.deleteProfile
 import com.evcalex.testcard.core.db.forgetProfile
@@ -170,6 +173,9 @@ class AppController(context: Context, val secrets: com.evcalex.testcard.core.Sec
     internal var refreshing by mutableStateOf<Set<String>>(emptySet())
     var captions by mutableStateOf(DEFAULT_CAPTIONS)
         internal set
+    /** What Home leads with, as chosen in Settings (`HomeFocus.Auto` until one is picked). */
+    var homeFocus by mutableStateOf(HomeFocus.Auto)
+        internal set
     var audioLanguage by mutableStateOf<String?>(null)
         internal set
 
@@ -246,6 +252,7 @@ class AppController(context: Context, val secrets: com.evcalex.testcard.core.Sec
         profiles = db.write { it.readProfiles() }
         profileId = first
         captions = db.read { it.readCaptionPrefs() }
+        homeFocus = db.read { it.readHomeFocus() }
         audioLanguage = db.read { it.readAudioLanguage() }
         switchOnBuffering = db.read { connection -> connection.one("SELECT value FROM schema_meta WHERE key = ?", SWITCH_ON_BUFFERING_KEY) { it.getText(0) } } != "0"
         sourcePick = db.read { connection -> connection.one("SELECT value FROM schema_meta WHERE key = ?", SOURCE_PICK_KEY) { it.getText(0) }?.takeIf { it != "" } }
@@ -439,6 +446,11 @@ class AppController(context: Context, val secrets: com.evcalex.testcard.core.Sec
     }
 
     // ---- this device's settings
+
+    fun changeHomeFocus(focus: HomeFocus) {
+        homeFocus = focus
+        scope.launch { db.write { it.writeHomeFocus(focus) } }
+    }
 
     fun changeCaptions(prefs: CaptionPrefs) {
         captions = prefs

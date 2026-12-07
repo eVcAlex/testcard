@@ -2,6 +2,7 @@ package com.evcalex.testcard.tv
 
 import com.evcalex.testcard.core.db.MAIN_PROFILE
 import com.evcalex.testcard.core.db.PROFILE_META_KEYS
+import com.evcalex.testcard.core.db.readHomeFocus
 import com.evcalex.testcard.core.db.Profile
 import com.evcalex.testcard.core.db.deleteProfile
 import com.evcalex.testcard.core.db.forgetProfile
@@ -47,6 +48,7 @@ suspend fun AppController.switchProfile(id: String) {
     sync.setProfile(id)
     profileId = id
     captions = db.read { it.readCaptionPrefs() }
+    homeFocus = db.read { it.readHomeFocus() }
     audioLanguage = db.read { it.readAudioLanguage() }
     // The source being browsed is the profile's own, so each profile has its own Home.
     sourcePick = db.read { c -> c.one("SELECT value FROM schema_meta WHERE key = ?", SOURCE_PICK_KEY) { it.getText(0) }?.takeIf { it != "" } }

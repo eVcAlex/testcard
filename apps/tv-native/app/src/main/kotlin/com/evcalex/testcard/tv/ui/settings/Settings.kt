@@ -32,6 +32,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.evcalex.testcard.tv.platform.UpdatePhase
+import com.evcalex.testcard.core.db.HOME_FOCUS_DAYS
+import com.evcalex.testcard.core.db.HomeFocus
+import com.evcalex.testcard.core.db.resolveHomeFocus
 import com.evcalex.testcard.core.nowMs
 import com.evcalex.testcard.core.text.plainReason
 import com.evcalex.testcard.tv.AppController
@@ -60,7 +63,7 @@ internal fun ago(at: Long, now: Long = nowMs()): String {
     return "$days ${if (days == 1L) "day" else "days"} ago"
 }
 
-internal enum class Pane(val label: String) { Sources("Sources"), Hidden("Hidden"), Profiles("Profiles"), Captions("Captions"), Account("Account and updates") }
+internal enum class Pane(val label: String) { Sources("Sources"), Home("Home"), Hidden("Hidden"), Profiles("Profiles"), Captions("Captions"), Account("Account and updates") }
 
 /**
  * The Settings tab: a short menu down the left and the chosen pane beside it. The pane follows the remote as it moves down the
@@ -79,6 +82,7 @@ fun SettingsScreen(app: AppController) {
         Box(Modifier.weight(1f).fillMaxHeight()) {
             when (pane) {
                 Pane.Sources -> SourcesPane(app)
+                Pane.Home -> HomePane(app)
                 Pane.Hidden -> HiddenPane(app)
                 Pane.Profiles -> ProfileSettings(app)
                 Pane.Captions -> CaptionsPane(app)
@@ -128,6 +132,30 @@ internal fun Chip(label: String, on: Boolean, onClick: () -> Unit, focusRequeste
         Box(Modifier.border(2.dp, if (focused) Palette.foreground else if (on) Palette.accent else Palette.border, CircleShape).padding(horizontal = 28.dp, vertical = 14.dp)) {
             AppText(label, 24, if (focused) Palette.background else if (on) Palette.foreground else Palette.muted, FontWeight.Medium, maxLines = 1)
         }
+    }
+}
+
+// ---- Home
+
+/** What Home leads with (native TV only): live TV, films and series, or whichever this profile watches more. */
+@Composable
+internal fun HomePane(app: AppController) {
+    val chosen = app.homeFocus
+    // What Automatic comes to right now, so the choice says what it will do.
+    val resolved by androidx.compose.runtime.produceState<HomeFocus?>(null, chosen, app.version) { value = app.db.read { it.resolveHomeFocus(chosen) } }
+    PaneColumn {
+        AppText("Home", 40, Palette.foreground, FontWeight.Bold)
+        AppText("Choose what Home shows first. Live TV and films and series are always there; this sets the order.", 24, Palette.muted)
+        Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            for (focus in HomeFocus.entries) Chip(focus.label, chosen == focus, { app.changeHomeFocus(focus) })
+        }
+        val line = when (chosen) {
+            HomeFocus.Auto -> "Automatic leads with what you have watched more in the last $HOME_FOCUS_DAYS days, and with live TV when it's even. " +
+                (resolved?.let { "Right now that's ${if (it == HomeFocus.Live) "live TV" else "films and series"}." } ?: "")
+            HomeFocus.Live -> "Your recent and favourite channels first, then what's on now in Entertainment, Sports and News, then films and series."
+            HomeFocus.Watch -> "Continue watching, My list and what's new first, then your channels."
+        }
+        AppText(line, 22, Palette.faint, modifier = Modifier.width(1000.dp))
     }
 }
 
