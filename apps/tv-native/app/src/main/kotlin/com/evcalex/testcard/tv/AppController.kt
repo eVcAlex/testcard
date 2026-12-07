@@ -120,13 +120,12 @@ private const val SWITCH_ON_BUFFERING_KEY = "ui:switchOnBuffering"
  * Owns the database and the sync loop for the life of the app (`state/app.tsx`). Every field the screens read is Compose
  * state; every operation runs on a background dispatcher. The screens re-read their data when [version] changes.
  */
-class AppController(context: Context) {
+class AppController(context: Context, val secrets: com.evcalex.testcard.core.SecretStore = KeystoreSecrets(context.applicationContext)) {
     private val appContext = context.applicationContext
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     // Built on first use: creating a client loads TLS and is a slow call StrictMode rightly refuses on the main thread.
     val http: OkHttpClient by lazy { OkHttpClient() }
-    val secrets = KeystoreSecrets(appContext)
     val logins = SourceLogins(secrets)
     val db = Db({ Adoption.databaseFile(appContext).path }) { check(Looper.myLooper() != Looper.getMainLooper()) { "Database call on the main thread" } }
 
@@ -392,7 +391,7 @@ class AppController(context: Context) {
     /** Back to the sign-in screen, for someone who has been using this TV without an account. */
     fun leaveLocalMode() = changeLocalMode(false)
 
-    private fun changeLocalMode(on: Boolean) {
+    internal fun changeLocalMode(on: Boolean) {
         if (localMode == on) return
         localMode = on
         scope.launch { db.write { it.run("INSERT OR REPLACE INTO schema_meta (key, value) VALUES (?, ?)", LOCAL_MODE_KEY, if (on) "1" else "0") } }

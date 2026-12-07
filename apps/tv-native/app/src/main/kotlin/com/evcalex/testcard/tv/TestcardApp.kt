@@ -7,7 +7,7 @@ import android.os.StrictMode
 import com.evcalex.testcard.tv.ui.ErrorActivity
 import java.io.File
 
-class TestcardApp : Application() {
+open class TestcardApp : Application() {
     /** The app's long-lived objects, built by hand: the app is small enough that a DI framework would only add weight. */
     lateinit var controller: AppController
         private set
@@ -28,8 +28,11 @@ class TestcardApp : Application() {
             }
             previous?.uncaughtException(thread, error)
         }
-        controller = AppController(this)
+        controller = createController()
     }
+
+    /** Tests build the controller with in-memory secrets (there is no Android Keystore off a device). */
+    protected open fun createController(): AppController = AppController(this)
 
     /** Where the error came from (its first two frames and Testcard's own first two), so a photo of the crash screen says which screen it was. */
     private fun whereItHappened(error: Throwable): String {

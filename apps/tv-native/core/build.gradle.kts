@@ -30,5 +30,15 @@ sourceSets.test {
 }
 
 tasks.test {
-    useJUnitPlatform()
+    useJUnitPlatform { excludeTags("heap") }
 }
+
+// Imports of very large sources, in the same memory a TV gives the app (192MB): a refresh that holds too much runs out here, not on the Stick.
+val heapLimitTest by tasks.registering(Test::class) {
+    testClassesDirs = sourceSets.test.get().output.classesDirs
+    classpath = sourceSets.test.get().runtimeClasspath
+    useJUnitPlatform { includeTags("heap") }
+    maxHeapSize = "192m"
+    testLogging { events("passed", "failed"); exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
+}
+tasks.check { dependsOn(heapLimitTest) }

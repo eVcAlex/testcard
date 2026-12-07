@@ -56,7 +56,15 @@ jobs:
         with:
           gradle-version: 8.14.3
 
-      - run: gradle :core:test :app:assembleDebug :app:lintDebug --no-daemon
+      - run: gradle :core:test :core:heapLimitTest :app:testDebugUnitTest :app:assembleDebug :app:lintDebug --no-daemon
+
+      # What the app looked like in the screen tests (app/src/test), to look at without a device.
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tv-native-screenshots
+          path: apps/tv-native/app/build/screenshots/*.png
+          if-no-files-found: ignore
 
       - name: Build the release APK
         if: github.event_name == 'workflow_dispatch'
