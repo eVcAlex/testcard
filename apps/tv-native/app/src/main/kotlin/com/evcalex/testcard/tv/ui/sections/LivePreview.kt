@@ -65,9 +65,12 @@ internal fun LivePreview(app: AppController, channelId: String?, name: String) {
             if (failure is CancellationException) throw failure
             return@LaunchedEffect
         }
-        player.setMediaItem(MediaItem.fromUri(url))
-        player.prepare()
-        player.play()
+        // The player may only be used on the main thread, and nothing promises this effect resumes there after the lookup.
+        withContext(Dispatchers.Main) {
+            player.setMediaItem(MediaItem.fromUri(url))
+            player.prepare()
+            player.play()
+        }
     }
     // Always attached (no surface, no first frame), but invisible until the first frame so the logo shows through before it.
     AndroidView(
