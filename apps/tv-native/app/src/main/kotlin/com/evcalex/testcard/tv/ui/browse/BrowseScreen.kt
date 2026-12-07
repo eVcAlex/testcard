@@ -269,7 +269,7 @@ fun BrowseScreen(source: BrowseSource, empty: String, onSelect: (BrowseItem, Lis
             if (guideOf != null && preview != null) OnNow(preview, guides[preview.id] != null, guides[preview.id]?.second, pills)
             if (items.isEmpty()) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { AppText("Nothing in here yet.", 22, Palette.muted) }
             else LazyVerticalGrid(
-                GridCells.Fixed(columns), Modifier.fillMaxSize(), gridState, PaddingValues(bottom = 80.dp),
+                GridCells.Fixed(columns), Modifier.fillMaxSize(), gridState, PaddingValues(top = if (poster) 18.dp else 0.dp, bottom = 80.dp),
                 horizontalArrangement = Arrangement.spacedBy(if (poster) 18.dp else 16.dp), verticalArrangement = Arrangement.spacedBy(if (poster) 0.dp else 0.dp),
             ) {
                 itemsIndexed(items) { index, item ->

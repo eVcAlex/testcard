@@ -45,6 +45,12 @@ class RealProviderTest {
         Screens.shoot(rule, "provider-03-live-down")
         Screens.openSection(rule, 1)
         Screens.shoot(rule, "provider-04-movies")
+        // Into the first row and along it: the focused poster and the row gliding under it.
+        Screens.press(rule, listOf(Key.DirectionDown, Key.DirectionDown, Key.DirectionRight, Key.DirectionRight, Key.DirectionRight, Key.DirectionRight), settleMs = 1200)
+        Screens.shoot(rule, "provider-06-movies-row")
+        Screens.press(rule, listOf(Key.DirectionDown), settleMs = 1200)
+        Screens.shoot(rule, "provider-07-movies-next-row")
+        Screens.press(rule, listOf(Key.Back), settleMs = 800)
         Screens.openSection(rule, 1)
         Screens.shoot(rule, "provider-05-series")
         val s = app.sources.single()

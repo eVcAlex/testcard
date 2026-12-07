@@ -388,7 +388,8 @@ Which settings are TV-only and which are shared:
 ### 4.14 TV interaction (TVUX)
 
 - **TVUX-01 Nav bar.** The "test**card**" brand, a Search icon, Home, Live TV, Movies, Series, the "Syncing…" label, the source chip, the profile avatar, and the Settings gear with an update dot.
-  The active tab has an underline; the focused tab sits on a glass pill. The active tab is preferred focus.
+  The Search icon and the sections sit centred in one quiet capsule. The active tab sits on a soft pill; the focused tab is a solid white pill with dark ink. The active tab is preferred focus.
+  - **Native-only motion (not in the React Native app).** Focus eases: a focused poster or channel card grows 10% with a shadow and only then shows its name; buttons grow 6%; colours fade in 140 ms. A sideways row glides under a focus held at its left edge (`PivotRowSpec`); the landing page's own row alignment is kept from fighting the platform's TV pivot (`GentleSpec`).
 - **TVUX-02 Sections stay alive.** A section is drawn the first time it is opened and keeps its scroll, focus and open category.
 - **TVUX-03 Overlays.** Detail pages and the player cover the shell. On return, focus goes back to the opener (retried at 0, 120, 300 and 600 ms).
 - **TVUX-04 Back, everywhere.** Each Back closes the innermost thing open, in this order:

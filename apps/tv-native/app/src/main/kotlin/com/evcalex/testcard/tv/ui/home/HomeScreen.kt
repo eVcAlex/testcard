@@ -23,6 +23,10 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
+import com.evcalex.testcard.tv.ui.components.GentleSpec
+import com.evcalex.testcard.tv.ui.components.ROW_EDGE
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -61,6 +65,9 @@ import kotlinx.coroutines.launch
 /** The band at the top of the rows that a row scrolls up under; the focused row is lined up just below it. */
 private const val ROWS_BAND = 56
 
+/** Where the hero's words start: in line with the rows' first card and the name in the nav bar. */
+private const val HERO_EDGE = 44 + ROW_EDGE
+
 /**
  * How long the remote must rest on a poster before the hero changes, so flicking along a row does not redraw it every step.
  * Past the remote's key-repeat interval, so holding a direction along a row does not swap (and decode) the hero's art on every step.
@@ -77,6 +84,7 @@ private class Shown(val item: HomeItem, val row: String, val rowKey: String)
  * hero that describes the highlighted title, and rows under it. Rows are plain reads of the local database, built by the
  * caller; only the ones near the screen are drawn. Holding OK on a card lists what can be done with that title.
  */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun HomeScreen(
     rows: List<HomeRow>,
@@ -173,14 +181,16 @@ fun HomeScreen(
             detail = shown?.item?.id?.let { details[it] },
         )
         Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 44.dp)) {
+            // The page lines its rows up itself (focusRow); this keeps the platform's own TV pivot from pulling the other way.
+            CompositionLocalProvider(LocalBringIntoViewSpec provides GentleSpec) {
             LazyColumn(state = listState, contentPadding = PaddingValues(top = 20.dp, bottom = 100.dp)) {
                 if (offsetRows == 1) item("header") {
-                    Row(Modifier.padding(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Row(Modifier.padding(start = ROW_EDGE.dp, bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                         if (browseAll != null) HeaderButton("All categories", browseAll)
                     }
                 }
                 itemsIndexed(rows, key = { _, row -> row.key }) { index, row ->
-                    val modifier = Modifier.padding(bottom = 24.dp)
+                    val modifier = Modifier.padding(bottom = 4.dp)
                     val onFocus = { item: PosterItem -> focusRow(index, row, item) }
                     val onHold = { item: PosterItem ->
                         heldAt = nowMs()
@@ -190,6 +200,7 @@ fun HomeScreen(
                     if (row.channels) ChannelShelf(row.label, row.items, select, modifier, onFocus, onHold, row.pinned)
                     else PosterRow(row.label, row.items, select, modifier, onFocus, onHold, row.pinned, row.ranked)
                 }
+            }
             }
             // Solid, with only its lower edge fading: the strip above the focused row holds the bottom of the row before it.
             if (scrolled) Column(Modifier.fillMaxWidth().height(ROWS_BAND.dp)) {
@@ -253,16 +264,12 @@ private fun Hero(shown: Shown?, plot: String?, durationSecs: Double?, detail: Ho
         }
         Fade(FadeFrom.Top, Modifier.align(Alignment.TopCenter).fillMaxWidth().height(220.dp), 0.85f)
         Fade(FadeFrom.Bottom, Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(200.dp))
-        Column(Modifier.padding(start = 52.dp, top = 118.dp).width(1000.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            AppText(shown?.row ?: "", 24, Palette.accent, FontWeight.SemiBold, maxLines = 1, letterSpacing = 1f)
+        Column(Modifier.padding(start = HERO_EDGE.dp, top = 130.dp).width(1000.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            AppText(shown?.row?.uppercase() ?: "", 20, Palette.accent, FontWeight.SemiBold, maxLines = 1, letterSpacing = 2f)
             AppText(title, 68, Palette.foreground, FontWeight.SemiBold, maxLines = 2, letterSpacing = -1.5f, lineHeight = 78, onTextLayout = { titleLines = it })
             Box(Modifier.height(44.dp)) { Facts(facts) }
             if (channel && detail != null && detail.isGuide) NowNext(detail.guide)
             else AppText(plot ?: "", 25, Color(0xFFC3C9CE), maxLines = if (wrapped) 1 else 2, lineHeight = 36, modifier = Modifier.padding(top = 2.dp).height(if (wrapped) 36.dp else 72.dp))
-            if (shown != null) Row(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.border(2.dp, Color(0x40FFFFFF), RoundedCornerShape(8.dp)).padding(horizontal = 10.dp, vertical = 2.dp)) { AppText("OK", 18, Palette.muted, FontWeight.SemiBold) }
-                AppText("Hold for more options", 22, Palette.faint)
-            }
         }
     }
 }

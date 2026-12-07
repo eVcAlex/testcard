@@ -1,5 +1,8 @@
 package com.evcalex.testcard.tv.ui.components
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.focusable
@@ -42,6 +45,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -123,11 +128,19 @@ fun Focusable(
     background: Color = Color.Transparent,
     focusedBackground: Color = background,
     contentAlignment: Alignment = Alignment.TopStart,
+    /** How much it grows under focus, eased in and out; 1 keeps it still. */
+    lift: Float = 1f,
     content: @Composable BoxScope.(focused: Boolean) -> Unit,
 ) {
     var focused by remember { mutableStateOf(false) }
+    // Colours fade rather than snap; a still one costs nothing, since an animation at rest is just its value.
+    val fill by animateColorAsState(if (focused) focusedBackground else background, tween(Motion.FADE_MS), label = "fill")
+    val edge by animateColorAsState(if (focused && ring) Palette.accent else Color.Transparent, tween(Motion.FADE_MS), label = "ring")
+    val grown = if (lift != 1f) animateFloatAsState(if (focused) lift else 1f, Motion.lift(), label = "lift") else null
     Box(
         modifier
+            // Drawn bigger, not laid out bigger: growing never moves a neighbour. Above its neighbours while it grows.
+            .then(if (grown != null) Modifier.zIndex(if (focused) 1f else 0f).graphicsLayer { val s = grown.value; scaleX = s; scaleY = s } else Modifier)
             .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
             .onFocusChanged { state ->
                 if (state.isFocused != focused) {
@@ -137,8 +150,8 @@ fun Focusable(
             }
             .focusable(enabled)
             .remoteSelect(onClick, onLongClick, enabled)
-            .background(if (focused) focusedBackground else background, shape)
-            .border(3.dp, if (focused && ring) Palette.accent else Color.Transparent, shape),
+            .background(fill, shape)
+            .border(3.dp, edge, shape),
         contentAlignment = contentAlignment,
     ) { content(focused) }
 }
@@ -156,7 +169,7 @@ fun AppText(text: String, size: Int, color: Color = Palette.foreground, weight: 
 fun AppButton(label: String, onClick: () -> Unit, modifier: Modifier = Modifier, primary: Boolean = false, enabled: Boolean = true, focusRequester: FocusRequester? = null, wide: Boolean = false) {
     Focusable(
         onClick, modifier.then(if (wide) Modifier.width(560.dp) else Modifier).height(72.dp).alpha(if (enabled) 1f else 0.5f), CircleShape,
-        focusRequester = focusRequester, enabled = enabled,
+        focusRequester = focusRequester, enabled = enabled, lift = Motion.BUTTON_LIFT,
         background = Color(0x1FFFFFFF), focusedBackground = if (primary) Palette.foreground else Color(0x1FFFFFFF), contentAlignment = Alignment.Center,
     ) { focused ->
         AppText(label, 26, if (primary && focused) Palette.background else Palette.foreground, FontWeight.Medium, Modifier.padding(horizontal = 40.dp), maxLines = 1)
@@ -235,34 +248,30 @@ fun NavTab(
     onFocusChange: ((Boolean) -> Unit)? = null,
 ) {
     val iconOnly = label == null
+    // The open section sits on a soft pill; the remote's focus is a solid white one with dark ink, the one bright thing in the bar.
     Focusable(
         onClick,
-        modifier.height(60.dp).then(if (iconOnly) Modifier.width(60.dp) else Modifier),
+        modifier.height(56.dp).then(if (iconOnly) Modifier.width(56.dp) else Modifier),
         CircleShape,
         onFocusChange = onFocusChange,
         focusRequester = focusRequester,
         ring = false,
-        focusedBackground = Color(0x1FFFFFFF),
+        background = if (active && !chip) Color(0x29FFFFFF) else Color.Transparent,
+        focusedBackground = Palette.foreground,
         contentAlignment = Alignment.Center,
+        lift = Motion.BUTTON_LIFT,
     ) { focused ->
-        val on = focused || active
-        val ink = if (on) Palette.foreground else Palette.muted
+        val ink by animateColorAsState(if (focused) Palette.background else if (active) Palette.foreground else Palette.muted, tween(Motion.FADE_MS), label = "ink")
         Row(
-            Modifier.then(if (iconOnly) Modifier else Modifier.padding(start = 28.dp, end = if (chip) 22.dp else 28.dp)),
+            Modifier.then(if (iconOnly) Modifier else Modifier.padding(start = 26.dp, end = if (chip) 20.dp else 26.dp)),
             horizontalArrangement = Arrangement.spacedBy(if (chip) 6.dp else 10.dp), verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (glyph != null) GlyphIcon(glyph, ink, 30.dp)
+            if (glyph != null) GlyphIcon(glyph, ink, 28.dp)
             icon?.invoke(ink)
-            if (label != null) AppText(label, 26, ink, if (on) FontWeight.Medium else FontWeight.Normal, maxLines = 1)
+            if (label != null) AppText(label, 24, ink, FontWeight.Medium, maxLines = 1)
             if (trailing != null) GlyphIcon(trailing, ink, 22.dp)
         }
-        if (badge) Box(Modifier.align(if (iconOnly) Alignment.TopEnd else Alignment.CenterEnd).padding(top = if (iconOnly) 10.dp else 0.dp, end = 10.dp).size(10.dp).background(Palette.accent, CircleShape))
-        if (active && !focused && !chip) Box(
-            Modifier.matchParentSize().drawBehind {
-                val inset = (if (iconOnly) 18.dp else 28.dp).toPx()
-                drawRoundRect(Palette.accent, Offset(inset, size.height - 7.dp.toPx()), Size(size.width - inset * 2, 3.dp.toPx()), CornerRadius(2.dp.toPx()))
-            },
-        )
+        if (badge) Box(Modifier.align(if (iconOnly) Alignment.TopEnd else Alignment.CenterEnd).padding(top = if (iconOnly) 8.dp else 0.dp, end = 8.dp).size(10.dp).background(Palette.accent, CircleShape))
     }
 }
 
@@ -272,7 +281,7 @@ fun Pill(label: String, onClick: () -> Unit, modifier: Modifier = Modifier, acti
     Focusable(
         onClick, modifier.height(56.dp), CircleShape,
         onFocusChange = onFocusChange, focusRequester = focusRequester, ring = false,
-        background = Palette.card, focusedBackground = Palette.accent, contentAlignment = Alignment.Center,
+        background = Palette.card, focusedBackground = Palette.accent, contentAlignment = Alignment.Center, lift = Motion.BUTTON_LIFT,
     ) { isFocused ->
         Box(Modifier.border(3.dp, if (isFocused) Palette.accent else if (active) Color(0x66FFFFFF) else Color.Transparent, CircleShape).padding(horizontal = 28.dp).height(56.dp), contentAlignment = Alignment.Center) {
             AppText(label, 24, if (isFocused) Palette.accentInk else if (active) Palette.foreground else Palette.muted, if (isFocused || active) FontWeight.Medium else FontWeight.Normal, maxLines = 1)
@@ -332,7 +341,7 @@ fun AvatarDisc(profile: Profile, size: Dp, modifier: Modifier = Modifier) {
 /** The round "back" arrow at the top left of a page: a glass disc at rest, solid white under the remote's focus. */
 @Composable
 fun BackArrow(onClick: () -> Unit, modifier: Modifier = Modifier, focusRequester: FocusRequester? = null) {
-    Focusable(onClick, modifier.size(72.dp), CircleShape, focusRequester = focusRequester, ring = false, background = Color(0x1FFFFFFF), focusedBackground = Palette.foreground, contentAlignment = Alignment.Center) { focused ->
+    Focusable(onClick, modifier.size(72.dp), CircleShape, focusRequester = focusRequester, ring = false, background = Color(0x1FFFFFFF), focusedBackground = Palette.foreground, contentAlignment = Alignment.Center, lift = Motion.BUTTON_LIFT) { focused ->
         GlyphIcon(Glyph.Back, if (focused) Color(0xFF0B0E10) else Palette.foreground, 32.dp)
     }
 }
