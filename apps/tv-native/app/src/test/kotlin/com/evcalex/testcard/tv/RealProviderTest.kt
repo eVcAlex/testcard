@@ -1,0 +1,53 @@
+package com.evcalex.testcard.tv
+
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import com.evcalex.testcard.core.sync.SourceDraft
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
+import org.junit.Assume.assumeTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/**
+ * The app against a real provider, on a machine that can reach it: set PROVIDER_URL, PROVIDER_USER and PROVIDER_PASS in
+ * the environment (skipped otherwise, so CI never runs it). The login is read here and handed to the app in memory only;
+ * nothing prints it, and screenshots stay in app/build. Prints counts and timings only.
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [35], application = TestApp::class, qualifiers = "w960dp-h540dp-land-xhdpi")
+class RealProviderTest {
+    @get:Rule val rule = createAndroidComposeRule<MainActivity>()
+
+    @Test
+    fun theRealProvider() {
+        val url = System.getenv("PROVIDER_URL"); val user = System.getenv("PROVIDER_USER"); val pass = System.getenv("PROVIDER_PASS")
+        assumeTrue("PROVIDER_URL, PROVIDER_USER and PROVIDER_PASS not set", !url.isNullOrBlank() && !user.isNullOrBlank() && !pass.isNullOrBlank())
+        val app = (rule.activity.application as TestApp).controller
+        rule.waitUntil(20_000) { app.ready }
+        app.changeLocalMode(true)
+        val started = System.currentTimeMillis()
+        runBlocking(Dispatchers.IO) { app.saveSource(null, SourceDraft("xtream", "Provider", if (url!!.startsWith("http")) url else "http://$url", user!!, pass!!)) }
+        Screens.settle(rule, 1500)
+        Screens.shoot(rule, "provider-00-importing")
+        rule.waitUntil(600_000) { app.sources.firstOrNull()?.let { it.channels > 0 && it.movies > 0 && it.series > 0 } == true }
+        val imported = System.currentTimeMillis() - started
+        Screens.settle(rule, 5000)
+        Screens.shoot(rule, "provider-01-home")
+        Screens.openSection(rule, 1)
+        Screens.shoot(rule, "provider-02-live")
+        Screens.press(rule, listOf(Key.DirectionDown, Key.DirectionDown), settleMs = 800)
+        Screens.shoot(rule, "provider-03-live-down")
+        Screens.openSection(rule, 1)
+        Screens.shoot(rule, "provider-04-movies")
+        Screens.openSection(rule, 1)
+        Screens.shoot(rule, "provider-05-series")
+        val s = app.sources.single()
+        println("provider imported in ${imported}ms: ${s.channels} channels, ${s.movies} movies, ${s.series} series")
+    }
+}
