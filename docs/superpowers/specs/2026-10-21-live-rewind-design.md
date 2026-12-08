@@ -1,6 +1,6 @@
 # Live rewind (issue #34): a local buffer on the TV
 
-Status: design, core buffer logic built and tested; recorder, data source and player wiring not started; nothing run on a Fire Stick.
+Status: built (2026-12-08): recorder, data source, player wiring and a Settings switch (Live TV > Rewind live TV, on by default). Tested on the PC and against the owner's provider; not yet run on a Fire Stick.
 
 ## Goal
 
@@ -34,7 +34,13 @@ Using the recorder makes live playback depend on it. To keep #34's rule that bas
 second. `offsetFor(secondsBack, now)` answers where to read from, rounded down to a 188-byte TS packet and never before the oldest
 held byte; `secondsBehind(offset, now)` is the reverse, for the pill. `capacityFor(freeBytes, bytesPerSecond)` caps the length.
 
-**App (not started):**
+**Built (2026-12-08):**
+- `core/playback/LiveRecorder.kt`: the recorder thread and its `Reader` (unit-tested in `LiveRecorderTest`). A drop after data reconnects up to 3 times in a row; a connection whose first MB holds no TS packets (an HLS playlist) fails before data.
+- `app/platform/LiveRewind.kt`: the OkHttp connection (read timeout 15 s), free space via `StatFs`, the Media3 `BaseDataSource`, and stopping off the main thread. The next channel's connection waits for the last one to close.
+- `Playing.kt`: "live" plays 6 s behind the newest byte so a jump starts at once (the player wants 2.5 s buffered before playing, and the 3 s failover would otherwise race it). Rewind and fast-forward move 30 s; a "30" key sits with Last, Catch up and Multi view; the Live key returns to live; beside the Live key it says how far behind ("1:30 behind"). Before any data, or on a disk error, the channel is played directly. A reload (stuck stream) starts a new recording.
+- `.m3u8` channels are played directly.
+
+**Originally planned:**
 - Recorder coroutine: drains the connection through the existing OkHttp client (User-Agent `node`), syncs to a `0x47` packet boundary
   at the start, writes chunk files, tells the index.
 - A Media3 `DataSource` that serves the buffer from an offset and, at the newest end, waits for more bytes instead of ending.
@@ -44,8 +50,8 @@ held byte; `secondsBehind(offset, now)` is the reverse, for the pill. `capacityF
 
 ## Defaults and limits
 
-- Length 30 minutes, cut down to what free space allows at the observed bitrate. The user has not chosen a length; shorter (10 to 15
-  minutes) is the safe option for the oldest Stick.
+- Length 15 minutes (`LiveRewind.MINUTES`), cut down to what free space allows (half of it) at the bitrate measured after 20 s.
+  The first 20 s assume 8 Mbit/s. With under 30 MB to spare the channel plays directly.
 - The unknown that matters is disk write speed and free space on the oldest Fire Stick. First check on hardware: record one HD channel
   for 30 minutes and watch for dropped bytes, before building any timeline UI.
 

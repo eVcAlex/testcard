@@ -118,6 +118,7 @@ sealed interface SharedAdd {
 
 /** Where the "switch feed when it buffers" choice is kept: "0" is off. */
 private const val SWITCH_ON_BUFFERING_KEY = "ui:switchOnBuffering"
+private const val REWIND_LIVE_KEY = "ui:rewindLive"
 
 /**
  * Owns the database and the sync loop for the life of the app (`state/app.tsx`). Every field the screens read is Compose
@@ -181,6 +182,9 @@ class AppController(context: Context, val secrets: com.evcalex.testcard.core.Sec
 
     /** Whether a live picture that starts buffering moves to the channel's next feed (on by default); this device's own setting, not synced. */
     var switchOnBuffering by mutableStateOf(true)
+
+    /** Live rewind: the channel being watched is recorded to a rolling buffer on disk so it can be paused and gone back in. */
+    var rewindLive by mutableStateOf(true)
         private set
     var profiles by mutableStateOf<List<Profile>>(emptyList())
         private set
@@ -255,6 +259,7 @@ class AppController(context: Context, val secrets: com.evcalex.testcard.core.Sec
         homeFocus = db.read { it.readHomeFocus() }
         audioLanguage = db.read { it.readAudioLanguage() }
         switchOnBuffering = db.read { connection -> connection.one("SELECT value FROM schema_meta WHERE key = ?", SWITCH_ON_BUFFERING_KEY) { it.getText(0) } } != "0"
+        rewindLive = db.read { connection -> connection.one("SELECT value FROM schema_meta WHERE key = ?", REWIND_LIVE_KEY) { it.getText(0) } } != "0"
         sourcePick = db.read { connection -> connection.one("SELECT value FROM schema_meta WHERE key = ?", SOURCE_PICK_KEY) { it.getText(0) }?.takeIf { it != "" } }
         localMode = db.read { connection -> connection.one("SELECT value FROM schema_meta WHERE key = ?", LOCAL_MODE_KEY) { it.getText(0) } } == "1"
         // An update in place from the React Native app brings its logins along before sync looks for them.
@@ -471,6 +476,11 @@ class AppController(context: Context, val secrets: com.evcalex.testcard.core.Sec
     fun changeSwitchOnBuffering(on: Boolean) {
         switchOnBuffering = on
         scope.launch { db.write { it.run("INSERT OR REPLACE INTO schema_meta (key, value) VALUES (?, ?)", SWITCH_ON_BUFFERING_KEY, if (on) "1" else "0") } }
+    }
+
+    fun changeRewindLive(on: Boolean) {
+        rewindLive = on
+        scope.launch { db.write { it.run("INSERT OR REPLACE INTO schema_meta (key, value) VALUES (?, ?)", REWIND_LIVE_KEY, if (on) "1" else "0") } }
     }
 
     private companion object {

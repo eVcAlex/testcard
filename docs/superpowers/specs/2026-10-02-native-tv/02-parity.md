@@ -589,5 +589,5 @@ movies, series, search, settings, updates, offline, back and focus restoration.
 | D4 | Every import (incl. manual Refresh) blocks the app behind the setup screen | **Keep** at parity | Product decision; could later become non-blocking | Only if changed |
 | D5 | Launch catch-up holds the app up to 10 s | **Keep** | Product decision | Only if changed |
 | D6 | Channel keys differ per device (SYNC-09) | **Keep identical algorithm** | Wire parity; fix separately in core first if wanted | Only if fixed |
-| D7 | Caps: 600 per category, 300-channel zap list, 2,000 guide rows | **Keep** | Parity; can be lifted later cheaply in native | Only if changed |
+| D7 | Caps: 600 per category, 300-channel zap list, 2,000 guide rows | **Native TV: guide lists and their zap list uncapped** (50,000) | Owner asked, 2026-12-08; guide listings are read only near the screen, so a whole provider costs little | Signed off |
 | D8 | Backup excluded via expo-secure-store rules | `allowBackup=false` | Same effect for secrets; Fire OS has no app backup service | No |

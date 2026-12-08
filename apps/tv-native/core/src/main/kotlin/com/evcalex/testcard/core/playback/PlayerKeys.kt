@@ -39,7 +39,7 @@ class SeekStreak(private val now: () -> Long) {
     }
 }
 
-enum class Control { Exit, Seek, Back, Play, Forward, Captions, Next, Last, Live, Catchup, Multi, Audio, Picture, Speed }
+enum class Control { Exit, Seek, Back, Play, Forward, Captions, Next, Last, Live, Catchup, Multi, Audio, Picture, Speed, Rewind }
 
 enum class RemoteKey { Up, Down, Left, Right, Select, PlayPause, Rewind, FastForward }
 
@@ -76,12 +76,17 @@ class KeyContext(
     val captionOnSetting: Boolean = false,
     /** In the catch-up panel: the list has loaded. */
     val guideReady: Boolean = false,
+    /** Live with the rewind buffer recording: the picture can go back and forward in it. */
+    val rewind: Boolean = false,
 )
 
 sealed interface KeyAction {
     data object Wake : KeyAction
     data object Exit : KeyAction
     class Seek(val direction: Int) : KeyAction
+
+    /** Live rewind: 30 seconds back (-1) or forward (1) in the buffer. */
+    class Skip(val direction: Int) : KeyAction
     class Step(val direction: Int) : KeyAction
     class Zap(val direction: Int) : KeyAction
     data object ZapToPrevious : KeyAction
@@ -187,8 +192,9 @@ class PlayerKeys {
             Panel.None -> {}
         }
         if (key == RemoteKey.PlayPause) return out + KeyAction.RemotePlayPause
-        if (key == RemoteKey.Rewind) return out + KeyAction.Step(-1)
-        if (key == RemoteKey.FastForward) return out + KeyAction.Step(1)
+        // With live rewind, the media keys move through the buffer (forward only once behind); otherwise they change channel.
+        if (key == RemoteKey.Rewind) return out + (if (c.rewind && !c.vod) listOf(KeyAction.Wake, KeyAction.Skip(-1)) else listOf(KeyAction.Step(-1)))
+        if (key == RemoteKey.FastForward) return out + (if (c.rewind && !c.vod && c.behindLive) listOf(KeyAction.Wake, KeyAction.Skip(1)) else if (c.rewind && !c.vod) listOf(KeyAction.Wake) else listOf(KeyAction.Step(1)))
         // Live: up and down change channel, as on any TV, unless the viewer has stopped to use the controls.
         if (c.zapping && vertical != 0 && (!c.chrome || surfing)) {
             carriedSurfing = true
@@ -239,6 +245,7 @@ class PlayerKeys {
         Control.Speed -> listOf(KeyAction.CycleSpeed)
         Control.Live -> listOf(if (c.timeshift) KeyAction.BackToLive else if (c.behindLive) KeyAction.GoLive else KeyAction.Wake)
         Control.Seek, Control.Play -> listOf(KeyAction.TogglePause)
+        Control.Rewind -> listOf(KeyAction.Skip(-1))
     }
 }
 
@@ -246,8 +253,8 @@ class PlayerKeys {
  * The rows of controls the highlight moves over (PLY-10). The options row (soundtrack, picture, speed) is reached with Down
  * from the transport keys; speed only where there is a timeline to speed through.
  */
-fun controlRows(vod: Boolean, timeshift: Boolean, zapping: Boolean, captionsKey: Boolean, nextKey: Boolean, last: Boolean, catchup: Boolean, audioKey: Boolean, multi: Boolean = false): List<List<Control>> {
-    val more = listOfNotNull(if (last) Control.Last else null, if (catchup) Control.Catchup else null, if (multi) Control.Multi else null)
+fun controlRows(vod: Boolean, timeshift: Boolean, zapping: Boolean, captionsKey: Boolean, nextKey: Boolean, last: Boolean, catchup: Boolean, audioKey: Boolean, multi: Boolean = false, rewind: Boolean = false): List<List<Control>> {
+    val more = listOfNotNull(if (rewind) Control.Rewind else null, if (last) Control.Last else null, if (catchup) Control.Catchup else null, if (multi) Control.Multi else null)
     val options = listOfNotNull(if (audioKey) Control.Audio else null, Control.Picture, if (vod || timeshift) Control.Speed else null)
     return if (vod) listOf(
         listOf(Control.Exit), listOf(Control.Seek),

@@ -295,6 +295,10 @@ internal fun AccountPane(app: AppController) {
                 "Switch feeds when a channel buffers", { app.changeSwitchOnBuffering(!app.switchOnBuffering) },
                 value = if (app.switchOnBuffering) "On" else "Off", lines = listOf(RowLine("Moves to another source's feed of the same channel.")),
             )
+            ValueRow(
+                "Rewind live TV", { app.changeRewindLive(!app.rewindLive) },
+                value = if (app.rewindLive) "On" else "Off", lines = listOf(RowLine("Keeps the last 15 minutes of the channel you're watching, so you can pause it and go back.")),
+            )
         }
         val update = app.updates
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {

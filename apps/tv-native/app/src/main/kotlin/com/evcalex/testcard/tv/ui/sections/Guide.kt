@@ -117,7 +117,8 @@ private const val FURTHEST_MIN = 24 * 60
 private const val SLOT_MIN = 30
 private const val CHANNEL_W = 300
 private const val ROW_H = 96
-private const val ALL_CHANNELS_MOST = 2000
+/** Channels in one guide list: every channel of a big provider (listings are only read for rows near the screen). */
+private const val ALL_CHANNELS_MOST = 50_000
 private const val MINUTE = 60_000L
 
 /** Rows asked about beyond the ones on screen: a few above, more below, so a scroll finds them filled. */
@@ -355,7 +356,7 @@ fun GuideScreen(ctx: SectionContext) {
     }
 
     fun play(channel: ChannelRow) {
-        ctx.actions.playChannel(channel.id, channel.normalisedName, channels.orEmpty().take(300).map { it.id to it.normalisedName })
+        ctx.actions.playChannel(channel.id, channel.normalisedName, channels.orEmpty().map { it.id to it.normalisedName })
     }
     fun page(cell: Focused, direction: Int): Boolean {
         if (direction > 0 && offsetMin + WINDOW_MIN < FURTHEST_MIN) {

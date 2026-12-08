@@ -228,6 +228,22 @@ class PlayerStateTest {
         assertEquals(1, (keys.press(RemoteKey.FastForward, c).single() as KeyAction.Step).direction)
     }
 
+    @Test fun liveRewindMovesThroughTheBufferInsteadOfChangingChannel() {
+        val keys = PlayerKeys()
+        val rows = controlRows(false, false, true, false, false, false, false, false, rewind = true)
+        assertEquals(listOf(Control.Exit, Control.Live, Control.Back, Control.Play, Control.Forward, Control.Rewind), rows[0])
+        val live = KeyContext(false, false, true, false, Panel.None, false, rows, rewind = true)
+        assertEquals(-1, (keys.press(RemoteKey.Rewind, live).last() as KeyAction.Skip).direction)
+        // At live there is nothing ahead: fast-forward only wakes the controls.
+        assertEquals(listOf(KeyAction.Wake), keys.press(RemoteKey.FastForward, live).toList())
+        val behind = KeyContext(false, false, true, false, Panel.None, false, rows, behindLive = true, rewind = true)
+        assertEquals(1, (keys.press(RemoteKey.FastForward, behind).last() as KeyAction.Skip).direction)
+        assertEquals(-1, (keys.press(Control.Rewind, live).single() as KeyAction.Skip).direction)
+        // Without the buffer they still change channel.
+        val plain = KeyContext(false, false, true, false, Panel.None, false, rows)
+        assertEquals(-1, (keys.press(RemoteKey.Rewind, plain).single() as KeyAction.Step).direction)
+    }
+
     @Test fun holdingLeftOnTheBarScrubsAndReleaseCommits() {
         val keys = PlayerKeys()
         keys.select(Control.Seek)

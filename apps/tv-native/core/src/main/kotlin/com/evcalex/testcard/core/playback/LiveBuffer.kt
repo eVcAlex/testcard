@@ -21,7 +21,10 @@ fun capacityChunks(seconds: Int, bytesPerSecond: Long, freeBytes: Long): Int {
     return (allowed / CHUNK_BYTES).toInt()
 }
 
-class LiveBufferIndex(private val maxChunks: Int) {
+class LiveBufferIndex(maxChunks: Int) {
+    /** How many chunks are kept. Set again once the stream's real bitrate is known; a smaller value drops the oldest at the next write. */
+    var maxChunks = maxChunks
+
     private class Mark(val atMs: Long, val offset: Long)
 
     private val marks = ArrayDeque<Mark>()
@@ -46,6 +49,12 @@ class LiveBufferIndex(private val maxChunks: Int) {
         val mark = marks.lastOrNull { it.atMs <= target } ?: marks.firstOrNull() ?: return 0L
         val aligned = mark.offset / TS_PACKET_BYTES * TS_PACKET_BYTES
         return Math.max(aligned, oldest)
+    }
+
+    /** How many seconds of the stream are held, oldest to newest. */
+    fun heldSeconds(nowMs: Long): Int {
+        val first = marks.firstOrNull() ?: return 0
+        return Math.max(0L, (nowMs - first.atMs) / 1000).toInt()
     }
 
     /** How far behind live a reader at [offset] is, in seconds, for the pill. */

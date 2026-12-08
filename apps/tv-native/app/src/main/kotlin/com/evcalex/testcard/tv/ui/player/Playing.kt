@@ -124,7 +124,9 @@ import com.evcalex.testcard.core.playback.writePictureFit
 import com.evcalex.testcard.core.text.playerTitle
 import com.evcalex.testcard.core.xtream.CatchupProgramme
 import com.evcalex.testcard.tv.AppController
+import com.evcalex.testcard.tv.platform.LiveRewind
 import com.evcalex.testcard.tv.platform.Media3Player
+import com.evcalex.testcard.core.playback.LiveRecorder
 import com.evcalex.testcard.tv.ui.components.AppText
 import com.evcalex.testcard.tv.ui.components.Glyph
 import com.evcalex.testcard.tv.ui.components.GlyphIcon
@@ -155,6 +157,13 @@ private fun remoteKey(code: Int): RemoteKey? = when (code) {
     AndroidKeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> RemoteKey.FastForward
     else -> null
 }
+
+/** Live rewind's "live" is this far behind the newest byte, so a jump there starts at once instead of waiting for the provider. */
+private const val LIVE_LEAD_S = 6
+/** How far one press of rewind or fast-forward moves through the buffer. */
+private const val SKIP_S = 30
+/** Closer to live than this counts as live. */
+private const val BEHIND_SHOWN_S = 10
 
 private fun holdable(key: RemoteKey) = key == RemoteKey.Left || key == RemoteKey.Right || key == RemoteKey.Rewind || key == RemoteKey.FastForward
 
@@ -203,8 +212,66 @@ fun Playing(
     var facts by remember { mutableStateOf(NO_FACTS) }
     var tracks by remember { mutableStateOf(Tracks.EMPTY) }
     var textOn by remember { mutableStateOf(false) }
+    // ---- live rewind (issue #34): the channel is recorded to a rolling buffer on disk and played from it, so pausing and going
+    // back work on any channel. Anything wrong with the buffer before it delivers plays the channel directly, as before.
+    val rewindable = !vod && !timeshift && app.rewindLive && !stream.url.contains(".m3u8")
+    val recorderRef = remember { arrayOfNulls<LiveRecorder>(1) }
+    var rewinding by remember { mutableStateOf(false) }
+    // When the buffer was last jumped into (wall clock) and how many seconds behind its newest byte.
+    val anchor = remember { longArrayOf(0L, 0L) }
+    var behindSecs by remember { mutableIntStateOf(0) }
+    DisposableEffect(player) { onDispose { recorderRef[0]?.let(LiveRewind::stop); recorderRef[0] = null } }
+    fun playFromBuffer(recorder: LiveRecorder, secondsBack: Int) {
+        val back = Math.max(LIVE_LEAD_S, secondsBack)
+        anchor[0] = nowMs()
+        anchor[1] = back.toLong()
+        behindSecs = back - LIVE_LEAD_S
+        errored = false
+        player.setMediaSource(LiveRewind.source(recorder, recorder.offsetFor(back)))
+        player.prepare()
+        player.play()
+    }
+    fun playDirect() {
+        val old = recorderRef[0]
+        recorderRef[0] = null
+        rewinding = false
+        behindSecs = 0
+        if (old != null) LiveRewind.stop(old)
+        // The player is only ever touched on the main thread.
+        scope.launch(Dispatchers.Main) {
+            withContext(Dispatchers.IO) { LiveRewind.awaitStopped() }
+            errored = false
+            player.setMediaItem(MediaItem.fromUri(stream.url))
+            player.prepare()
+            player.play()
+        }
+    }
+    // Which start is current: a later one (a reload) wins over one still setting up its files.
+    val starts = remember { intArrayOf(0) }
+    fun startRecording() {
+        recorderRef[0]?.let(LiveRewind::stop)
+        recorderRef[0] = null
+        val start = ++starts[0]
+        scope.launch(Dispatchers.Main) {
+            // Free space, the buffer folder and the recording thread: disk work, so not on the main thread.
+            val recorder = withContext(Dispatchers.IO) {
+                LiveRewind.recorder(context, app.http, stream.url) { error, beforeData ->
+                    if (beforeData || error is LiveRecorder.DiskError) scope.launch(Dispatchers.Main) { if (recorderRef[0] != null && recorderRef[0]?.let { it.failed } == true) playDirect() }
+                }?.also { it.start() }
+            }
+            if (start != starts[0]) { recorder?.let(LiveRewind::stop); return@launch }
+            if (recorder == null) { playDirect(); return@launch }
+            recorderRef[0] = recorder
+            // Failed while this was on its way to the main thread: its own report may have found nothing to act on.
+            if (recorder.failed) { playDirect(); return@launch }
+            rewinding = true
+            playFromBuffer(recorder, 0)
+        }
+    }
     fun replay() {
         errored = false
+        // A stuck or dropped channel being recorded is connected afresh, and played from the new recording.
+        if (rewinding) { startRecording(); return }
         player.setMediaItem(MediaItem.fromUri(stream.url))
         player.prepare()
         player.play()
@@ -241,14 +308,18 @@ fun Playing(
             }
         }
         player.addListener(listener)
-        player.setMediaItem(MediaItem.fromUri(stream.url), stream.resumeSecs?.let { (it * 1000).toLong() } ?: C.TIME_UNSET)
-        player.prepare()
-        player.play()
+        if (rewindable) startRecording()
+        else {
+            player.setMediaItem(MediaItem.fromUri(stream.url), stream.resumeSecs?.let { (it * 1000).toLong() } ?: C.TIME_UNSET)
+            player.prepare()
+            player.play()
+        }
         onDispose { player.removeListener(listener) }
     }
     @Suppress("UNUSED_VARIABLE") val observed = healthTick
     val status = health.status
     val isPlaying = health.isPlaying
+    val behindLive = if (rewinding) behindSecs >= BEHIND_SHOWN_S else health.behindLive
 
     // ---- position, polled (a time update re-draws the screen, so live needs far fewer)
     var positionSecs by remember { mutableDoubleStateOf(stream.resumeSecs ?: 0.0) }
@@ -261,6 +332,12 @@ fun Playing(
             val length = player.duration
             duration = if (length != C.TIME_UNSET && length > 0) length / 1000.0 else 0.0
             bufferedSecs = player.bufferedPosition / 1000.0
+            // How far behind live the picture is: the wall clock since the jump, less what has been played since.
+            val recorder = recorderRef[0]
+            if (rewinding && recorder != null) {
+                val behind = (nowMs() - anchor[0]) / 1000 + anchor[1] - player.currentPosition / 1000
+                behindSecs = Math.max(0, Math.min(recorder.heldSeconds().toLong(), behind).toInt() - LIVE_LEAD_S)
+            }
             val before = health.fellBackShown
             val actions = health.tick()
             if (actions.isNotEmpty() || before != health.fellBackShown) applyHealth(actions)
@@ -451,6 +528,17 @@ fun Playing(
         onZap(channels[(at + direction + channels.size) % channels.size])
     }
     fun step(direction: Int) = if (vod) seek(direction) else zap(direction)
+    fun goLiveInBuffer() {
+        health.goLive()
+        recorderRef[0]?.let { playFromBuffer(it, 0) }
+    }
+    fun skip(direction: Int) {
+        val recorder = recorderRef[0] ?: return
+        val back = Math.min(recorder.heldSeconds(), behindSecs + LIVE_LEAD_S - direction * SKIP_S)
+        if (back - LIVE_LEAD_S < BEHIND_SHOWN_S) goLiveInBuffer() else playFromBuffer(recorder, back)
+        flash = "skip"
+        wake()
+    }
 
     // ---- catch-up: when the provider keeps this channel's past programmes, the viewer can open the list and play one from its start
     val archive by produceState<com.evcalex.testcard.core.playback.ChannelCatchup?>(null, item.id, vod) { value = if (vod) null else channelCatchup(app.db, item.id) }
@@ -502,16 +590,17 @@ fun Playing(
     val previousChannel = if (zapping) history.previous else null
     val captionsKey = tracks.groups.any { it.type == C.TRACK_TYPE_TEXT } && vod && captionOptions.isNotEmpty()
     val nextKey = next != null
-    val rows = controlRows(vod, timeshift, zapping, vod && captionsKey, nextKey, previousChannel != null, archive != null, audioOptions.size > 1, multi = onMultiView != null && !vod && !timeshift)
+    val rows = controlRows(vod, timeshift, zapping, vod && captionsKey, nextKey, previousChannel != null, archive != null, audioOptions.size > 1, multi = onMultiView != null && !vod && !timeshift, rewind = rewinding)
     val ctx = KeyContext(
-        vod, timeshift, zapping, chrome && !banner, panel, finished, rows, health.behindLive, previousChannel != null,
-        captionOnSetting = captionAt > captionOptions.size, guideReady = guide is GuideState.Ready,
+        vod, timeshift, zapping, chrome && !banner, panel, finished, rows, behindLive, previousChannel != null,
+        captionOnSetting = captionAt > captionOptions.size, guideReady = guide is GuideState.Ready, rewind = rewinding,
     )
     fun perform(action: KeyAction) {
         when (action) {
             KeyAction.Wake -> wake()
             KeyAction.Exit -> onExit()
             is KeyAction.Seek -> seek(action.direction)
+            is KeyAction.Skip -> skip(action.direction)
             is KeyAction.Step -> step(action.direction)
             is KeyAction.Zap -> zap(action.direction)
             KeyAction.ZapToPrevious -> history.previous?.let(onZap)
@@ -529,7 +618,7 @@ fun Playing(
             KeyAction.CyclePicture -> cycleFit()
             KeyAction.CycleSpeed -> cycleSpeed()
             KeyAction.BackToLive -> onCatchup(null)
-            KeyAction.GoLive -> applyHealth(health.goLive())
+            KeyAction.GoLive -> if (rewinding) goLiveInBuffer() else applyHealth(health.goLive())
             is KeyAction.PanelMove -> when (action.panel) {
                 Panel.Audio -> audioAt = (audioAt + action.delta).coerceIn(0, Math.max(0, audioOptions.size - 1))
                 Panel.Captions -> captionAt = (captionAt + action.delta).coerceIn(0, captionRows - 1)
@@ -685,7 +774,7 @@ fun Playing(
         pickedUp?.let { Note(it) }
         if (health.fellBackShown && fellBack != null) Note("${if (vod) "That copy" else "That feed"} wouldn't play. $fellBack.")
 
-        if (banner) ChannelBanner(channelRow, stream.title, airing, onNow?.next, health.behindLive, Modifier.align(Alignment.BottomCenter).alpha(fade))
+        if (banner) ChannelBanner(channelRow, stream.title, airing, onNow?.next, behindLive, Modifier.align(Alignment.BottomCenter).alpha(fade))
         Box(Modifier.fillMaxSize().alpha(if (banner) 0f else fade)) {
             Box(Modifier.fillMaxWidth().align(Alignment.TopCenter)) {
                 Scrim(true, Modifier.matchParentSize())
@@ -703,12 +792,12 @@ fun Playing(
                     Column(Modifier.fillMaxWidth().padding(start = 96.dp, end = 96.dp, bottom = 44.dp, top = 220.dp), verticalArrangement = Arrangement.spacedBy(28.dp)) {
                         Row(horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.CenterVertically) {
                             if (!vod) {
-                                val label = if (timeshift) "CATCH-UP" else if (health.behindLive) "BEHIND LIVE" else "LIVE"
+                                val label = if (timeshift) "CATCH-UP" else if (behindLive) "BEHIND LIVE" else "LIVE"
                                 Row(
-                                    Modifier.background(if (timeshift) Palette.accent else if (health.behindLive) Color(0x33FFFFFF) else Palette.live, androidx.compose.foundation.shape.RoundedCornerShape(7.dp)).padding(horizontal = 14.dp, vertical = 5.dp),
+                                    Modifier.background(if (timeshift) Palette.accent else if (behindLive) Color(0x33FFFFFF) else Palette.live, androidx.compose.foundation.shape.RoundedCornerShape(7.dp)).padding(horizontal = 14.dp, vertical = 5.dp),
                                     horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically,
                                 ) {
-                                    if (!timeshift && !health.behindLive) Box(Modifier.size(9.dp).background(Color.White, androidx.compose.foundation.shape.CircleShape))
+                                    if (!timeshift && !behindLive) Box(Modifier.size(9.dp).background(Color.White, androidx.compose.foundation.shape.CircleShape))
                                     AppText(label, 19, if (timeshift) Palette.accentInk else Color.White, FontWeight.SemiBold, letterSpacing = 1.5f)
                                 }
                             }
@@ -716,12 +805,13 @@ fun Playing(
                         }
                         if (programme != null && !timeshift) AppText("${programme.first}   ${clock24(programme.second)} to ${clock24(programme.third)}", 26, Palette.foreground.copy(alpha = 0.75f), maxLines = 1)
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { listOf(facts.quality, facts.fps, facts.codec, facts.hdr).forEach { chip -> if (chip != null) Chip(chip) } }
-                        ProgressBar(barRatio, if (vod) buffered else null, lit(Control.Seek), atEdge && !health.behindLive)
+                        ProgressBar(barRatio, if (vod) buffered else null, lit(Control.Seek), atEdge && !behindLive)
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 if (!vod) Row(horizontalArrangement = Arrangement.spacedBy(24.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    TextKey(if (timeshift) "Back to live" else "Live", dot = !timeshift && !health.behindLive, selected = lit(Control.Live))
-                                    if (zapping) AppText("${at + 1} of ${channels?.size ?: 0}", 28, Palette.foreground.copy(alpha = 0.6f))
+                                    TextKey(if (timeshift) "Back to live" else "Live", dot = !timeshift && !behindLive, selected = lit(Control.Live))
+                                    if (rewinding && behindLive) AppText("${clock(behindSecs.toDouble())} behind", 28, Palette.foreground.copy(alpha = 0.6f))
+                                    else if (zapping) AppText("${at + 1} of ${channels?.size ?: 0}", 28, Palette.foreground.copy(alpha = 0.6f))
                                 } else Row {
                                     AppText(clock(position), 28, Palette.foreground, FontWeight.Medium)
                                     if (duration > 0) {
@@ -744,6 +834,7 @@ fun Playing(
                             Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(20.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
                                 if (vod) TransportKey(selected = lit(Control.Captions), disabled = !captionsKey) { ink -> GlyphIcon(Glyph.ClosedCaption, if (textOn) Palette.accent else ink, 38.dp) }
                                 if (nextKey) TransportKey(selected = lit(Control.Next)) { ink -> GlyphIcon(Glyph.SkipNext, ink, 38.dp) }
+                                if (rewinding) TransportKey(selected = lit(Control.Rewind), active = flash == "skip") { ink -> Box(contentAlignment = Alignment.Center) { GlyphIcon(Glyph.Restart, ink, 44.dp); AppText("30", 14, ink, FontWeight.Bold) } }
                                 previousChannel?.let { TextKey(if (it.title.length > 16) "Last: ${it.title.take(15)}..." else "Last: ${it.title}", selected = lit(Control.Last)) }
                                 if (archive != null) TextKey("Catch up", selected = lit(Control.Catchup))
                                 if (onMultiView != null && !vod && !timeshift) TextKey("Multi view", selected = lit(Control.Multi))
