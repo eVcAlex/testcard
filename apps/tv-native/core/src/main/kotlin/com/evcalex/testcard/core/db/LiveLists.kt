@@ -11,7 +11,8 @@ import java.util.Locale
  * pay-per-view slots). These lists read the country and the subject out of each group's name and gather the groups that mean the same thing,
  * whatever their quality or region tag, so the viewer picks a country and a subject instead of scrolling the provider's list.
  *
- * Native app only for now: the React Native app still shows the provider's groups (see 02-parity.md, LIVE).
+ * Only for the sources the viewer has tidied (`sources.epg_optimise`, "Tidy playlist and improve TV guide"): every other source is
+ * shown as its provider files it. Native app only for now: the React Native app still shows the provider's groups (see 02-parity.md, LIVE).
  */
 
 /** What a live list is about, in the order a country's lists are shown. */
@@ -117,10 +118,13 @@ private class LiveRow(val categoryId: String, val sourceId: String, val category
 
 private fun hiddenTag(tags: String) = tags.split(" ").any { it == "junk" || it == "separator" || it == "adult" }
 
-/** Every live channel shown, with its group, in the provider's order; dividers, empty event slots and hidden or adult groups left out. */
+/**
+ * Every live channel of the tidied sources shown, with its group, in the provider's order; dividers, empty event slots and hidden or
+ * adult groups left out.
+ */
 private fun SQLiteConnection.liveRows(sourceId: String?): List<LiveRow> = query(
     """SELECT cat.id, cat.source_id, cat.raw_name, cat.tags, c.id, c.raw_name, c.normalised_name
-       FROM categories cat JOIN channels c ON c.category_id = cat.id
+       FROM categories cat JOIN channels c ON c.category_id = cat.id JOIN sources s ON s.id = cat.source_id AND s.epg_optimise = 1
        WHERE ${categoryShown("cat", CategoryKind.Live)} AND ${channelShown("c")}${if (sourceId != null) " AND cat.source_id = ?" else ""}
        ORDER BY cat.rowid, c.rowid""",
     *listOfNotNull(sourceId).toTypedArray(),

@@ -346,9 +346,9 @@ class AppController(context: Context, val secrets: com.evcalex.testcard.core.Sec
     // ---- reading what the shell shows
 
     private suspend fun reloadSources() {
-        class Row(val id: String, val kind: String, val name: String, val lastRefreshedAt: Long?)
+        class Row(val id: String, val kind: String, val name: String, val lastRefreshedAt: Long?, val tidy: Boolean)
         val (rows, counts, hidden) = db.read { c ->
-            val rows = c.query("SELECT id, kind, name, last_refreshed_at FROM sources ORDER BY sort_order IS NULL, sort_order, created_at") { Row(it.getText(0), it.getText(1), it.getText(2), if (it.isNull(3)) null else it.getLong(3)) }
+            val rows = c.query("SELECT id, kind, name, last_refreshed_at, epg_optimise FROM sources ORDER BY sort_order IS NULL, sort_order, created_at") { Row(it.getText(0), it.getText(1), it.getText(2), if (it.isNull(3)) null else it.getLong(3), it.getLong(4) != 0L) }
             // One grouped query per table instead of one COUNT per source.
             fun counts(table: String) = c.query("SELECT source_id, COUNT(*) FROM $table GROUP BY source_id") { it.getText(0) to it.getLong(1).toInt() }.toMap()
             val hiddenStamp = c.one(
@@ -360,8 +360,9 @@ class AppController(context: Context, val secrets: com.evcalex.testcard.core.Sec
             SourceSummary(Row.id, Row.name, Row.kind, Row.lastRefreshedAt, counts[0][Row.id] ?: 0, counts[1][Row.id] ?: 0, counts[2][Row.id] ?: 0, Row.id in refreshing, errors[Row.id].orEmpty())
         }
         sources = summaries
-        // Hiding a category or channel (here or on another device) changes what the lists hold, so it is part of the key.
-        catalogue = "${summaries.joinToString(",") { "${it.id}:${it.lastRefreshedAt ?: 0}" }}|$hidden"
+        // Hiding a category or channel (here or on another device) changes what the lists hold, so it is part of the key; so does
+        // turning a source's tidying on or off, which decides whether its channels are gathered by country and subject.
+        catalogue = "${rows.joinToString(",") { "${it.id}:${it.lastRefreshedAt ?: 0}:${if (it.tidy) 1 else 0}" }}|$hidden"
         profiles = db.write { it.readProfiles() }
     }
 

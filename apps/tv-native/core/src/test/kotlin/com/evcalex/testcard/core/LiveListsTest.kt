@@ -1,6 +1,8 @@
 package com.evcalex.testcard.core
 
 import com.evcalex.testcard.core.db.Db
+import com.evcalex.testcard.core.db.HomeLiveList
+import com.evcalex.testcard.core.db.LiveList
 import com.evcalex.testcard.core.db.LiveTopic
 import com.evcalex.testcard.core.db.browseLiveList
 import com.evcalex.testcard.core.db.homeLiveLists
@@ -71,7 +73,7 @@ class LiveListsTest {
     private fun seeded(): Db = runBlocking {
         val db = tempDb()
         db.write { c ->
-            c.run("INSERT INTO sources (id, kind, name, base_url, created_at) VALUES ('s', 'xtream', 's', 'http://x', 1)")
+            c.run("INSERT INTO sources (id, kind, name, base_url, created_at, epg_optimise) VALUES ('s', 'xtream', 's', 'http://x', 1, 1)")
             var n = 0
             fun group(name: String, vararg channels: String) {
                 n += 1
@@ -104,6 +106,14 @@ class LiveListsTest {
         val db = seeded()
         val names = runBlocking { db.read { c -> c.browseLiveList(liveListId("UK", LiveTopic.Entertainment)).map { it.normalisedName } } }
         assertEquals(listOf("BBC One", "BBC One HD", "BBC Two", "ITV1", "Dave", "Gold"), names)
+    }
+
+    @Test fun `a source not tidied keeps its provider's categories only`() {
+        val db = seeded()
+        runBlocking { db.write { it.run("UPDATE sources SET epg_optimise = 0") } }
+        assertEquals(emptyList<LiveList>(), runBlocking { db.read { it.listLiveLists(preferred = "GB") } })
+        assertEquals(emptyList<HomeLiveList>(), runBlocking { db.read { it.homeLiveLists(preferred = "GB") } })
+        assertEquals(0, runBlocking { db.read { c -> c.browseLiveList(liveListId("UK", LiveTopic.Entertainment)).size } })
     }
 
     @Test fun `Home's on-now rows are the viewer's country, each station once`() {
