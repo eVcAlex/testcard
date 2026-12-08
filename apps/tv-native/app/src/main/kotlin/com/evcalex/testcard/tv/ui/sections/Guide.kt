@@ -334,6 +334,11 @@ fun GuideScreen(ctx: SectionContext) {
         }
     }
     BackTo(railOpen) { closeRail(shownList ?: "all") }
+    // The list on screen kept in view in the rail while the remote is in the guide (a list picked from Home, say).
+    LaunchedEffect(shownList, lists) {
+        val current = shownList ?: return@LaunchedEffect
+        if (!railOpen) railState.scrollToItem(Math.max(0, railItemIndex(lists.orEmpty(), current, collapsed) - 1))
+    }
     // Asked for from a pinned row on Home ("Go to category"): that list opens with its first channel under the remote.
     LaunchedEffect(ctx.goToCategory, lists) {
         val target = ctx.goToCategory ?: return@LaunchedEffect
@@ -411,7 +416,8 @@ fun GuideScreen(ctx: SectionContext) {
     val shown = focused?.takeIf { f -> rows.any { it.id == f.channel.id } } ?: rows.firstOrNull()?.let { Focused(it, GuideSegment(from, to, null)) }
 
     Box(Modifier.fillMaxSize().padding(top = 104.dp)) {
-        Column(Modifier.fillMaxSize().padding(start = 52.dp, end = 44.dp)) {
+        // The lists sit on the left all the time; the guide takes the rest.
+        Column(Modifier.fillMaxSize().padding(start = (RAIL_OPEN_W + 28).dp, end = 44.dp)) {
             // The picture only runs while the remote is on a cell: opening Live TV alone never starts a stream.
             LiveHeader(shown, listings, now, Modifier.height(284.dp)) {
                 if (active && !railOpen) LivePreview(app, focused?.channel)
@@ -420,9 +426,8 @@ fun GuideScreen(ctx: SectionContext) {
                 val pxPerMs = (maxWidth.value - CHANNEL_W) / (WINDOW_MIN * MINUTE).toFloat()
                 Column(Modifier.fillMaxSize()) {
                     if (rows.isNotEmpty()) Box(Modifier.fillMaxWidth().height(44.dp)) {
-                        // Where the remote is: the list's country and subject. Left from the guide's first column opens the other lists.
-                        Row(Modifier.align(Alignment.CenterStart).width(CHANNEL_W.dp).padding(start = 4.dp, end = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            com.evcalex.testcard.tv.ui.components.GlyphIcon(Glyph.Back, Palette.faint, 20.dp)
+                        // Where the remote is: the list's country and subject. Left from the guide's first column goes into the lists.
+                        Row(Modifier.align(Alignment.CenterStart).width(CHANNEL_W.dp).padding(start = 4.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                             AppText(listTitle(all, shownList), 22, Palette.foreground, FontWeight.SemiBold, maxLines = 1)
                         }
                         for (index in 0 until WINDOW_MIN / SLOT_MIN) {
@@ -465,12 +470,12 @@ fun GuideScreen(ctx: SectionContext) {
                 }
             }
         }
-        if (railOpen) Box(Modifier.fillMaxSize().background(Color(0x9E050709)))
         GuideRail(
             all, shownList ?: "all", railOpen,
             onPick = { listId = it }, onClose = ::closeRail, onLongPress = { categorySheet = it },
             requesters = railRequesters, state = railState,
             collapsed = collapsed, onToggle = { name -> collapsed = if (name in collapsed) collapsed - name else collapsed + name },
+            onFocused = { railOpen = it },
         )
     }
 

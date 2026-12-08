@@ -22,8 +22,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
@@ -97,22 +97,22 @@ internal sealed interface RailMark {
     data object None : RailMark
 }
 
-internal const val RAIL_COLLAPSED_W = 110
-internal const val RAIL_OPEN_W = 440
+internal const val RAIL_OPEN_W = 400
 private const val RAIL_ITEM_H = 60
 private const val PICK_DELAY_MS = 250L
 
 /**
- * The Live TV list rail. Collapsed: a strip of marks, not focusable. Open: names and counts over the guide, focus held
- * inside; resting on an item for [PICK_DELAY_MS] calls `onPick`; OK or Right calls `onClose(id)` with the item under the
- * remote; Back is handled by the caller. A separator follows "recent".
+ * The Live TV list rail, always beside the guide. `open` is whether the remote is in it: then focus is held inside, resting
+ * on an item for [PICK_DELAY_MS] calls `onPick` (the guide follows), and OK or Right calls `onClose(id)` with the item
+ * under the remote; Back is handled by the caller. `onFocused` says when the remote comes in or goes out. A separator
+ * follows "recent".
  */
 @Composable
 internal fun GuideRail(
     lists: List<GuideList>, current: String, open: Boolean,
     onPick: (String) -> Unit, onClose: (String) -> Unit, onLongPress: (GuideList) -> Unit,
     requesters: Map<String, FocusRequester>, state: LazyListState,
-    collapsed: Set<String> = emptySet(), onToggle: (String) -> Unit = {},
+    collapsed: Set<String> = emptySet(), onToggle: (String) -> Unit = {}, onFocused: (Boolean) -> Unit = {},
 ) {
     var pending by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(pending) {
@@ -121,11 +121,9 @@ internal fun GuideRail(
         onPick(id)
     }
     LaunchedEffect(open) { if (!open) pending = null }
-    // Closed, the rail takes no room: the guide's heading names the list, and Left from the guide opens the rail.
-    if (!open) return
     Box(
-        Modifier.fillMaxHeight().width((if (open) RAIL_OPEN_W else RAIL_COLLAPSED_W).dp).zIndex(1f)
-            .then(if (open) Modifier.shadow(24.dp) else Modifier)
+        Modifier.fillMaxHeight().width(RAIL_OPEN_W.dp).zIndex(1f)
+            .onFocusChanged { onFocused(it.hasFocus) }
             .background(Palette.sunken),
     ) {
         LazyColumn(
@@ -139,15 +137,11 @@ internal fun GuideRail(
                     group = item.group
                     val name = item.group
                     item("group:$name") {
-                        if (open) SectionHeading(name, sizes[name] ?: 0, name in collapsed, onToggle)
-                        else Box(Modifier.padding(horizontal = 10.dp, vertical = 8.dp).fillMaxWidth().height(1.dp).background(Palette.border))
+                        SectionHeading(name, sizes[name] ?: 0, name in collapsed, onToggle)
                     }
                 }
                 item(item.id) {
-                    if (open) OpenItem(item, item.id == current, onClose, onLongPress, requesters[item.id]) { pending = item.id }
-                    else Box(Modifier.fillMaxWidth().height(RAIL_ITEM_H.dp), contentAlignment = Alignment.Center) {
-                        Mark(item.mark, if (item.id == current) Palette.accent else Palette.faint)
-                    }
+                    OpenItem(item, item.id == current, onClose, onLongPress, requesters[item.id]) { if (open) pending = item.id }
                 }
                 if (item.id == "recent") item("separator") {
                     Box(Modifier.padding(horizontal = 10.dp, vertical = 8.dp).fillMaxWidth().height(1.dp).background(Palette.border))
@@ -201,12 +195,13 @@ private fun OpenItem(
         // "All" is not a category: there is nothing to pin or hide.
         onLongClick = if (item.mark is RailMark.Letters && !item.isAll() && !item.isDerived()) ({ onLongPress(item) }) else null,
         onFocusChange = { if (it) onFocused() }, focusRequester = requester,
-        ring = false, background = Color.Transparent, focusedBackground = Palette.accent,
+        // The list on screen stays marked while the remote is in the guide.
+        ring = false, background = if (isCurrent) Palette.card else Color.Transparent, focusedBackground = Palette.accent,
     ) { focused ->
         val ink = if (focused) Palette.accentInk else if (isCurrent) Palette.accent else Palette.muted
         Row(Modifier.fillMaxSize().padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.width(44.dp), contentAlignment = Alignment.CenterStart) { Mark(item.mark, ink) }
-            AppText(item.label, 24, if (focused) Palette.accentInk else Palette.foreground, FontWeight.Medium, Modifier.weight(1f), maxLines = 1)
+            AppText(item.label, 24, if (focused) Palette.accentInk else if (isCurrent) Palette.accent else Palette.foreground, if (isCurrent) FontWeight.SemiBold else FontWeight.Medium, Modifier.weight(1f), maxLines = 1)
             AppText(item.count.toString(), 19, if (focused) Palette.accentInk else Palette.faint, maxLines = 1)
         }
     }

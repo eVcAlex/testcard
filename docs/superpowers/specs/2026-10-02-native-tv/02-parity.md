@@ -191,6 +191,7 @@ Paths: `m/` = `apps/mobile/`, `c/` = `packages/core/src/`, `s/` = `packages/sync
 
 - **LIVE-01 Landing.** The hero plus rows: Recently watched (30), Favourites (30), then the first 10 non-empty categories (excluding junk, separator, adult and hidden ones) with 24 channels each.
   Header buttons are **All categories** and **TV guide**. The rows are deferred 30 ms behind a skeleton.
+  - *Native TV:* Live TV is the guide, with its list of lists (Favourites, Recently watched, the country and subject lists, the provider's categories) always on screen at its left. Left from the guide's first column goes into it, resting on a list shows it in the guide, OK or Right goes back to the guide. The list on screen stays marked. The last lists and channels show at once on coming back (a placeholder grid on the very first load).
 - **LIVE-02 Browse all (pills layout).**
   - Pills: Recently watched, Favourites, All channels, then the categories.
   - A 4-column grid of channel cards (logo panel, name, number).
