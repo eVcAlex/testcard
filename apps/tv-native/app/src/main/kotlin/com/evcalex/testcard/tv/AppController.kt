@@ -223,13 +223,28 @@ class AppController(context: Context, val secrets: com.evcalex.testcard.core.Sec
         while (multiQueue.size > com.evcalex.testcard.core.playback.MAX_TILES) multiQueue.removeAt(multiQueue.lastIndex)
     }
 
-    /** The "getting ready" screen: shown while a signed-in device waits for its first sync and while anything imports. */
+    /** Sources that have been loaded before: refreshing one runs behind the pages instead of holding the app up. */
+    private fun loadedBefore(id: String) = sources.any { it.id == id && it.lastRefreshedAt != null }
+
+    /**
+     * The "getting ready" screen: only while there is nothing to show yet, a signed-in device waiting for its first sync or a
+     * source loading for the first time. A launch's catch-up with the account no longer holds the app up ("Syncing" shows in
+     * the nav bar instead), and a refresh of a source already loaded is [refreshProgress].
+     */
     val setup: SetupProgress?
         get() {
             val signedIn = status.account == SyncAccount.SignedIn
             val waitingForSources = sources.isEmpty() && status.lastSyncedAt == null && status.lastError == null
-            val firstSync = signedIn && (waitingForSources || progress.isNotEmpty())
-            return describeSetup(firstSync, signedIn && launching, progress.values.toList())
+            val first = progress.filterKeys { !loadedBefore(it) }
+            return describeSetup(signedIn && (waitingForSources || first.isNotEmpty()), false, first.values.toList())
+        }
+
+    /** Sources already loaded being refreshed: shown small in a corner, over pages that stay in use. */
+    val refreshProgress: SetupProgress?
+        get() {
+            if (setup != null) return null
+            val running = progress.filterKeys(::loadedBefore)
+            return if (running.isEmpty()) null else describeSetup(true, false, running.values.toList())
         }
 
     /** When the remote was last used: a key press shortly before means the viewer is moving around, so an import waits its turn. */

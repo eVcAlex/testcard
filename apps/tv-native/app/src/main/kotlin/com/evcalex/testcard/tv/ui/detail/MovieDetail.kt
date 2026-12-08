@@ -1,5 +1,6 @@
 package com.evcalex.testcard.tv.ui.detail
 
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -104,6 +105,8 @@ internal fun HeroArt(backdrop: String?, poster: String?, dim: Float, modifier: M
             Backdrop(poster)
             Box(
                 Modifier.align(Alignment.CenterEnd).padding(end = 120.dp, bottom = 120.dp).width(380.dp).aspectRatio(2f / 3f)
+                    // Gone once the page moves down to its rows: it would sit over them.
+                    .graphicsLayer { alpha = (1f - dim * 3f).coerceAtLeast(0f) }
                     .shadow(28.dp, RoundedCornerShape(18.dp)).clip(RoundedCornerShape(18.dp)).background(Palette.raised),
             ) { ArtImage(poster, Modifier.fillMaxSize(), large = true) }
         }

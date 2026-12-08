@@ -35,6 +35,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
@@ -221,8 +222,30 @@ fun QrCode(text: String, size: Dp, modifier: Modifier = Modifier) {
 private val BAR = 1200.dp
 
 /**
- * The screen the app shows while it fetches your data for the first time or refreshes a source. The rest of the app is not
- * drawn behind it, so there is nothing to navigate to until it is done.
+ * A refresh of sources already loaded, small in a corner: the pages stay in use under it.
+ */
+@Composable
+fun RefreshCard(progress: SetupProgress, modifier: Modifier = Modifier) {
+    val fill by animateFloatAsState(progress.fraction.toFloat(), tween(500), label = "refresh")
+    Column(
+        modifier.width(440.dp).shadow(18.dp, RoundedCornerShape(16.dp)).background(Palette.raised, RoundedCornerShape(16.dp)).padding(horizontal = 24.dp, vertical = 18.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(10.dp).background(Palette.accent, CircleShape))
+            AppText("Refreshing", 22, Palette.foreground, FontWeight.SemiBold)
+            AppText("${Math.round(progress.fraction * 100)} %", 22, Palette.muted)
+        }
+        AppText(progress.detail, 20, Palette.muted, maxLines = 1)
+        Box(Modifier.fillMaxWidth().height(4.dp).clip(CircleShape).background(Palette.cardActive)) {
+            Box(Modifier.fillMaxHeight().fillMaxWidth(fill.coerceIn(0f, 1f)).background(Palette.accent, CircleShape))
+        }
+    }
+}
+
+/**
+ * The first load, with nothing to show yet: the whole screen, step by step. The rest of the app is not drawn behind it, so
+ * there is nothing to navigate to until it is done.
  */
 @Composable
 fun SetupOverlay(setup: SetupProgress, hint: String?) {

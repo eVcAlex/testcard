@@ -15,9 +15,6 @@ import com.evcalex.testcard.tv.ui.components.StillSpec
 import androidx.compose.ui.graphics.graphicsLayer
 import com.evcalex.testcard.core.db.listMoreLikeSeries
 import com.evcalex.testcard.core.db.isSeriesInRecents
-import com.evcalex.testcard.tv.ui.components.PosterRow
-import com.evcalex.testcard.tv.ui.home.HomeItem
-import com.evcalex.testcard.tv.ui.home.homeSeries
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -225,7 +222,6 @@ fun SeriesDetailScreen(
     val primaryFocus = remember { FocusRequester() }
     val activePill = remember { FocusRequester() }
     LaunchedEffect(seriesId, upNext == null) { if (upNext != null) runCatching { primaryFocus.requestFocus() } }
-    val moreLike by produceState(emptyList<HomeItem>(), seriesId) { value = app.db.read { c -> c.listMoreLikeSeries(seriesId).map(::homeSeries) } }
     val list = remember(seriesId) { LazyListState() }
     val scope = rememberCoroutineScope()
     // Down to the episodes, the picture steps back and the seasons come up to the top; up to the buttons, the page returns.
@@ -304,7 +300,6 @@ fun SeriesDetailScreen(
                                         }
                                     }
                                 } else if (active != null) AppText(seasonLabel(active), 28, Color(0xE6F2EEE7), FontWeight.SemiBold)
-                                AppText("Hold select on an episode for more", 20, Palette.faint)
                             }
                             EpisodeShelf(
                                 episodes, fallbackArt, nextIndex, key = active?.season?.id ?: "",
@@ -312,15 +307,11 @@ fun SeriesDetailScreen(
                                 onOptions = { index, episode -> optionsFor = index to episode },
                                 modifier = Modifier.padding(start = 44.dp),
                             )
+                            // Under the episodes, where it cannot crowd the season buttons.
+                            AppText("Hold select on an episode for more", 20, Palette.faint, modifier = Modifier.padding(start = PAGE_EDGE.dp, bottom = 60.dp))
                         }
                     }
                 }
-            }
-            if (moreLike.isNotEmpty()) item(key = "more") {
-                PosterRow(
-                    "More like this", moreLike, { onOpenRelated(it.id, it.name) },
-                    Modifier.fillMaxWidth().padding(start = 44.dp, top = 12.dp, bottom = 60.dp).onFocusChanged { if (it.hasFocus) scrollTo(2) },
-                )
             }
           }
         }

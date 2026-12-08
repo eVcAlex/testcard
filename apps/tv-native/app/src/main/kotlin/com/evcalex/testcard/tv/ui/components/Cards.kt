@@ -1,5 +1,8 @@
 package com.evcalex.testcard.tv.ui.components
 
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.tween
@@ -275,16 +278,19 @@ fun PosterRow(
     Column(modifier) {
         RowHeading(title, pinned)
         // A ranked row keeps the numeral in view too: the glide holds the numeral's space, not the poster, at the edge.
-        GlidingRow(state, leadDp = if (ranked) ROW_EDGE + RANK_LEAD else ROW_EDGE) {
-            items(items, key = { it.id }) { item ->
+        // Down or Up into the row lands where the viewer last was in it, or on its first poster on screen: never the poster that
+        // happens to sit under the control above, which skipped the first few.
+        val entry = remember { FocusRequester() }
+        GlidingRow(state, leadDp = if (ranked) ROW_EDGE + RANK_LEAD else ROW_EDGE, modifier = Modifier.focusRestorer(entry)) {
+            itemsIndexed(items, key = { _, it -> it.id }) { index, item ->
+                val first = if (index == state.firstVisibleItemIndex) Modifier.focusRequester(entry) else Modifier
                 if (ranked) {
-                    val index = items.indexOf(item)
-                    Box(Modifier.padding(start = RANK_LEAD.dp).width(POSTER_CARD_WIDTH.dp)) {
+                    Box(first.padding(start = RANK_LEAD.dp).width(POSTER_CARD_WIDTH.dp)) {
                         // Behind the poster's left edge, absolute so a poster's left edge lands at the same x as every other row's.
                         AppText((index + 1).toString(), 250, Color(0xFF2A3138), FontWeight.Bold, Modifier.align(Alignment.TopStart).absoluteOffset((-84).dp, 74.dp).width(118.dp).wrapContentWidth(Alignment.End, unbounded = true), maxLines = 1, align = androidx.compose.ui.text.style.TextAlign.End, letterSpacing = -20f, lineHeight = 250)
                         PosterCard(item, { onPress(item) }, onFocusItem = onFocusItem, onLongClick = onLongPress?.let { { it(item) } })
                     }
-                } else PosterCard(item, { onPress(item) }, onFocusItem = onFocusItem, onLongClick = onLongPress?.let { { it(item) } })
+                } else PosterCard(item, { onPress(item) }, first, onFocusItem = onFocusItem, onLongClick = onLongPress?.let { { it(item) } })
             }
         }
     }
@@ -304,8 +310,12 @@ fun ChannelShelf(
     if (items.isEmpty()) return
     Column(modifier) {
         RowHeading(title, pinned)
-        GlidingRow(rememberLazyListState()) {
-            items(items, key = { it.id }) { item -> ChannelCard(item, { onPress(item) }, onFocusItem = onFocusItem, onLongClick = onLongPress?.let { { it(item) } }) }
+        val state = rememberLazyListState()
+        val entry = remember { FocusRequester() }
+        GlidingRow(state, modifier = Modifier.focusRestorer(entry)) {
+            itemsIndexed(items, key = { _, it -> it.id }) { index, item ->
+                ChannelCard(item, { onPress(item) }, if (index == state.firstVisibleItemIndex) Modifier.focusRequester(entry) else Modifier, onFocusItem = onFocusItem, onLongClick = onLongPress?.let { { it(item) } })
+            }
         }
     }
 }
@@ -360,8 +370,11 @@ fun DetailActions(
                         GlyphIcon(Glyph.Play, if (focused) Color(0xFF0B0E10) else Palette.foreground, 28.dp)
                         AppText(primary.label, 26, if (focused) Color(0xFF0B0E10) else Palette.foreground, FontWeight.SemiBold, maxLines = 1)
                     }
-                    if (primary.progress != null && primary.progress > 0f) Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 7.dp, start = 40.dp, end = 40.dp).fillMaxWidth().height(3.dp).background(Color(0x33FFFFFF), RoundedCornerShape(2.dp))) {
-                        Box(Modifier.fillMaxHeight().fillMaxWidth(primary.progress.coerceAtMost(1f)).background(Palette.accent, RoundedCornerShape(2.dp)))
+                    // Laid over the pill at its own size: filling the width here once stretched the pill across the page.
+                    if (primary.progress != null && primary.progress > 0f) Box(Modifier.matchParentSize()) {
+                        Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 7.dp, start = 40.dp, end = 40.dp).fillMaxWidth().height(3.dp).background(Color(0x33FFFFFF), RoundedCornerShape(2.dp))) {
+                            Box(Modifier.fillMaxHeight().fillMaxWidth(primary.progress.coerceAtMost(1f)).background(Palette.accent, RoundedCornerShape(2.dp)))
+                        }
                     }
                 }
             }

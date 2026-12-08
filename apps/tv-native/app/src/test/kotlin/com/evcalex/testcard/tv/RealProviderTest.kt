@@ -89,7 +89,7 @@ class RealProviderTest {
         Screens.back(rule, 1500)
         Screens.openSection(rule, 1)
         Screens.shoot(rule, "provider-05-series")
-        // A show's page (its episodes are fetched from the provider on open), then down to its episodes and More like this.
+        // A show's page (its episodes are fetched from the provider on open), then down to its episodes (it has no More like this).
         Screens.press(rule, listOf(Key.DirectionDown, Key.DirectionDown, Key.DirectionCenter), settleMs = 8000)
         Screens.shoot(rule, "provider-10-series-page")
         Screens.press(rule, listOf(Key.DirectionDown), settleMs = 1500)
@@ -128,6 +128,8 @@ class RealProviderTest {
         Screens.shoot(rule, "provider-13f-series-again")
         Screens.openSection(rule, -3, settleMs = 1500)
         // The hero asks for the focused film's details after a short rest, timed on Compose's clock, which this harness only moves when told.
+        // Down lands on the first film, whose details an earlier visit fetched: a few along is one never looked at.
+        Screens.press(rule, listOf(Key.DirectionRight, Key.DirectionRight, Key.DirectionRight), settleMs = 0)
         val before = runBlocking { app.db.read { c -> c.one("SELECT COUNT(*) FROM movies WHERE details_fetched_at IS NOT NULL") { r -> r.getLong(0) } } }!!
         rule.mainClock.advanceTimeBy(1000)
         Screens.settle(rule, 5000)
@@ -151,6 +153,14 @@ class RealProviderTest {
         Screens.shoot(rule, "provider-19-channel-list-moved")
         Screens.press(rule, listOf(Key.DirectionCenter), settleMs = 5000)
         Screens.shoot(rule, "provider-20-channel-from-list")
+        // The controls' next-channel key: the next channel opens in the player, and OK after it stays in the player.
+        Screens.press(rule, listOf(Key.DirectionCenter), settleMs = 1500)
+        Screens.press(rule, listOf(Key.DirectionRight, Key.DirectionCenter), settleMs = 300)
+        Screens.shoot(rule, "provider-21-next-channel-at-once")
+        Screens.settle(rule, 4000)
+        Screens.shoot(rule, "provider-22-next-channel")
+        Screens.press(rule, listOf(Key.DirectionCenter), settleMs = 1500)
+        Screens.shoot(rule, "provider-23-next-channel-ok")
         val s = app.sources.single()
         println("provider imported in ${imported}ms: ${s.channels} channels, ${s.movies} movies, ${s.series} series")
     }

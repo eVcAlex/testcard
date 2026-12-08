@@ -1,5 +1,8 @@
+@file:OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+
 package com.evcalex.testcard.tv.ui.shell
 
+import androidx.compose.foundation.focusGroup
 import androidx.activity.OnBackPressedDispatcher
 import androidx.activity.OnBackPressedDispatcherOwner
 import androidx.activity.compose.BackHandler
@@ -221,8 +224,9 @@ fun Shell(app: AppController, update: UpdateState, content: ShellContent, exit: 
 
     Box(Modifier.fillMaxSize().background(Palette.background)) {
         // The shell stays composed under the player and the detail pages, so Back returns to the same scroll position and
-        // highlighted poster; it takes no focus while covered.
-        Box(Modifier.fillMaxSize().then(if (covered) Modifier.focusProperties { canFocus = false } else Modifier)) {
+        // highlighted poster; it takes no focus while covered. Nothing inside it can be reached either: when the player drops its
+        // focus for a moment (changing channel), the next key would otherwise search the whole window and land on the page behind.
+        Box(Modifier.fillMaxSize().then(if (covered) Modifier.focusProperties { canFocus = false; enter = { FocusRequester.Cancel } }.focusGroup() else Modifier)) {
             // The main sections stay built once visited, so going back to one is instant rather than building its rows and art
             // again (seconds on a Fire TV Stick). The others are laid out but not placed: nothing is drawn, the remote cannot
             // reach them, their Back handlers are parked, and they are told they are not showing, which pauses their work.
@@ -261,7 +265,8 @@ fun Shell(app: AppController, update: UpdateState, content: ShellContent, exit: 
             }
             // The nav bar floats over the page so the Movies and Series art can run behind it.
             // The sections sit in one quiet capsule in the middle, as on the big streaming apps; the name on the left, the rest on the right.
-            Box(Modifier.fillMaxWidth().padding(start = 64.dp, end = 44.dp, top = 28.dp, bottom = 12.dp)) {
+            // Up from a page lands on that page's own tab, not whichever tab sits nearest above the control the remote was on.
+            Box(Modifier.fillMaxWidth().padding(start = 64.dp, end = 44.dp, top = 28.dp, bottom = 12.dp).focusProperties { enter = { tabFocus.getValue(section) } }.focusGroup()) {
                 Row(Modifier.align(Alignment.CenterStart)) {
                     AppText("test", 30, Palette.foreground, FontWeight.SemiBold, letterSpacing = -0.5f)
                     AppText("card", 30, Palette.accent, FontWeight.SemiBold, letterSpacing = -0.5f)
@@ -289,6 +294,9 @@ fun Shell(app: AppController, update: UpdateState, content: ShellContent, exit: 
             // A new version is offered over the pages, never over the player or while a source loads.
             if (!covered) content.updatePrompt()
             if (exitHint && !settingUp) Toast("Press back again to exit", Modifier.align(Alignment.BottomCenter))
+            // A refresh of sources already loaded: a small card in the corner, the pages carry on under it.
+            val refresh = app.refreshProgress
+            if (refresh != null && !covered) com.evcalex.testcard.tv.ui.components.RefreshCard(refresh, Modifier.align(Alignment.BottomEnd).padding(end = 44.dp, bottom = 36.dp))
         }
         when (val current = route) {
             Route.Shell -> {}
