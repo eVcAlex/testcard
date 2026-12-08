@@ -28,7 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
-import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.evcalex.testcard.core.nowMs
@@ -109,11 +109,6 @@ private const val EXIT_WINDOW_MS = 2500L
 /** The sections kept built once visited; Search and Settings are cheap and start afresh each time. */
 private val KEPT = setOf(Section.Home, Section.Live, Section.Movies, Section.Series)
 
-/** Measured, so a kept section is ready the moment it is shown, but never placed: not drawn and out of the remote's reach. */
-private val NotPlaced = Modifier.layout { measurable, constraints ->
-    measurable.measure(constraints)
-    layout(0, 0) {}
-}
 
 private val SECTIONS = listOf(Section.Home, Section.Live, Section.Movies, Section.Series)
 
@@ -233,10 +228,14 @@ fun Shell(app: AppController, update: UpdateState, content: ShellContent, exit: 
             // reach them, their Back handlers are parked, and they are told they are not showing, which pauses their work.
             if (section in KEPT && section !in kept) kept.add(section)
             val built = if (section in KEPT) kept.toList() else kept.toList() + section
-            Box(Modifier.fillMaxSize()) {
-                for (each in built) key(each) {
+            // One layout holds them and places only the section showing: the others are measured, so ready the moment they are
+            // shown, but not placed, which is how a layout leaves a child out (a modifier that skipped placing its content crashed
+            // Compose on a Fire TV: "Place was called on a node which was placed already").
+            Layout(
+                content = {
+                    for (each in built) key(each) {
                     val shown = each == section
-                    Box(Modifier.fillMaxSize().then(if (shown) Modifier else NotPlaced)) {
+                    Box(Modifier.fillMaxSize()) {
                         CompositionLocalProvider(LocalOnBackPressedDispatcherOwner provides if (shown) backOwner else parkedBack) {
                             holder.SaveableStateProvider(each.name) {
                                 content.section(
@@ -251,6 +250,13 @@ fun Shell(app: AppController, update: UpdateState, content: ShellContent, exit: 
                             }
                         }
                     }
+                }
+                },
+                modifier = Modifier.fillMaxSize(),
+            ) { measurables, constraints ->
+                val placeables = measurables.map { it.measure(constraints) }
+                layout(constraints.maxWidth, constraints.maxHeight) {
+                    placeables.forEachIndexed { at, placeable -> if (built.getOrNull(at) == section) placeable.place(0, 0) }
                 }
             }
             // The nav bar floats over the page so the Movies and Series art can run behind it.
