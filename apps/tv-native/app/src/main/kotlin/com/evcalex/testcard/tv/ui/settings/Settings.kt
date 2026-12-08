@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -28,12 +29,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.evcalex.testcard.tv.platform.UpdatePhase
 import com.evcalex.testcard.core.db.HOME_FOCUS_DAYS
 import com.evcalex.testcard.core.db.HomeFocus
+import com.evcalex.testcard.core.db.one
 import com.evcalex.testcard.core.db.resolveHomeFocus
 import com.evcalex.testcard.core.nowMs
 import com.evcalex.testcard.core.text.plainReason
@@ -66,21 +70,43 @@ internal fun ago(at: Long, now: Long = nowMs()): String {
 internal enum class Pane(val label: String) { Sources("Sources"), Home("Home"), Hidden("Hidden"), Profiles("Profiles"), Captions("Captions"), Account("Account and updates") }
 
 /**
- * The Settings tab: a short menu down the left and the chosen pane beside it. The pane follows the remote as it moves down the
- * menu, as the category lists do; Right goes into it (`Sources.tsx`).
+ * The Settings tab, as on Apple TV: one list of settings, each row saying what it is set to now. OK opens the setting as a page
+ * of its own; Back comes back to the row it was opened from. Only the open page is built, and only the list has the remote
+ * while it shows, so moving down the list loads nothing and focus never has two columns to choose between.
  */
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 @Composable
 fun SettingsScreen(app: AppController) {
-    var pane by remember { mutableStateOf(Pane.Sources) }
+    var open by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<Pane?>(null) }
+    var last by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(Pane.Sources) }
     val rows = remember { Pane.entries.associateWith { FocusRequester() } }
-    // Down from the nav bar goes to the menu on the left (the open pane's row), not to whichever control of the pane is nearest.
-    Row(Modifier.fillMaxSize().padding(start = 44.dp, top = 112.dp).focusProperties { enter = { rows.getValue(pane) } }.focusGroup(), horizontalArrangement = Arrangement.spacedBy(40.dp)) {
-        Column(Modifier.width(380.dp).padding(top = 40.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            for (entry in Pane.entries) MenuRow(entry.label, { pane = entry }, active = pane == entry, onFocusChange = { if (it) pane = entry }, focusRequester = rows.getValue(entry))
+    val page = remember { FocusRequester() }
+    // Set by Back from a page, so the list takes the remote then (and not when the tab is merely shown from the nav bar).
+    var returning by remember { mutableStateOf(false) }
+    com.evcalex.testcard.tv.ui.sections.BackTo(open != null) { open = null; returning = true }
+    val shown = open
+    if (shown == null) {
+        // Back from a page: the remote lands on the row it was opened from.
+        LaunchedEffect(returning) {
+            if (!returning) return@LaunchedEffect
+            androidx.compose.runtime.withFrameNanos { }
+            runCatching { rows.getValue(last).requestFocus() }
+            returning = false
         }
-        Box(Modifier.weight(1f).fillMaxHeight()) {
-            when (pane) {
+        val summaries = settingsSummaries(app)
+        // Down from the nav bar goes to the last row used, not the nearest one.
+        Column(
+            Modifier.fillMaxSize().padding(start = 120.dp, end = 120.dp, top = 140.dp).focusProperties { enter = { rows.getValue(last) } }.focusGroup(),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            AppText("Settings", 44, Palette.foreground, FontWeight.Bold, modifier = Modifier.padding(start = 28.dp, bottom = 18.dp))
+            for (entry in Pane.entries) SettingRow(entry.label, summaries[entry].orEmpty(), { last = entry; open = entry }, rows.getValue(entry), onFocused = { last = entry })
+        }
+    } else {
+        // A page of its own: the remote goes straight to its first control.
+        LaunchedEffect(shown) { androidx.compose.runtime.withFrameNanos { }; runCatching { page.requestFocus() } }
+        Box(Modifier.fillMaxSize().padding(start = 92.dp, top = 112.dp).focusRequester(page).focusGroup()) {
+            when (shown) {
                 Pane.Sources -> SourcesPane(app)
                 Pane.Home -> HomePane(app)
                 Pane.Hidden -> HiddenPane(app)
@@ -90,6 +116,51 @@ fun SettingsScreen(app: AppController) {
             }
         }
     }
+}
+
+/** One row of the Settings list: the setting on the left, what it is set to on the right, and an arrow saying OK opens it. */
+@Composable
+private fun SettingRow(label: String, summary: String, onOpen: () -> Unit, requester: FocusRequester, onFocused: () -> Unit) {
+    Focusable(
+        onOpen, Modifier.fillMaxWidth().height(88.dp), RoundedCornerShape(18.dp),
+        onFocusChange = { if (it) onFocused() }, focusRequester = requester, ring = false,
+        background = Palette.raised, focusedBackground = Palette.foreground, contentAlignment = Alignment.CenterStart,
+    ) { focused ->
+        Row(Modifier.fillMaxWidth().padding(horizontal = 28.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+            AppText(label, 30, if (focused) Palette.background else Palette.foreground, FontWeight.Medium, maxLines = 1)
+            AppText(summary, 24, if (focused) Palette.background.copy(alpha = 0.7f) else Palette.muted, modifier = Modifier.weight(1f), maxLines = 1, align = androidx.compose.ui.text.style.TextAlign.End)
+            com.evcalex.testcard.tv.ui.components.GlyphIcon(com.evcalex.testcard.tv.ui.components.Glyph.Back, if (focused) Palette.background else Palette.faint, 26.dp, Modifier.graphicsLayer { rotationZ = 180f })
+        }
+    }
+}
+
+/** What each setting is set to now, in a few words, from what the app already holds (only Hidden reads the database). */
+@Composable
+private fun settingsSummaries(app: AppController): Map<Pane, String> {
+    val hidden by androidx.compose.runtime.produceState<Pair<Long, Long>?>(null, app.version) {
+        value = app.db.read { c -> c.one("SELECT (SELECT COUNT(*) FROM hidden_categories), (SELECT COUNT(*) FROM hidden_channels)") { it.getLong(0) to it.getLong(1) } }
+    }
+    val sources = app.sources
+    val sourcesLine = when {
+        sources.isEmpty() -> "None yet"
+        sources.any { it.refreshing } -> "Updating..."
+        sources.any { it.failures.isNotEmpty() } -> "${sources.size} ${if (sources.size == 1) "source" else "sources"} · one needs a look"
+        else -> "${sources.size} ${if (sources.size == 1) "source" else "sources"}" + (sources.mapNotNull { it.lastRefreshedAt }.maxOrNull()?.let { " · updated ${ago(it)}" } ?: "")
+    }
+    fun plural(n: Long, one: String) = "$n $one${if (n == 1L) "" else "s"}"
+    val hiddenLine = hidden?.let { (categories, channels) ->
+        listOfNotNull(if (categories > 0) plural(categories, "category").replace("categorys", "categories") else null, if (channels > 0) plural(channels, "channel") else null).joinToString(", ").ifEmpty { "Nothing hidden" }
+    } ?: ""
+    val status = app.status
+    val account = status.email ?: if (app.localMode) "This TV only" else "Signed out"
+    return mapOf(
+        Pane.Sources to sourcesLine,
+        Pane.Home to app.homeFocus.label,
+        Pane.Hidden to hiddenLine,
+        Pane.Profiles to if (app.profiles.size > 1) "${app.profile.name} · ${app.profiles.size} profiles" else app.profile.name,
+        Pane.Captions to if (app.captions.always) "On for films and episodes" else "Off",
+        Pane.Account to account + if (app.updates.available != null) " · update available" else "",
+    )
 }
 
 @Composable

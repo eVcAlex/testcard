@@ -98,11 +98,16 @@ class RealProviderTest {
         Screens.shoot(rule, "provider-12-series-more")
         Screens.back(rule, 1500)
         // Settings, Home: from Automatic (live TV first for a new profile, as provider-01 shows) to films and series first.
+        // The list of settings, then Home's own page: OK opens it, the remote lands on its first choice, Back comes back.
         Screens.openSection(rule, 2)
         Screens.press(rule, listOf(Key.DirectionDown), settleMs = 800)
-        Screens.press(rule, listOf(Key.DirectionRight, Key.DirectionRight, Key.DirectionRight, Key.DirectionCenter), settleMs = 800)
+        Screens.shoot(rule, "provider-13a-settings")
+        Screens.press(rule, listOf(Key.DirectionCenter), settleMs = 800)
+        Screens.press(rule, listOf(Key.DirectionRight, Key.DirectionRight, Key.DirectionCenter), settleMs = 800)
         Screens.shoot(rule, "provider-13-settings-home")
         org.junit.Assert.assertEquals(com.evcalex.testcard.core.db.HomeFocus.Watch, app.homeFocus)
+        Screens.back(rule, 800)
+        Screens.shoot(rule, "provider-13b-settings-back")
         Screens.openSection(rule, -4, settleMs = 1500)
         // The hero asks for the focused film's details after a short rest, timed on Compose's clock, which this harness only moves when told.
         val before = runBlocking { app.db.read { c -> c.one("SELECT COUNT(*) FROM movies WHERE details_fetched_at IS NOT NULL") { r -> r.getLong(0) } } }!!

@@ -381,6 +381,7 @@ Paths: `m/` = `apps/mobile/`, `c/` = `packages/core/src/`, `s/` = `packages/sync
 ### 4.12 Settings (SET)
 
 - **SET-01 Settings tab** (gear; an accent dot when an update is available). Panes: Sources, Hidden, Profiles, Captions, Account and updates. The pane follows the menu focus.
+  - *Native TV:* laid out as on Apple TV instead: one list of large rows (Sources, Home, Hidden, Profiles, Captions, Account and updates), each saying what it is set to now ("1 source · updated 2 min ago", "Films & series", "Nothing hidden", "Off", "This TV only · update available"). OK opens the pane as a page of its own with the remote on its first control; Back returns to the row it was opened from. Moving down the list builds no pane.
 - **SET-02 Hidden pane.** Each entry shows its label, kind ("Live TV category" / "Movies category" / "Series category" / "Channel") and the source name when there are several sources, with **Show again**. Empty text: "Nothing is hidden…".
 - **SET-03 Captions pane.** Groups: When (On for films and episodes: "Only when I turn them on" / "Always"; Language: Any plus 19 languages) and Look (Size, Text colour, Background, Text edge). Each opens a choice list with a live preview beside it. Device-only, per profile.
 - **SET-04 Account and updates.**
