@@ -18,6 +18,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -60,6 +61,8 @@ import com.evcalex.testcard.tv.ui.components.AppText
 import com.evcalex.testcard.tv.ui.components.Glyph
 import com.evcalex.testcard.tv.ui.components.GlyphIcon
 import com.evcalex.testcard.tv.ui.components.Modal
+import com.evcalex.testcard.tv.ui.components.OptionsSheet
+import com.evcalex.testcard.tv.ui.components.SheetOption
 import com.evcalex.testcard.tv.ui.components.trapFocus
 import com.evcalex.testcard.tv.ui.components.withCommas
 import com.evcalex.testcard.tv.ui.theme.Palette
@@ -81,8 +84,9 @@ internal fun counts(channels: Int, movies: Int, series: Int): String {
 @Composable
 internal fun SourcesPane(app: AppController) {
     val scope = rememberCoroutineScope()
-    // Removing is permanent (and reaches the other devices), so it takes a second press.
-    var confirming by remember { mutableStateOf<String?>(null) }
+    // The source whose actions are open, and the one waiting for a yes to removing it (permanent, and on every device).
+    var acting by remember { mutableStateOf<String?>(null) }
+    var removing by remember { mutableStateOf<String?>(null) }
     // The source being edited: an id, "new" for one being added, or nothing.
     var editing by remember { mutableStateOf<String?>(null) }
     val signedIn = app.status.account == SyncAccount.SignedIn
@@ -90,82 +94,93 @@ internal fun SourcesPane(app: AppController) {
     val usable = signedIn || app.localMode
     var receiving by remember { mutableStateOf(false) }
     PaneColumn {
-        Row(horizontalArrangement = Arrangement.spacedBy(32.dp), verticalAlignment = Alignment.Top) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                AppText("Sources", 40, Palette.foreground, FontWeight.Bold)
-                AppText(if (signedIn) "Adding, editing or removing a source here changes it on all your devices." else if (app.localMode) "These sources are on this TV only. Sign in from Account and updates to keep them on all your devices." else "Sign in to load your sources.", 22, Palette.muted)
-            }
-            if (usable) Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                if (app.sources.size > 1) SmallButton(if (app.sources.any { it.refreshing }) "Refreshing all" else "Refresh all", { scope.launch { app.refreshAll() } }, enabled = app.sources.none { it.refreshing })
-                SmallButton("Add with a code", { receiving = true })
-                SmallButton("Add source", { editing = "new" }, primary = true)
-            }
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            AppText("Sources", 40, Palette.foreground, FontWeight.Bold)
+            AppText(if (signedIn) "Adding, editing or removing a source here changes it on all your devices." else if (app.localMode) "These sources are on this TV only. Sign in from Account and updates to keep them on all your devices." else "Sign in to load your sources.", 22, Palette.muted)
+            app.status.lastError?.let { AppText(it, 22, Palette.fault) }
         }
-        app.status.lastError?.let { AppText(it, 22, Palette.fault) }
         if (app.sources.isEmpty()) AppText("No sources have arrived yet. Sync runs every minute, or press Sync now in Account and updates.", 22, Palette.muted)
-        for (source in app.sources) {
-            Card(failed = source.failures.isNotEmpty() && !source.refreshing) {
-                Column(Modifier.width(500.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                        AppText(source.name, 28, Palette.foreground, FontWeight.SemiBold, Modifier.weight(1f, fill = false), maxLines = 1)
-                        AppText(if (source.kind == "xtream") "Xtream" else "M3U", 22, Palette.faint, FontWeight.Medium)
-                    }
-                    AppText(if (source.refreshing) "Loading..." else counts(source.channels, source.movies, source.series), 22, Palette.muted)
-                    AccountLine(app, source)
-                    app.logins.serverFor(source.id)?.let { AppText("Main server not answering. Using ${it.replace(Regex("^https?://"), "")}", 22, Palette.fault, maxLines = 1) }
-                }
-                Box(Modifier.weight(1f)) {
-                    if (source.refreshing) AppText("Refreshing...", 22, Palette.accent)
-                    else if (source.failures.isNotEmpty()) Problem(source)
-                    else source.lastRefreshedAt?.let { AppText("✓ Synced ${ago(it)}", 22, Palette.accent) }
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    SmallButton(if (source.refreshing) "Refreshing" else if (source.failures.isNotEmpty()) "Try again" else "Refresh", { scope.launch { app.refreshSource(source.id) } }, enabled = !source.refreshing)
-                    SmallButton("Edit", { editing = source.id }, enabled = !source.refreshing)
-                    SmallButton(
-                        if (confirming == source.id) "Press again to remove" else "Remove",
-                        { if (confirming == source.id) { confirming = null; scope.launch { app.removeSource(source.id) } } else confirming = source.id },
-                        muted = true,
-                    )
-                }
+        else Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            GroupLabel("Your sources")
+            for (source in app.sources) key(source.id) { SourceRow(app, source) { acting = source.id } }
+        }
+        if (usable) Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            GroupLabel("Add or refresh")
+            ValueRow("Add source", { editing = "new" }, lines = listOf(RowLine("An Xtream login or an M3U playlist link.")), arrow = true)
+            ValueRow("Add with a code", { receiving = true }, lines = listOf(RowLine("Send a source from your phone or computer.")), arrow = true)
+            if (app.sources.size > 1) {
+                val busy = app.sources.any { it.refreshing }
+                // A press while one is refreshing does nothing, but the row keeps the remote.
+                ValueRow("Refresh all", { if (!busy) scope.launch { app.refreshAll() } }, value = if (busy) "Refreshing..." else "")
             }
         }
+    }
+    acting?.let { id ->
+        val source = app.sources.firstOrNull { it.id == id }
+        if (source == null) { acting = null; return@let }
+        val options = buildList {
+            if (!source.refreshing) add(SheetOption("refresh", if (source.failures.isNotEmpty()) "Try again" else "Refresh now"))
+            if (!source.refreshing) add(SheetOption("edit", "Edit"))
+            add(SheetOption("remove", "Remove"))
+        }
+        OptionsSheet(source.name, options, { choice ->
+            when (choice) {
+                "refresh" -> scope.launch { app.refreshSource(id) }
+                "edit" -> editing = id
+                else -> removing = id
+            }
+        }, { acting = null })
+    }
+    removing?.let { id ->
+        val name = app.sources.firstOrNull { it.id == id }?.name ?: return@let
+        OptionsSheet(
+            "Remove $name from all your devices?", listOf(SheetOption("keep", "Keep it"), SheetOption("remove", "Remove")),
+            { if (it == "remove") scope.launch { app.removeSource(id) } }, { removing = null }, preferredId = "keep",
+        )
     }
     editing?.let { id -> SourceFormDialog(app, if (id == "new") null else id) { editing = null } }
     if (receiving) SetupByCodeDialog(app) { receiving = false }
 }
 
 /**
- * What went wrong with a source's last import, in two lines: what did not load, then why and what is left.
- * Each reason is said once, in plain words.
+ * One source as a row: its name, kind and what it holds under it, with its account and any problem, and on the right
+ * when it last refreshed or that it is refreshing. OK opens what can be done with it.
  */
 @Composable
-internal fun Problem(source: SourceSummary) {
-    val parts = source.failures.map { it.part }.toSet()
-    val title = if ("all" in parts) "Couldn't refresh this source"
-    else if ("movies" in parts && "series" in parts) "Movies and series didn't load"
-    else if ("movies" in parts) "Movies didn't load" else "Series didn't load"
-    val reasons = source.failures.map { plainReason(it.message) }.distinct().filter { it != "" }
-    val kept = if ("all" in parts) source.channels + source.movies + source.series > 0 else ("movies" in parts && source.movies > 0) || ("series" in parts && source.series > 0)
-    val detail = (reasons + listOfNotNull(if (kept) "What loaded last time is still here." else null)).joinToString(" ")
-    Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-        GlyphIcon(Glyph.Warning, Palette.fault, 30.dp)
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            AppText(title, 22, Palette.fault, FontWeight.SemiBold, maxLines = 1)
-            if (detail != "") AppText(detail, 22, Palette.muted, maxLines = 2)
-        }
+private fun SourceRow(app: AppController, source: SourceSummary, onOpen: () -> Unit) {
+    // When an Xtream account ends and how many of its streams are in use, from the provider. Nothing for a playlist.
+    val account by produceState<com.evcalex.testcard.core.xtream.XtreamAccount?>(null, source.id) {
+        if (source.kind == "xtream") value = withContext(Dispatchers.Default) { runCatching { app.accounts.account(source.id) }.getOrNull() }
     }
+    val failed = source.failures.isNotEmpty() && !source.refreshing
+    val lines = buildList {
+        add(RowLine((if (source.kind == "xtream") "Xtream" else "M3U") + "  ·  " + if (source.refreshing) "Loading..." else counts(source.channels, source.movies, source.series)))
+        account?.let { describeAccount(it) }?.let { add(RowLine(it.text, it.warn)) }
+        app.logins.serverFor(source.id)?.let { add(RowLine("Main server not answering. Using ${it.replace(Regex("^https?://"), "")}", warn = true)) }
+        if (failed) add(RowLine(problem(source), warn = true))
+    }
+    val value = when {
+        source.refreshing -> "Refreshing..."
+        failed -> problemTitle(source)
+        else -> source.lastRefreshedAt?.let { "Synced ${ago(it)}" } ?: ""
+    }
+    ValueRow(source.name, onOpen, value = value, lines = lines, valueWarn = failed, arrow = true)
 }
 
-/** When an Xtream account ends and how many of its streams are in use, from the provider. Nothing for a playlist. */
-@Composable
-internal fun AccountLine(app: AppController, source: SourceSummary) {
-    if (source.kind != "xtream") return
-    val account by produceState<com.evcalex.testcard.core.xtream.XtreamAccount?>(null, source.id) {
-        value = withContext(Dispatchers.Default) { runCatching { app.accounts.account(source.id) }.getOrNull() }
-    }
-    val line = account?.let { describeAccount(it) } ?: return
-    AppText(line.text, 22, if (line.warn) Palette.fault else Palette.muted, maxLines = 1)
+/** What did not load in a source's last import, in a few words. */
+internal fun problemTitle(source: SourceSummary): String {
+    val parts = source.failures.map { it.part }.toSet()
+    return if ("all" in parts) "Couldn't refresh this source"
+    else if ("movies" in parts && "series" in parts) "Movies and series didn't load"
+    else if ("movies" in parts) "Movies didn't load" else "Series didn't load"
+}
+
+/** Why a source's last import failed and what is left, each reason said once, in plain words. */
+internal fun problem(source: SourceSummary): String {
+    val parts = source.failures.map { it.part }.toSet()
+    val reasons = source.failures.map { plainReason(it.message) }.distinct().filter { it != "" }
+    val kept = if ("all" in parts) source.channels + source.movies + source.series > 0 else ("movies" in parts && source.movies > 0) || ("series" in parts && source.series > 0)
+    return (reasons + listOfNotNull(if (kept) "What loaded last time is still here." else null)).joinToString(" ").ifEmpty { problemTitle(source) }
 }
 
 internal val CONTENT = listOf("live" to "Live TV", "movies" to "Movies", "series" to "Series")

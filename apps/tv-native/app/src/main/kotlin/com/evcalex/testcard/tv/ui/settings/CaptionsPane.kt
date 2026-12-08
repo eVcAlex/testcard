@@ -78,7 +78,7 @@ internal fun CaptionsPane(app: AppController) {
         AppText("Captions", 40, Palette.foreground, FontWeight.Bold)
         AppText("Films and episodes, on this TV.", 22, Palette.muted)
         Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(44.dp)) {
-            Column(Modifier.width(560.dp), verticalArrangement = Arrangement.spacedBy(40.dp)) {
+            Column(Modifier.width(700.dp), verticalArrangement = Arrangement.spacedBy(40.dp)) {
                 for ((title, keys) in CAPTION_GROUPS) {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         AppText(title.uppercase(), 18, Palette.faint, FontWeight.SemiBold, Modifier.padding(start = 4.dp, bottom = 4.dp), letterSpacing = 2f)

@@ -55,13 +55,16 @@ import kotlinx.coroutines.launch
 @Composable
 fun <T : Any> rememberRows(app: AppController, cacheKey: String, vararg keys: Any?, build: suspend () -> T): T? {
     @Suppress("UNCHECKED_CAST")
-    val initial = app.rowsCache[cacheKey] as T?
-    val state = produceState(initial, *keys) {
+    val cached = app.rowsCache[cacheKey] as T?
+    // The rows with the key they were built for: a page kept built while the source or Home's order changed must not go on
+    // showing the rows of the old one (the remote would land in them), only rows built for what is asked for now.
+    val state = produceState<Pair<String, T>?>(cached?.let { cacheKey to it }, *keys) {
         val built = build()
         app.rowsCache[cacheKey] = built
-        value = built
+        value = cacheKey to built
     }
-    return state.value
+    val shown = state.value
+    return if (shown != null && shown.first == cacheKey) shown.second else cached
 }
 
 /** The category browser and empty states sit under the nav bar, which floats over the landing page's art. */

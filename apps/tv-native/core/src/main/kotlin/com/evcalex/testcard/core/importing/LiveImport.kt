@@ -28,6 +28,7 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 
 /** Provider list requests, a few at a time (`LIST_REQUESTS_AT_ONCE` in `inTurn.ts`). */
 const val LIST_REQUESTS_AT_ONCE = 4
@@ -70,6 +71,33 @@ fun xtreamChannels(reply: JsonElement, sourceId: String, category: XCategory): L
 }
 
 /**
+ * The largest single reply of every live stream that is read whole: about 20,000 streams. A provider with more is asked one
+ * category at a time, so a TV never holds a list that size in memory at once.
+ */
+internal const val ALL_LIVE_MAX_CHARS = 6_000_000
+
+/**
+ * Every category's channels from one `get_live_streams` reply, or null when the provider will not send them that way (or
+ * they are more than [ALL_LIVE_MAX_CHARS]). One request instead of one a category: a panel that takes most of a second over
+ * each answered 96 categories in 19 seconds, and the whole list in a quarter of one.
+ */
+private suspend fun allLiveAtOnce(api: XtreamApi, sourceId: String, categories: List<XCategory>): List<Pair<XCategory, List<Channel>>>? {
+    if (categories.isEmpty()) return null
+    val reply = try {
+        api.call("get_live_streams", maxChars = ALL_LIVE_MAX_CHARS) as? JsonArray
+    } catch (error: kotlinx.coroutines.CancellationException) {
+        throw error
+    } catch (_: Exception) {
+        null
+    }
+    if (reply.isNullOrEmpty()) return null
+    return withContext(ImportWork) {
+        val byCategory = reply.groupBy { ((it as? JsonObject)?.get("category_id") as? JsonPrimitive)?.contentOrNull }
+        categories.map { category -> category to xtreamChannels(JsonArray(byCategory[category.providerId].orEmpty()), sourceId, category) }
+    }
+}
+
+/**
  * Imports (or re-imports) a source's live categories and channels, diff-and-merge and never destructive, like
  * `importSource.ts`: the SQL is the same text, and a channel or a variant list that has not changed is not rewritten.
  * Network and parsing run off the writer; the database is touched in slices of about 1,500 rows.
@@ -77,10 +105,12 @@ fun xtreamChannels(reply: JsonElement, sourceId: String, category: XCategory): L
 suspend fun importLive(db: Db, api: XtreamApi, sourceId: String, onProgress: (done: Int, total: Int) -> Unit = { _, _ -> }): ImportResult {
     val startedAt = nowMs()
     val categories = mapCategories(api.call("get_live_categories", explain = true), sourceId)
-    var fetched = 0
-    val pages = fetchAll(categories) { category ->
-        val reply = api.call("get_live_streams", mapOf("category_id" to category.providerId), explain = true)
-        (category to withContext(ImportWork) { xtreamChannels(reply, sourceId, category) }).also { onProgress(++fetched, categories.size) }
+    val pages = allLiveAtOnce(api, sourceId, categories)?.also { onProgress(categories.size, categories.size) } ?: run {
+        var fetched = 0
+        fetchAll(categories) { category ->
+            val reply = api.call("get_live_streams", mapOf("category_id" to category.providerId), explain = true)
+            (category to withContext(ImportWork) { xtreamChannels(reply, sourceId, category) }).also { onProgress(++fetched, categories.size) }
+        }
     }
     // Numbered from 1 in every category by many panels: give back the numbers of the provider's full list.
     val numbered = numberAcrossCategories(pages.map { it.second })

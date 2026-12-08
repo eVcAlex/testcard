@@ -53,6 +53,9 @@ private fun JsonElement?.positiveNumber(): Double? {
  * The provider's `player_api.php`, with the login added to every call. Never logs or throws a URL: it carries the login.
  * `loginOf` is asked on every call, so a backup server taking over is used from the next request.
  */
+/** A reply longer than a call allowed; nothing of it was kept. */
+class ReplyTooLarge : IllegalStateException("The provider's reply was too large to read in one go.")
+
 /** [parseOn] is where replies are parsed: the shared pool for what the viewer is waiting on, [ImportWork] for an import. */
 class XtreamApi(private val loginOf: () -> XtreamLogin, http: OkHttpClient = OkHttpClient(), private val parseOn: CoroutineDispatcher = Dispatchers.Default) {
     constructor(login: XtreamLogin, http: OkHttpClient = OkHttpClient()) : this({ login }, http)
@@ -69,8 +72,11 @@ class XtreamApi(private val loginOf: () -> XtreamLogin, http: OkHttpClient = OkH
             .build()
     }
 
-    /** The reply parsed (off the caller's thread: a big catalogue is megabytes of JSON). `explain` adds the provider's own words to a failure. */
-    suspend fun call(action: String, params: Map<String, String> = emptyMap(), explain: Boolean = false): JsonElement {
+    /**
+     * The reply parsed (off the caller's thread: a big catalogue is megabytes of JSON). `explain` adds the provider's own words to a
+     * failure. A reply longer than `maxChars` is not read further or parsed: [ReplyTooLarge] is thrown instead.
+     */
+    suspend fun call(action: String, params: Map<String, String> = emptyMap(), explain: Boolean = false, maxChars: Int? = null): JsonElement {
         val response = try {
             http.newCall(Request.Builder().url(url(action, params)).header("User-Agent", "node").build()).await()
         } catch (_: SocketTimeoutException) {
@@ -83,7 +89,20 @@ class XtreamApi(private val loginOf: () -> XtreamLogin, http: OkHttpClient = OkH
                 throw IllegalStateException("Xtream $action failed: HTTP ${it.code}${if (reason == "") "" else " ($reason)"}")
             }
             // Read on the I/O threads (the download is waiting, not working), then parsed where this API parses.
-            val text = withContext(Dispatchers.IO) { it.body.byteStream().bufferedReader().readText() }
+            val text = withContext(Dispatchers.IO) {
+                val reader = it.body.byteStream().bufferedReader()
+                if (maxChars == null) reader.readText() else {
+                    val out = StringBuilder()
+                    val buffer = CharArray(64 * 1024)
+                    while (true) {
+                        val n = reader.read(buffer)
+                        if (n < 0) break
+                        if (out.length + n > maxChars) throw ReplyTooLarge()
+                        out.appendRange(buffer, 0, n)
+                    }
+                    out.toString()
+                }
+            }
             withContext(parseOn) { Json.parseToJsonElement(text) }
         }
     }

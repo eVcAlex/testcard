@@ -1,5 +1,6 @@
 package com.evcalex.testcard.core
 
+import kotlinx.coroutines.async
 import com.evcalex.testcard.core.db.one
 import com.evcalex.testcard.core.db.query
 import com.evcalex.testcard.core.importing.importLive
@@ -34,7 +35,8 @@ class ImportHeapTest {
             val category = request.url.queryParameter("category_id")?.toIntOrNull()
             val body = when (action) {
                 "get_live_categories" -> (0 until categories).joinToString(",", "[", "]") { """{"category_id":"$it","category_name":"UK| Group $it","parent_id":0}""" }
-                "get_live_streams" -> {
+                // Asked for every stream at once, this panel sends nothing, so the import goes category by category.
+                "get_live_streams" -> if (category == null) "[]" else {
                     val count = if (category == 0) huge else perCategory
                     // In the huge category, 20 names, each listed hundreds of times (different stream ids): 20 channels of hundreds of variants.
                     (0 until count).joinToString(",", "[", "]") { i ->
@@ -88,9 +90,14 @@ class ImportHeapTest {
         db.insertGoldenSources()
         val source = db.read { it.loadCatalogueSource(XTREAM_ID) }!!
         val api = vodProvider(sizes(38, 33_963, 3_992), sizes(18, 18_389, 4_519))
+        // At the same time, as a refresh fetches them.
         repeat(2) {
-            assertEquals(33_963, importVod(db, api, source).count)
-            assertEquals(18_389, importSeries(db, api, source).count)
+            kotlinx.coroutines.coroutineScope {
+                val films = async { importVod(db, api, source).count }
+                val shows = async { importSeries(db, api, source).count }
+                assertEquals(33_963, films.await())
+                assertEquals(18_389, shows.await())
+            }
         }
         assertEquals(33_963L, db.read { it.one("SELECT COUNT(*) FROM movies WHERE source_id = ?", XTREAM_ID) { r -> r.getLong(0) } })
     }

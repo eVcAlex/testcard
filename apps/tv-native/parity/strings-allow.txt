@@ -61,3 +61,5 @@ rugby|six nations|\\bNRL\\b
 \\bNFHS\\b|high school
 # the Home hero's hint, left out on the TV to keep the hero clean (2026-12): holding OK on a card still opens its options
 Hold for more options
+Press again to remove
+Check automatically: ${update.auto ? "On" : "Off"}

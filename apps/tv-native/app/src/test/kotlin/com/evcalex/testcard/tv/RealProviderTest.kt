@@ -103,12 +103,30 @@ class RealProviderTest {
         Screens.press(rule, listOf(Key.DirectionDown), settleMs = 800)
         Screens.shoot(rule, "provider-13a-settings")
         Screens.press(rule, listOf(Key.DirectionCenter), settleMs = 800)
-        Screens.press(rule, listOf(Key.DirectionRight, Key.DirectionRight, Key.DirectionCenter), settleMs = 800)
+        Screens.press(rule, listOf(Key.DirectionDown, Key.DirectionDown, Key.DirectionCenter), settleMs = 800)
         Screens.shoot(rule, "provider-13-settings-home")
         org.junit.Assert.assertEquals(com.evcalex.testcard.core.db.HomeFocus.Watch, app.homeFocus)
         Screens.back(rule, 800)
         Screens.shoot(rule, "provider-13b-settings-back")
-        Screens.openSection(rule, -4, settleMs = 1500)
+        // Sources: a row per source (OK on one opens its actions in a dialog window, which this harness's keys do not reach).
+        Screens.press(rule, listOf(Key.DirectionUp, Key.DirectionCenter), settleMs = 1500)
+        Screens.shoot(rule, "provider-13c-settings-sources")
+        Screens.back(rule, 800)
+        // Account and updates, the last row, five down from Sources.
+        Screens.press(rule, listOf(Key.DirectionDown, Key.DirectionDown, Key.DirectionDown, Key.DirectionDown, Key.DirectionDown, Key.DirectionCenter), settleMs = 1000)
+        Screens.shoot(rule, "provider-13e-settings-account")
+        Screens.back(rule, 800)
+        // Back to pages already visited (Settings is one right of Series): they are kept built, so OK on the tab shows the page at once.
+        for ((steps, name) in listOf(-2 to "movies", 1 to "series", -2 to "live", 2 to "series")) {
+            Screens.back(rule)
+            Screens.press(rule, if (steps >= 0) List(steps) { Key.DirectionRight } else List(-steps) { Key.DirectionLeft })
+            val at = System.nanoTime()
+            Screens.press(rule, listOf(Key.DirectionCenter), settleMs = 0)
+            rule.waitForIdle()
+            println("Switched to $name in ${(System.nanoTime() - at) / 1_000_000}ms")
+        }
+        Screens.shoot(rule, "provider-13f-series-again")
+        Screens.openSection(rule, -3, settleMs = 1500)
         // The hero asks for the focused film's details after a short rest, timed on Compose's clock, which this harness only moves when told.
         val before = runBlocking { app.db.read { c -> c.one("SELECT COUNT(*) FROM movies WHERE details_fetched_at IS NOT NULL") { r -> r.getLong(0) } } }!!
         rule.mainClock.advanceTimeBy(1000)

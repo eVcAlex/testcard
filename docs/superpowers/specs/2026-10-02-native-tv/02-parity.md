@@ -106,6 +106,7 @@ Paths: `m/` = `apps/mobile/`, `c/` = `packages/core/src/`, `s/` = `packages/sync
 - **IMP-01 Catalogue import** (`c/db/importCatalogue.ts`).
   - M3U: one streaming fetch and parse splits entries into live and VOD (`classifyEntry`); VOD is removed from live.
   - Xtream: categories, then streams with 4 requests at a time; then VOD and series, best-effort.
+  - *Native TV:* live streams are asked for in one `get_live_streams` reply, grouped by category, and only if the provider will not send them that way (or they run past 6 million characters, about 20,000 streams) one category at a time. Films and series are fetched at the same time, still one category at a time (a whole catalogue in one reply is too much for a TV's memory), with their progress reported films first. A real panel of 96 live categories went from 19 s to under 1 s for live TV, and from 33 s to 13 s for a whole refresh.
   - Diff-merge only (no deletes); unchanged rows are not rewritten; `last_refreshed_at` is stamped.
   - Ids are deterministic (`groupVariants` NUL-joined keys; U+0001 stored on Android).
 - **IMP-02 Setup screen** (`m/src/ui/SetupOverlay.tsx`, `state/setup.ts`). It covers the app on the first sync, during **any** import, and for the launch catch-up (shown at least 0.7 s, at most 10 s).
@@ -382,6 +383,7 @@ Paths: `m/` = `apps/mobile/`, `c/` = `packages/core/src/`, `s/` = `packages/sync
 
 - **SET-01 Settings tab** (gear; an accent dot when an update is available). Panes: Sources, Hidden, Profiles, Captions, Account and updates. The pane follows the menu focus.
   - *Native TV:* laid out as on Apple TV instead: one list of large rows (Sources, Home, Hidden, Profiles, Captions, Account and updates), each saying what it is set to now ("1 source · updated 2 min ago", "Films & series", "Nothing hidden", "Off", "This TV only · update available"). OK opens the pane as a page of its own with the remote on its first control; Back returns to the row it was opened from. Moving down the list builds no pane.
+  - *Native TV:* every page is rows of the same kind (the remote only goes up and down): Sources has a row per source, its kind, what it holds, its account and any problem under the name, and OK on it offers Refresh now (Try again after a failure), Edit and Remove, Remove asking once more ("Keep it" first). Add source, Add with a code and Refresh all follow. Home is its three choices with a tick on the one in use, which the remote starts on. Hidden is a lazy list, OK on a row shows it again and the remote stays at that place. Account and updates is grouped rows (Account, Live TV, Updates) with On/Off values.
 - **SET-02 Hidden pane.** Each entry shows its label, kind ("Live TV category" / "Movies category" / "Series category" / "Channel") and the source name when there are several sources, with **Show again**. Empty text: "Nothing is hidden…".
 - **SET-03 Captions pane.** Groups: When (On for films and episodes: "Only when I turn them on" / "Always"; Language: Any plus 19 languages) and Look (Size, Text colour, Background, Text edge). Each opens a choice list with a live preview beside it. Device-only, per profile.
 - **SET-04 Account and updates.**
@@ -413,6 +415,7 @@ Which settings are TV-only and which are shared:
   The Search icon and the sections sit centred in one quiet capsule. The active tab sits on a soft pill; the focused tab is a solid white pill with dark ink. The active tab is preferred focus.
   - **Native-only motion (not in the React Native app).** Focus eases: a focused poster or channel card grows 10% with a shadow and only then shows its name; buttons grow 6%; colours fade in 140 ms. A sideways row glides under a focus held at its left edge (`PivotRowSpec`); the landing page's own row alignment is kept from fighting the platform's TV pivot (`GentleSpec`).
 - **TVUX-02 Sections stay alive.** A section is drawn the first time it is opened and keeps its scroll, focus and open category.
+  - *Native TV:* Home, Live TV, Movies and Series stay built once opened (Search and Settings start afresh); one not showing is laid out but not placed, so it is not drawn, the remote cannot reach it, its Back handlers are parked and it is told it is not showing. Going back to one takes a frame instead of building its rows and art again. A page kept while the source or Home's order changed shows nothing of the old rows. Another profile starts them afresh.
 - **TVUX-03 Overlays.** Detail pages and the player cover the shell. On return, focus goes back to the opener (retried at 0, 120, 300 and 600 ms).
 - **TVUX-04 Back, everywhere.** Each Back closes the innermost thing open, in this order:
   - **Sheets, pickers and the PIN pad** close.

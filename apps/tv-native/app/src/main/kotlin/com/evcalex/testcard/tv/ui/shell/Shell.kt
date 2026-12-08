@@ -1,6 +1,9 @@
 package com.evcalex.testcard.tv.ui.shell
 
+import androidx.activity.OnBackPressedDispatcher
+import androidx.activity.OnBackPressedDispatcherOwner
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,7 +14,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.graphics.Color
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -22,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.evcalex.testcard.core.nowMs
@@ -99,6 +106,15 @@ class Browsing(val mode: String?, val set: (String?) -> Unit)
 /** A second back press within this long leaves the app. */
 private const val EXIT_WINDOW_MS = 2500L
 
+/** The sections kept built once visited; Search and Settings are cheap and start afresh each time. */
+private val KEPT = setOf(Section.Home, Section.Live, Section.Movies, Section.Series)
+
+/** Measured, so a kept section is ready the moment it is shown, but never placed: not drawn and out of the remote's reach. */
+private val NotPlaced = Modifier.layout { measurable, constraints ->
+    measurable.measure(constraints)
+    layout(0, 0) {}
+}
+
 private val SECTIONS = listOf(Section.Home, Section.Live, Section.Movies, Section.Series)
 
 /**
@@ -135,6 +151,16 @@ fun Shell(app: AppController, update: UpdateState, content: ShellContent, exit: 
         }
     }
     val holder = rememberSaveableStateHolder()
+    // The main sections visited so far, kept built (see where they are drawn); another profile starts them afresh.
+    val kept = remember(app.profile.id) { mutableStateListOf<Section>() }
+    val backOwner = checkNotNull(LocalOnBackPressedDispatcherOwner.current)
+    // Where a section that is not showing registers its Back handlers: nothing ever presses Back there.
+    val parkedBack = remember(backOwner) {
+        object : OnBackPressedDispatcherOwner {
+            override val onBackPressedDispatcher = OnBackPressedDispatcher()
+            override val lifecycle get() = backOwner.lifecycle
+        }
+    }
 
     val sourceNames = remember(sourceId, sources) {
         if (sourceId == null && sources.count { it.movies + it.series > 0 } > 1) sources.associate { it.id to it.name } else null
@@ -202,9 +228,29 @@ fun Shell(app: AppController, update: UpdateState, content: ShellContent, exit: 
         // The shell stays composed under the player and the detail pages, so Back returns to the same scroll position and
         // highlighted poster; it takes no focus while covered.
         Box(Modifier.fillMaxSize().then(if (covered) Modifier.focusProperties { canFocus = false } else Modifier)) {
+            // The main sections stay built once visited, so going back to one is instant rather than building its rows and art
+            // again (seconds on a Fire TV Stick). The others are laid out but not placed: nothing is drawn, the remote cannot
+            // reach them, their Back handlers are parked, and they are told they are not showing, which pauses their work.
+            if (section in KEPT && section !in kept) kept.add(section)
+            val built = if (section in KEPT) kept.toList() else kept.toList() + section
             Box(Modifier.fillMaxSize()) {
-                holder.SaveableStateProvider(section.name) {
-                    content.section(section, SectionContext(app, sourceId, !covered, backToTop, actions, sourceNames, Browsing(browsing) { browsing = it }, searchPing, focusNav = { runCatching { tabFocus.getValue(section).requestFocus() } }, goToCategory = goTo, consumeGoTo = { goTo = null }))
+                for (each in built) key(each) {
+                    val shown = each == section
+                    Box(Modifier.fillMaxSize().then(if (shown) Modifier else NotPlaced)) {
+                        CompositionLocalProvider(LocalOnBackPressedDispatcherOwner provides if (shown) backOwner else parkedBack) {
+                            holder.SaveableStateProvider(each.name) {
+                                content.section(
+                                    each,
+                                    SectionContext(
+                                        app, sourceId, shown && !covered, backToTop, actions, sourceNames,
+                                        if (shown) Browsing(browsing) { browsing = it } else Browsing(null) {}, searchPing,
+                                        focusNav = { runCatching { tabFocus.getValue(each).requestFocus() } },
+                                        goToCategory = if (shown) goTo else null, consumeGoTo = { goTo = null },
+                                    ),
+                                )
+                            }
+                        }
+                    }
                 }
             }
             // The nav bar floats over the page so the Movies and Series art can run behind it.

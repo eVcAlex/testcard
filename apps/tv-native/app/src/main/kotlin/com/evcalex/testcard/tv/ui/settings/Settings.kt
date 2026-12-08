@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -45,6 +47,8 @@ import com.evcalex.testcard.tv.AppController
 import com.evcalex.testcard.tv.ui.components.AppButton
 import com.evcalex.testcard.tv.ui.components.AppText
 import com.evcalex.testcard.tv.ui.components.Focusable
+import com.evcalex.testcard.tv.ui.components.Glyph
+import com.evcalex.testcard.tv.ui.components.GlyphIcon
 import com.evcalex.testcard.tv.ui.components.MenuRow
 import com.evcalex.testcard.tv.ui.components.Modal
 import com.evcalex.testcard.tv.ui.components.trapFocus
@@ -168,26 +172,49 @@ internal fun PaneColumn(content: @Composable () -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 8.dp, end = 44.dp, top = 40.dp, bottom = 60.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) { content() }
 }
 
-/** A lower-key button for a row of controls that isn't the page's main action: smaller than the standard button. */
+/** How wide a settings page's rows grow: past this a row is too long to read across. */
+internal const val ROW_W = 1240
+
+/** A line under a row's label; a warning one is red. */
+internal class RowLine(val text: String, val warn: Boolean = false)
+
+/** A small heading over a group of rows on a settings page. */
 @Composable
-internal fun SmallButton(label: String, onClick: () -> Unit, primary: Boolean = false, muted: Boolean = false, enabled: Boolean = true, dimmed: Boolean = false) {
-    Focusable(
-        onClick, Modifier.alpha(if (enabled && !dimmed) 1f else 0.5f), CircleShape, enabled = enabled, ring = !muted,
-        background = if (primary) Palette.accent else if (muted) Color.Transparent else Palette.card,
-        focusedBackground = if (muted) Color(0x1AF0745C) else if (primary) Palette.accent else Palette.card,
-    ) { focused ->
-        Box(Modifier.then(if (muted) Modifier.border(2.dp, if (focused) Palette.fault else Palette.border, CircleShape) else Modifier).padding(horizontal = 26.dp, vertical = 14.dp)) {
-            AppText(label, 22, if (primary) Palette.accentInk else if (muted) Palette.muted else Palette.foreground, FontWeight.SemiBold, maxLines = 1)
-        }
-    }
+internal fun GroupLabel(text: String) {
+    AppText(text.uppercase(), 18, Palette.faint, FontWeight.SemiBold, Modifier.padding(start = 6.dp, top = 8.dp), letterSpacing = 2f)
 }
 
+/**
+ * One row of a settings page: what it is on the left, with any lines under it, what it is set to on the right, then a tick
+ * (the chosen one of a set) or an arrow (OK opens more). The whole row is the control, so the remote only goes up and down.
+ */
 @Composable
-internal fun Card(modifier: Modifier = Modifier, failed: Boolean = false, content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
-    Row(
-        modifier.fillMaxWidth().background(Palette.raised, RoundedCornerShape(16.dp)).border(1.dp, if (failed) Color(0x59F0745C) else Palette.border, RoundedCornerShape(16.dp)).padding(24.dp),
-        horizontalArrangement = Arrangement.spacedBy(32.dp), verticalAlignment = Alignment.CenterVertically,
-    ) { content() }
+internal fun ValueRow(
+    label: String,
+    onClick: () -> Unit,
+    value: String = "",
+    lines: List<RowLine> = emptyList(),
+    valueWarn: Boolean = false,
+    checked: Boolean = false,
+    arrow: Boolean = false,
+    focusRequester: FocusRequester? = null,
+) {
+    Focusable(
+        onClick, Modifier.widthIn(max = ROW_W.dp).fillMaxWidth().heightIn(min = 76.dp), RoundedCornerShape(16.dp),
+        focusRequester = focusRequester, ring = false,
+        background = Palette.raised, focusedBackground = Palette.foreground, contentAlignment = Alignment.CenterStart,
+    ) { focused ->
+        val soft = Palette.background.copy(alpha = 0.7f)
+        Row(Modifier.fillMaxWidth().padding(horizontal = 26.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                AppText(label, 26, if (focused) Palette.background else Palette.foreground, FontWeight.Medium, maxLines = 1)
+                for (line in lines) AppText(line.text, 21, if (focused) soft else if (line.warn) Palette.fault else Palette.muted, maxLines = 2)
+            }
+            if (value != "") AppText(value, 22, if (focused) soft else if (valueWarn) Palette.fault else Palette.muted, maxLines = 1)
+            if (checked) GlyphIcon(Glyph.Check, if (focused) Palette.background else Palette.accent, 28.dp)
+            else if (arrow) GlyphIcon(Glyph.ChevronRight, if (focused) Palette.background else Palette.faint, 26.dp)
+        }
+    }
 }
 
 // ---- Sources
@@ -209,6 +236,7 @@ internal fun Chip(label: String, on: Boolean, onClick: () -> Unit, focusRequeste
 // ---- Home
 
 /** What Home leads with (native TV only): live TV, films and series, or whichever this profile watches more. */
+@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 @Composable
 internal fun HomePane(app: AppController) {
     val chosen = app.homeFocus
@@ -216,17 +244,20 @@ internal fun HomePane(app: AppController) {
     val resolved by androidx.compose.runtime.produceState<HomeFocus?>(null, chosen, app.version) { value = app.db.read { it.resolveHomeFocus(chosen) } }
     PaneColumn {
         AppText("Home", 40, Palette.foreground, FontWeight.Bold)
-        AppText("Choose what Home shows first. Live TV and films and series are always there; this sets the order.", 24, Palette.muted)
-        Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            for (focus in HomeFocus.entries) Chip(focus.label, chosen == focus, { app.changeHomeFocus(focus) })
+        AppText("Choose what Home shows first. Live TV and films and series are always there; this sets the order.", 22, Palette.muted)
+        // The remote starts on the choice in use.
+        val current = remember { FocusRequester() }
+        Column(Modifier.focusProperties { enter = { current } }.focusGroup(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            for (focus in HomeFocus.entries) {
+                val line = when (focus) {
+                    HomeFocus.Auto -> "Leads with what you have watched more in the last $HOME_FOCUS_DAYS days, and with live TV when it's even." +
+                        (if (chosen == HomeFocus.Auto) resolved?.let { " Right now that's ${if (it == HomeFocus.Live) "live TV" else "films and series"}." } ?: "" else "")
+                    HomeFocus.Live -> "Your recent and favourite channels first, then what's on now in Entertainment, Sports and News."
+                    HomeFocus.Watch -> "Continue watching, My list and what's new first, then your channels."
+                }
+                ValueRow(focus.label, { app.changeHomeFocus(focus) }, lines = listOf(RowLine(line)), checked = chosen == focus, focusRequester = if (chosen == focus) current else null)
+            }
         }
-        val line = when (chosen) {
-            HomeFocus.Auto -> "Automatic leads with what you have watched more in the last $HOME_FOCUS_DAYS days, and with live TV when it's even. " +
-                (resolved?.let { "Right now that's ${if (it == HomeFocus.Live) "live TV" else "films and series"}." } ?: "")
-            HomeFocus.Live -> "Your recent and favourite channels first, then what's on now in Entertainment, Sports and News, then films and series."
-            HomeFocus.Watch -> "Continue watching, My list and what's new first, then your channels."
-        }
-        AppText(line, 22, Palette.faint, modifier = Modifier.width(1000.dp))
     }
 }
 
@@ -246,42 +277,43 @@ internal fun AccountPane(app: AppController) {
     val version = remember { runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "0" }
     PaneColumn {
         AppText("Account and updates", 40, Palette.foreground, FontWeight.Bold)
-        Card {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                AppText(status.email ?: if (app.localMode) "No account: your sources are on this TV only" else "Signed out", 26, Palette.foreground, FontWeight.Medium, maxLines = 2)
-                status.lastSyncedAt?.let { AppText("✓ Synced ${ago(it)}", 22, Palette.faint) }
-            }
-            if (app.localMode && status.account != com.evcalex.testcard.core.sync.SyncAccount.SignedIn) Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                SmallButton("Sign in or create an account", { app.leaveLocalMode() }, primary = true)
-            } else Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                SmallButton("Sync now", { scope.launch { withContext(Dispatchers.Default) { app.sync.triggerNow() } } })
-                SmallButton("Sign out", { confirmingSignOut = true })
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            GroupLabel("Account")
+            if (app.localMode && status.account != com.evcalex.testcard.core.sync.SyncAccount.SignedIn) {
+                ValueRow("Sign in or create an account", { app.leaveLocalMode() }, value = "This TV only", lines = listOf(RowLine("Keeps your sources and profiles on all your devices.")), arrow = true)
+            } else {
+                ValueRow(
+                    "Sync now", { scope.launch { withContext(Dispatchers.Default) { app.sync.triggerNow() } } },
+                    value = status.lastSyncedAt?.let { "Synced ${ago(it)}" } ?: "", lines = listOf(RowLine(status.email ?: "Signed out")),
+                )
+                ValueRow("Sign out", { confirmingSignOut = true }, arrow = true)
             }
         }
-        Card {
-            AppText("Live TV: switch to another feed when a channel buffers", 24, Palette.muted, modifier = Modifier.weight(1f))
-            SmallButton(if (app.switchOnBuffering) "On" else "Off", { app.changeSwitchOnBuffering(!app.switchOnBuffering) })
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            GroupLabel("Live TV")
+            ValueRow(
+                "Switch feeds when a channel buffers", { app.changeSwitchOnBuffering(!app.switchOnBuffering) },
+                value = if (app.switchOnBuffering) "On" else "Off", lines = listOf(RowLine("Moves to another source's feed of the same channel.")),
+            )
         }
         val update = app.updates
-        Card {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            GroupLabel("Updates")
+            val failed = update.phase == UpdatePhase.Error && update.error != null
             val line = when {
-                update.phase == UpdatePhase.Error && update.error != null -> "Couldn't ${if (update.available != null) "update" else "check for updates"}. ${plainReason(update.error!!, "the update server")}"
+                failed -> "Couldn't ${if (update.available != null) "update" else "check for updates"}. ${plainReason(update.error!!, "the update server")}"
                 update.phase == UpdatePhase.Downloading -> "Downloading ${Math.round(update.progress * 100)}%"
                 update.phase == UpdatePhase.Checking -> "Checking for updates..."
                 update.available != null -> "Version ${update.available!!.versionName} is available."
                 update.checked -> "You are up to date."
                 else -> "Not checked yet."
             }
-            AppText("Testcard $version  ·  $line", 24, if (update.phase == UpdatePhase.Error) Palette.fault else Palette.muted, modifier = Modifier.weight(1f))
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                SmallButton("Check automatically: ${if (update.auto) "On" else "Off"}", { update.changeAuto(!update.auto) })
-                SmallButton(
-                    if (update.available != null) "Update now" else "Check for updates", { if (update.available != null) update.showPrompt() else update.check() },
-                    // Dimmed while busy, not disabled: a disabled button gives up the remote's focus, which then jumped to the nav bar's search.
-                    // The updater ignores a press while it is already working.
-                    primary = update.available != null, dimmed = update.phase == UpdatePhase.Downloading || update.phase == UpdatePhase.Checking || update.phase == UpdatePhase.Installing,
-                )
-            }
+            // The updater ignores a press while it is already working, so the row stays focusable (a disabled one gives the remote away).
+            ValueRow(
+                if (update.available != null) "Update now" else "Check for updates", { if (update.available != null) update.showPrompt() else update.check() },
+                lines = listOf(RowLine("Testcard $version  ·  $line", warn = failed)),
+            )
+            ValueRow("Check automatically", { update.changeAuto(!update.auto) }, value = if (update.auto) "On" else "Off")
         }
     }
     if (confirmingSignOut) {
