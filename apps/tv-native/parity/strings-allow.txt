@@ -63,3 +63,4 @@ rugby|six nations|\\bNRL\\b
 Hold for more options
 Press again to remove
 Check automatically: ${update.auto ? "On" : "Off"}
+Xtream ${action} reply too large
