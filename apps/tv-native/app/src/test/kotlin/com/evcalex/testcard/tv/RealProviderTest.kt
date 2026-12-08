@@ -6,6 +6,7 @@ import com.evcalex.testcard.core.db.one
 import com.evcalex.testcard.core.sync.SourceDraft
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.launch
 import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
@@ -40,6 +41,26 @@ class RealProviderTest {
         val imported = System.currentTimeMillis() - started
         Screens.settle(rule, 5000)
         Screens.shoot(rule, "provider-01-home")
+        // A refresh while Live TV opens: the screen must not wait for the import (on a TV it once sat blank for a minute).
+        run {
+            fun texts() = rule.onAllNodes(androidx.compose.ui.test.hasText("", substring = true), useUnmergedTree = true).fetchSemanticsNodes().size
+            val refresh = app.scope.launch { app.refreshSource(app.sources.single().id) }
+            val at = System.currentTimeMillis()
+            Screens.openSection(rule, 1, settleMs = 100)
+            var shown = -1L
+            while (System.currentTimeMillis() - at < 180_000) {
+                Screens.settle(rule, 500)
+                val n = texts()
+                if (n > 25) { shown = System.currentTimeMillis() - at; break }
+            }
+            println("Live TV showed ${shown}ms into a refresh (refresh done: ${refresh.isCompleted})")
+            Screens.shoot(rule, "provider-01b-live-during-refresh")
+            org.junit.Assert.assertTrue("Live TV waited for the import", shown in 0..15_000)
+            runBlocking { refresh.join() }
+            Screens.back(rule, 800)
+            Screens.press(rule, listOf(Key.DirectionLeft), settleMs = 300)
+            Screens.press(rule, listOf(Key.DirectionCenter), settleMs = 3000)
+        }
         Screens.openSection(rule, 1)
         Screens.shoot(rule, "provider-02-live")
         Screens.press(rule, listOf(Key.DirectionDown, Key.DirectionDown), settleMs = 800)

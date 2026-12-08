@@ -6,6 +6,7 @@ import com.evcalex.testcard.core.db.one
 import com.evcalex.testcard.core.db.run
 import com.evcalex.testcard.core.guide.GuideImporter
 import com.evcalex.testcard.core.importing.CatalogueEvents
+import com.evcalex.testcard.core.importing.ImportWork
 import com.evcalex.testcard.core.importing.CatalogueSource
 import com.evcalex.testcard.core.importing.importCatalogue
 import com.evcalex.testcard.core.setup.ContentKind
@@ -19,6 +20,7 @@ import com.evcalex.testcard.core.xtream.XtreamApi
 import java.util.UUID
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private fun AppController.stage(sourceId: String, at: ImportStage) {
     val entry = progress[sourceId] ?: return
@@ -61,9 +63,10 @@ private suspend fun AppController.importSource(sourceId: String) {
     try {
         // A provider with more than one address: the one that answers is used for the import.
         if (servers.hasBackups(sourceId)) runCatching { servers.pickServer(sourceId) }
-        val api = if (source.kind == "xtream") XtreamApi({ logins.current(sourceId) }, http) else null
+        val api = if (source.kind == "xtream") XtreamApi({ logins.current(sourceId) }, http, parseOn = ImportWork) else null
         val afterLive = if (wants.movies) ImportStage.Movies else if (wants.series) ImportStage.Series else ImportStage.Saving
-        importCatalogue(db, source, api, http, object : CatalogueEvents {
+        // On the import threads, which give way to the screens: on a TV the import otherwise took every core for minutes.
+        withContext(ImportWork) { importCatalogue(db, source, api, http, object : CatalogueEvents {
             override fun live(phase: CatalogueEvents.Phase) { if (phase == CatalogueEvents.Phase.Done) stage(sourceId, afterLive) }
             override fun vod(phase: CatalogueEvents.Phase, movies: Int?, message: String?) {
                 if (phase == CatalogueEvents.Phase.Error) failed("movies", message ?: "The provider sent nothing back.")
@@ -73,7 +76,7 @@ private suspend fun AppController.importSource(sourceId: String) {
                 if (phase == CatalogueEvents.Phase.Error) failed("series", message ?: "The provider sent nothing back.")
                 stage(sourceId, if (phase == CatalogueEvents.Phase.Fetching) ImportStage.Series else ImportStage.Saving)
             }
-        })
+        }) }
         // Favourites, recents and progress that point at titles not imported yet were held back by the sync until they
         // exist. Now they do: sync straight away, so the app opens with its history in place.
         stage(sourceId, ImportStage.History)

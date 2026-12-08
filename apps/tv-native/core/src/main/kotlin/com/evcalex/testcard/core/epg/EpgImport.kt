@@ -7,9 +7,9 @@ import com.evcalex.testcard.core.db.changes
 import com.evcalex.testcard.core.db.exec
 import com.evcalex.testcard.core.db.query
 import com.evcalex.testcard.core.db.run
+import com.evcalex.testcard.core.importing.ImportBlocking
 import com.evcalex.testcard.core.importing.yieldBetweenSlices
 import java.io.InputStream
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.produce
 import kotlinx.coroutines.channels.trySendBlocking
 import kotlinx.coroutines.coroutineScope
@@ -119,7 +119,7 @@ suspend fun importEpg(
     var programmes = 0
     val oldest = nowMs() - KEEP_PAST_MS
     val furthest = if (horizonMs != null) nowMs() + horizonMs else Long.MAX_VALUE
-    val batches = produce(Dispatchers.IO, capacity = 2) {
+    val batches = produce(ImportBlocking, capacity = 2) {
         body.use {
             var buffer = ArrayList<Pending>()
             parseXmltv(it, { id -> id in channels }, matching?.let { m -> m::onChannel }, matching?.let { m -> m::onChannelsEnd }) { programme ->

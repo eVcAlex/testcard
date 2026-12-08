@@ -124,8 +124,11 @@ private fun <T> SQLiteConnection.build(kind: Kind, opts: HomeOptions, nameOf: (T
     val inGenre = if (titleGenres) "(c.genre = ? OR $a.genres LIKE '% ' || ? || ' %')" else "c.genre = ?"
     fun genreArgs(genre: String): Array<Any?> = (params + if (titleGenres) listOf(genre, genre) else listOf(genre)).toTypedArray()
     val genres = if (titleGenres) {
-        GENRE_LABELS.keys
-            .map { genre -> genre to (one("SELECT COUNT(*) $from WHERE ${(clean + inGenre).joinToString(" AND ")}", *genreArgs(genre)) { it.getLong(0) } ?: 0L) }
+        // Every genre counted in one pass over the series (the keys are our own words, so they are written into the SQL).
+        val keys = GENRE_LABELS.keys.toList()
+        val sums = keys.joinToString(", ") { genre -> "SUM(c.genre = '$genre' OR $a.genres LIKE '% $genre %')" }
+        val counts = one("SELECT $sums $from WHERE ${clean.joinToString(" AND ")}", *params.toTypedArray()) { row -> keys.indices.map { if (row.isNull(it)) 0L else row.getLong(it) } } ?: keys.map { 0L }
+        keys.zip(counts)
             .filter { it.second > 0 }
             .sortedByDescending { it.second }
             .map { it.first }

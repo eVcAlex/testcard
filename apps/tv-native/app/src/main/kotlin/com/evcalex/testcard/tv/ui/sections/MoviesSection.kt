@@ -60,6 +60,8 @@ fun MoviesSection(ctx: SectionContext) {
             }
         }
     }
+    // Nothing yet while a source is still importing reads as loading, not as "No movies yet".
+    if (mode != BROWSE && rows != null && rows.isEmpty() && app.sources.any { it.refreshing && it.movies == 0 && (sourceId == null || it.id == sourceId) }) { EmptyNote(STILL_LOADING); return }
     if (mode == BROWSE || (rows != null && rows.isEmpty())) { MoviesBrowse(ctx, tick.intValue); return }
     if (rows == null) { Loading(); return }
     val actions = ctx.actions

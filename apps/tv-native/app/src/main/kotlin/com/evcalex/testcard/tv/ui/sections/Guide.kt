@@ -90,6 +90,7 @@ import com.evcalex.testcard.tv.ui.browse.Pinning
 import com.evcalex.testcard.tv.ui.components.ActionGlyph
 import com.evcalex.testcard.tv.ui.components.AppText
 import com.evcalex.testcard.tv.ui.components.ChannelLogo
+import com.evcalex.testcard.tv.ui.components.GuideSkeleton
 import com.evcalex.testcard.tv.ui.components.DetailAction
 import com.evcalex.testcard.tv.ui.components.Focusable
 import com.evcalex.testcard.tv.ui.components.Glyph
@@ -170,7 +171,13 @@ fun GuideScreen(ctx: SectionContext) {
     var tick by remember { mutableIntStateOf(0) }
 
     // The lists to pick from, null until read: favourites, recents, every category, then all.
-    val lists by produceState<List<GuideList>?>(null, app.version, app.catalogue, app.sources, sourceId, tick) {
+    // What the rail and grid showed last time stay up while they are read again, so coming back to Live TV (or a refresh
+    // finishing) never blanks the screen. On a TV mid-import the read can wait a while.
+    val listsKey = "live-lists|${sourceId ?: ""}"
+    val channelsKey = "live-channels|${sourceId ?: ""}"
+    @Suppress("UNCHECKED_CAST") val cachedLists = app.rowsCache[listsKey] as List<GuideList>?
+    @Suppress("UNCHECKED_CAST") val cachedChannels = app.rowsCache[channelsKey] as Pair<String, List<ChannelRow>>?
+    val lists by produceState(cachedLists, app.version, app.catalogue, app.sources, sourceId, tick) {
         // With several sources and none picked in the nav bar, each source is its own section of the rail: nothing is merged.
         val bySource = if (sourceId == null) app.sources.filter { it.channels > 0 }.takeIf { it.size > 1 } else null
         val categories = if (bySource != null) emptyList() else app.memoByCatalogue("live-categories", sourceId) { it.listCategories(sourceId).browsable() }
@@ -187,7 +194,7 @@ fun GuideScreen(ctx: SectionContext) {
         val pinOrder = app.db.read { c -> c.pinnedCategoryIds(CategoryKind.Live).toList() }
         fun <T> pinnedFirst(items: List<T>, idOf: (T) -> String): List<T> = items.sortedBy { item -> pinOrder.indexOf(idOf(item)).let { if (it < 0) Int.MAX_VALUE else it } }
         fun mark(label: String) = RailMark.Letters(railLetters(label))
-        value = buildList {
+        value = buildList<GuideList> {
             add(GuideList("favourites", "Favourites", favourites, RailMark.Icon(Glyph.Star)))
             add(GuideList("recent", "Recently watched", recents, RailMark.Icon(Glyph.Restart)))
             if (bySource != null) for (source in bySource) {
@@ -211,7 +218,7 @@ fun GuideScreen(ctx: SectionContext) {
                 for (c in ordered) if (c.id !in pinOrder) add(GuideList(c.id, c.label, c.count, mark(c.label), if (!sectioned) null else if (live.isNotEmpty() || tidy.isNotEmpty() || facets.isNotEmpty()) PROVIDER_SECTION else "Categories"))
                 add(GuideList("all", "All channels", categories.sumOf { it.count }, RailMark.Letters("All")))
             }
-        }
+        }.also { app.rowsCache[listsKey] = it }
     }
     var listId by rememberSaveable { mutableStateOf<String?>(null) }
     val shownList: String? = lists?.let { all ->
@@ -224,8 +231,8 @@ fun GuideScreen(ctx: SectionContext) {
     // The starting list is chosen once: adding a first favourite must not swap the grid under the remote.
     LaunchedEffect(shownList) { if (listId == null && shownList != null) listId = shownList }
     // The list the channels below were read for, so a list just picked can wait for its channels.
-    var channelsFor by remember { mutableStateOf<String?>(null) }
-    val channels by produceState<List<ChannelRow>?>(null, app.version, shownList, sourceId, tick) {
+    var channelsFor by remember { mutableStateOf(cachedChannels?.first?.takeIf { it == shownList }) }
+    val channels by produceState(cachedChannels?.takeIf { it.first == shownList }?.second, app.version, shownList, sourceId, tick) {
         val id = shownList ?: return@produceState
         value = app.db.read { c ->
             when (id) {
@@ -240,6 +247,7 @@ fun GuideScreen(ctx: SectionContext) {
                     ?: c.browseChannels(categoryId = id, limit = ALL_CHANNELS_MOST, sourceId = sourceId)
             }
         }
+        value?.let { app.rowsCache[channelsKey] = id to it }
         channelsFor = id
     }
 
@@ -393,7 +401,7 @@ fun GuideScreen(ctx: SectionContext) {
     }
 
     val all = lists
-    if (all == null || channels == null) { Box(Modifier.fillMaxSize()); return }
+    if (all == null || channels == null) { GuideSkeleton(); return }
     if (all.all { it.count == 0 }) {
         EmptyNote(if (sourceId != null) NOTHING_FROM_SOURCE else "Sources that sync from your account load here. Open Sources to see progress.")
         return

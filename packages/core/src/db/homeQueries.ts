@@ -133,9 +133,15 @@ function build<T extends { readonly id: string; readonly name: string }>(db: Dat
   // A series also has its own genres (series.genres), since providers file most series under catch-alls like "SERIES".
   const titleGenres = kind.table === "series";
   const inGenre = titleGenres ? `(c.genre = @genre OR ${a}.genres LIKE '% ' || @genre || ' %')` : "c.genre = @genre";
+  // Every genre counted in one pass over the series (the keys are our own words, so they are written into the SQL).
+  const counted = () => {
+    const keys = Object.keys(GENRE_LABELS);
+    const sums = keys.map((genre, index) => `SUM(c.genre = '${genre}' OR ${a}.genres LIKE '% ${genre} %') AS g${index}`).join(", ");
+    const row = db.prepare(`SELECT ${sums} ${from} WHERE ${clean.join(" AND ")}`).get(params) as Record<string, number | null>;
+    return keys.map((genre, index) => ({ genre, n: row[`g${index}`] ?? 0 }));
+  };
   const genres = titleGenres
-    ? Object.keys(GENRE_LABELS)
-        .map((genre) => ({ genre, n: (db.prepare(`SELECT COUNT(*) AS n ${from} WHERE ${[...clean, inGenre].join(" AND ")}`).get({ ...params, genre }) as { n: number }).n }))
+    ? counted()
         .filter((row) => row.n > 0)
         .sort((x, y) => y.n - x.n)
     : (db

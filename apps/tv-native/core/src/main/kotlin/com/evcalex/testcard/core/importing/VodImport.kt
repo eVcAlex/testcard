@@ -24,7 +24,6 @@ import com.evcalex.testcard.core.xtream.fetchSeriesDetails
 import com.evcalex.testcard.core.xtream.fetchSeriesList
 import com.evcalex.testcard.core.xtream.fetchVodCategories
 import com.evcalex.testcard.core.xtream.fetchVodDetails
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
@@ -45,7 +44,7 @@ internal suspend fun keysFor(db: Db, table: String, sourceId: String, providerHo
     val trusted = sample != null && keyOf(sample.second) == stored[sample.first]
 
     val keys = HashMap<String, String>()
-    withContext(Dispatchers.Default) {
+    withContext(ImportWork) {
         for (page in pages) {
             for ((id, providerId) in page) {
                 val kept = if (trusted) stored[id] else null
@@ -212,7 +211,7 @@ suspend fun ensureSeriesEpisodes(db: Db, api: XtreamApi, providerHost: String, s
     val series = XSeries(row.id, row.sourceId, row.categoryId, row.providerSeriesId, row.name, null, null, null)
     val details = api.fetchSeriesDetails(series)
     val host = normalizeProviderHost(providerHost)
-    val episodeKeys = withContext(Dispatchers.Default) { details.episodes.associate { it.id to sha1Hex("$host|${it.providerEpisodeId}") } }
+    val episodeKeys = withContext(ImportWork) { details.episodes.associate { it.id to sha1Hex("$host|${it.providerEpisodeId}") } }
     db.transaction { connection ->
         connection.run("DELETE FROM episodes WHERE series_id = ?", seriesId)
         connection.run("DELETE FROM seasons WHERE series_id = ?", seriesId)
@@ -287,9 +286,9 @@ suspend fun importM3uVod(db: Db, sourceId: String, playlistUrl: String, catalog:
         }
     }
 
-    val movieKeys = withContext(Dispatchers.Default) { movies.values.associate { it.id to remoteKeyForPlaylistItem(playlistUrl, "movie|${it.key}") } }
-    val seriesKeys = withContext(Dispatchers.Default) { series.values.associate { it.id to remoteKeyForPlaylistItem(playlistUrl, "series|${it.key}") } }
-    val episodeKeys = withContext(Dispatchers.Default) { episodes.values.associate { it.id to remoteKeyForPlaylistItem(playlistUrl, "episode|${it.key}") } }
+    val movieKeys = withContext(ImportWork) { movies.values.associate { it.id to remoteKeyForPlaylistItem(playlistUrl, "movie|${it.key}") } }
+    val seriesKeys = withContext(ImportWork) { series.values.associate { it.id to remoteKeyForPlaylistItem(playlistUrl, "series|${it.key}") } }
+    val episodeKeys = withContext(ImportWork) { episodes.values.associate { it.id to remoteKeyForPlaylistItem(playlistUrl, "episode|${it.key}") } }
 
     val upsertMovieCategory = categoryUpsert("movie_categories", replaceAlways = true)
     val upsertSeriesCategory = categoryUpsert("series_categories", replaceAlways = true)

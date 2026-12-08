@@ -376,6 +376,23 @@ fun DetailActions(
 }
 
 /** A grey outline of the landing page shown while the rows are built for the first time, so the screen has its shape straight away. */
+/** Live TV before its first read: the rail and a few channel rows, pulsing, in place of a blank screen. */
+@Composable
+fun GuideSkeleton() {
+    val pulse by androidx.compose.animation.core.rememberInfiniteTransition(label = "skeleton").animateFloat(
+        0.5f, 1f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(550, easing = androidx.compose.animation.core.FastOutSlowInEasing), androidx.compose.animation.core.RepeatMode.Reverse), label = "pulse",
+    )
+    Column(Modifier.fillMaxSize().padding(start = 64.dp, end = 64.dp, top = 132.dp).alpha(pulse), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Box(Modifier.size(360.dp, 30.dp).background(Palette.cardActive, RoundedCornerShape(10.dp)))
+        repeat(7) {
+            Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                Box(Modifier.size(300.dp, 96.dp).background(Palette.cardActive, RoundedCornerShape(12.dp)))
+                Box(Modifier.weight(1f).height(96.dp).background(Palette.card, RoundedCornerShape(12.dp)))
+            }
+        }
+    }
+}
+
 @Composable
 fun HomeSkeleton() {
     val pulse by androidx.compose.animation.core.rememberInfiniteTransition(label = "skeleton").animateFloat(

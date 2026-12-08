@@ -5,6 +5,7 @@ import com.evcalex.testcard.core.db.one
 import com.evcalex.testcard.core.db.query
 import com.evcalex.testcard.core.db.run
 import com.evcalex.testcard.core.epg.importEpg
+import com.evcalex.testcard.core.importing.ImportWork
 import com.evcalex.testcard.core.epg.importGuideFile
 import com.evcalex.testcard.core.normalise.jsTrim
 import com.evcalex.testcard.core.nowMs
@@ -210,7 +211,8 @@ class GuideImporter(
                             while (busy()) delay(5000)
                             // Read again when its turn comes: the source may have changed or gone while it waited.
                             val current = guideSources().firstOrNull { it.id == source.id } ?: return@withLock
-                            importOne(current)
+                            // On the import threads: a guide is megabytes to parse, and the screens come first.
+                            withContext(ImportWork) { importOne(current) }
                             guides.forget()
                             onImported()
                         } catch (error: Exception) {

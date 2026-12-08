@@ -18,7 +18,6 @@ import com.evcalex.testcard.core.xtream.XCategory
 import com.evcalex.testcard.core.xtream.XtreamApi
 import com.evcalex.testcard.core.xtream.jsString
 import com.evcalex.testcard.core.xtream.mapCategories
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -81,7 +80,7 @@ suspend fun importLive(db: Db, api: XtreamApi, sourceId: String, onProgress: (do
     var fetched = 0
     val pages = fetchAll(categories) { category ->
         val reply = api.call("get_live_streams", mapOf("category_id" to category.providerId), explain = true)
-        (category to withContext(Dispatchers.Default) { xtreamChannels(reply, sourceId, category) }).also { onProgress(++fetched, categories.size) }
+        (category to withContext(ImportWork) { xtreamChannels(reply, sourceId, category) }).also { onProgress(++fetched, categories.size) }
     }
     // Numbered from 1 in every category by many panels: give back the numbers of the provider's full list.
     val numbered = numberAcrossCategories(pages.map { it.second })

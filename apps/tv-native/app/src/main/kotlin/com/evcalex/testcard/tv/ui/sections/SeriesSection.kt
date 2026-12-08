@@ -55,6 +55,8 @@ fun SeriesSection(ctx: SectionContext) {
             }
         }
     }
+    // Nothing yet while a source is still importing reads as loading, not as "No series yet".
+    if (mode != BROWSE && rows != null && rows.isEmpty() && app.sources.any { it.refreshing && it.series == 0 && (sourceId == null || it.id == sourceId) }) { EmptyNote(STILL_LOADING); return }
     if (mode == BROWSE || (rows != null && rows.isEmpty())) { SeriesBrowse(ctx, tick.intValue); return }
     if (rows == null) { Loading(); return }
     val actions = ctx.actions

@@ -8,6 +8,7 @@ import com.evcalex.testcard.core.sync.XtreamLogin
 import com.evcalex.testcard.core.sync.await
 import java.net.SocketTimeoutException
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -52,7 +53,8 @@ private fun JsonElement?.positiveNumber(): Double? {
  * The provider's `player_api.php`, with the login added to every call. Never logs or throws a URL: it carries the login.
  * `loginOf` is asked on every call, so a backup server taking over is used from the next request.
  */
-class XtreamApi(private val loginOf: () -> XtreamLogin, http: OkHttpClient = OkHttpClient()) {
+/** [parseOn] is where replies are parsed: the shared pool for what the viewer is waiting on, [ImportWork] for an import. */
+class XtreamApi(private val loginOf: () -> XtreamLogin, http: OkHttpClient = OkHttpClient(), private val parseOn: CoroutineDispatcher = Dispatchers.Default) {
     constructor(login: XtreamLogin, http: OkHttpClient = OkHttpClient()) : this({ login }, http)
 
     internal val http = http.newBuilder().readTimeout(RESPONSE_TIMEOUT_SECS, TimeUnit.SECONDS).build()
@@ -80,7 +82,9 @@ class XtreamApi(private val loginOf: () -> XtreamLogin, http: OkHttpClient = OkH
                 val reason = if (explain) runCatching { it.body.string() }.getOrDefault("").replace(Regex("<[^>]*>"), " ").replace(Regex("[\\t\\n\\u000B\\f\\r \\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF]+"), " ").jsTrim().take(100) else ""
                 throw IllegalStateException("Xtream $action failed: HTTP ${it.code}${if (reason == "") "" else " ($reason)"}")
             }
-            withContext(Dispatchers.Default) { Json.parseToJsonElement(it.body.byteStream().bufferedReader().readText()) }
+            // Read on the I/O threads (the download is waiting, not working), then parsed where this API parses.
+            val text = withContext(Dispatchers.IO) { it.body.byteStream().bufferedReader().readText() }
+            withContext(parseOn) { Json.parseToJsonElement(text) }
         }
     }
 

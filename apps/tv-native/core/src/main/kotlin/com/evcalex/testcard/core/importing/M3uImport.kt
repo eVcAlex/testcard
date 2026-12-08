@@ -16,7 +16,6 @@ import com.evcalex.testcard.core.xtream.DID_NOT_RESPOND
 import com.evcalex.testcard.core.xtream.XCategory
 import java.net.SocketTimeoutException
 import java.util.concurrent.TimeUnit
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -56,7 +55,7 @@ suspend fun loadPlaylist(http: OkHttpClient, sourceId: String, playlistUrl: Stri
     var urlTvg: String? = null
     response.use {
         if (!it.isSuccessful) throw IllegalStateException("Failed to fetch playlist: HTTP ${it.code}")
-        withContext(Dispatchers.Default) {
+        withContext(ImportWork) {
             parseM3u(it.body.source()) { item ->
                 if (item is M3uItem.Header) {
                     urlTvg = item.urlTvg
@@ -91,7 +90,7 @@ suspend fun loadPlaylist(http: OkHttpClient, sourceId: String, playlistUrl: Stri
         }
     }
     var done = 0
-    val pages = withContext(Dispatchers.Default) {
+    val pages = withContext(ImportWork) {
         categories.values.map { category ->
             // Each category's raw entries are let go once grouped.
             (category to groupVariants(entries.remove(category.id).orEmpty()) { "$sourceId:$it" }).also { onProgress(++done, categories.size) }
