@@ -162,6 +162,55 @@ fun SQLiteConnection.movieHome(opts: HomeOptions = HomeOptions()): List<HomeShel
 /** The Series landing page's rows; see `movieHome`. */
 fun SQLiteConnection.seriesHome(opts: HomeOptions = HomeOptions()): List<HomeShelf<SeriesRow>> = build(SERIES, opts, { it.name }) { it.seriesRow() }
 
+/**
+ * The landing pages' shelves, saved by title id so a launch reads back a few hundred titles by id instead of ranking the
+ * whole catalogue again (on a Fire TV Stick that ranking held Home on its skeleton for seconds). Saved under [stamp]:
+ * anything that changes the shelves (an import, the language, the year) must be part of it, and a different one is a miss.
+ */
+private const val SAVED_SHELVES = "home_shelves"
+private const val FIELD = ""
+private const val ITEM = ""
+
+private fun savedKey(kind: Kind, sourceId: String?) = "$SAVED_SHELVES:${kind.table}:${sourceId ?: ""}"
+
+private fun <T> SQLiteConnection.readSaved(kind: Kind, sourceId: String?, stamp: String, idOf: (T) -> String, read: (SQLiteStatement) -> T): List<HomeShelf<T>>? {
+    val text = one("SELECT value FROM schema_meta WHERE key = ?", savedKey(kind, sourceId)) { it.getText(0) } ?: return null
+    val lines = text.split("\n")
+    if (lines.first() != stamp) return null
+    class Saved(val key: String, val label: String, val ids: List<String>)
+    val shelves = lines.drop(1).filter { it.isNotEmpty() }.map { line ->
+        val parts = line.split(FIELD, limit = 3)
+        Saved(parts[0], parts.getOrElse(1) { "" }, parts.getOrElse(2) { "" }.split(ITEM).filter { it.isNotEmpty() })
+    }
+    val wanted = shelves.flatMap { it.ids }.distinct()
+    val found = HashMap<String, T>()
+    // In slices: SQLite caps the number of bound arguments.
+    for (slice in wanted.chunked(400)) {
+        query("SELECT ${kind.columns} FROM ${kind.table} ${kind.alias} WHERE ${kind.alias}.id IN (${slice.joinToString(",") { "?" }})", *slice.toTypedArray()) { read(it) }
+            .forEach { found[idOf(it)] = it }
+    }
+    // A title gone since (it cannot be, with the same stamp, but a hand-edited database can) just drops out of its row.
+    return shelves.map { saved -> HomeShelf(saved.key, saved.label, saved.ids.mapNotNull { found[it] }) }
+}
+
+private fun <T> SQLiteConnection.save(kind: Kind, sourceId: String?, stamp: String, shelves: List<HomeShelf<T>>, idOf: (T) -> String) {
+    val text = buildString {
+        append(stamp)
+        for (shelf in shelves) append("\n").append(shelf.key).append(FIELD).append(shelf.label.replace("\n", " ")).append(FIELD).append(shelf.items.joinToString(ITEM, transform = idOf))
+    }
+    run("INSERT OR REPLACE INTO schema_meta (key, value) VALUES (?, ?)", savedKey(kind, sourceId), text)
+}
+
+/** [movieHome] as saved under [stamp], or null when nothing is (then build it and [saveMovieHome]). */
+fun SQLiteConnection.savedMovieHome(sourceId: String?, stamp: String): List<HomeShelf<MovieRow>>? = readSaved(MOVIES, sourceId, stamp, { it.id }) { it.movieRow() }
+
+fun SQLiteConnection.saveMovieHome(sourceId: String?, stamp: String, shelves: List<HomeShelf<MovieRow>>) = save(MOVIES, sourceId, stamp, shelves) { it.id }
+
+/** [seriesHome] as saved under [stamp]; see [savedMovieHome]. */
+fun SQLiteConnection.savedSeriesHome(sourceId: String?, stamp: String): List<HomeShelf<SeriesRow>>? = readSaved(SERIES, sourceId, stamp, { it.id }) { it.seriesRow() }
+
+fun SQLiteConnection.saveSeriesHome(sourceId: String?, stamp: String, shelves: List<HomeShelf<SeriesRow>>) = save(SERIES, sourceId, stamp, shelves) { it.id }
+
 class ContinueEntry(val kind: String, val id: String, val playedAt: Long)
 
 /** Everything watched lately, films and shows together, the most recent first. */

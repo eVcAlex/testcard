@@ -25,7 +25,7 @@ import com.evcalex.testcard.tv.ui.home.HomeRow
 import com.evcalex.testcard.tv.ui.home.HomeScreen
 import com.evcalex.testcard.tv.ui.home.continuingSeries
 import com.evcalex.testcard.tv.ui.home.homeSeries
-import com.evcalex.testcard.tv.ui.home.seriesShelvesFor
+import com.evcalex.testcard.tv.ui.home.seriesShelves
 import com.evcalex.testcard.tv.ui.home.shelfRow
 import com.evcalex.testcard.tv.ui.shell.SectionContext
 import kotlinx.coroutines.launch
@@ -41,7 +41,7 @@ fun SeriesSection(ctx: SectionContext) {
     val tick = refreshOnShow(ctx.active)
     BackTo(mode != null) { ctx.browsing.set(null) }
     val rows = rememberRows<List<HomeRow>>(app, "series|${sourceId ?: ""}", version, app.catalogue, sourceId, tick.intValue) {
-        val shelves = app.memoByCatalogue("series-home", sourceId) { it.seriesShelvesFor(sourceId) }
+        val shelves = app.seriesShelves(sourceId)
         val shelfRows = shelves.map { shelfRow(it, ::homeSeries) }
         app.db.read { c ->
             fun own(show: SeriesRow) = sourceId == null || show.sourceId == sourceId

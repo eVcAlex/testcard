@@ -3,6 +3,15 @@ package com.evcalex.testcard.tv
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import com.evcalex.testcard.core.db.one
+import com.evcalex.testcard.core.db.saveMovieHome
+import com.evcalex.testcard.core.db.saveSeriesHome
+import com.evcalex.testcard.core.db.savedMovieHome
+import com.evcalex.testcard.core.db.savedSeriesHome
+import com.evcalex.testcard.tv.ui.home.buildStartRows
+import com.evcalex.testcard.tv.ui.home.movieShelvesFor
+import com.evcalex.testcard.tv.ui.home.seriesShelvesFor
+import com.evcalex.testcard.core.db.homeLiveLists
+import com.evcalex.testcard.core.db.resolveHomeFocus
 import com.evcalex.testcard.core.sync.SourceDraft
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
@@ -76,16 +85,9 @@ class RealProviderTest {
         Screens.shoot(rule, "provider-06-movies-row")
         Screens.press(rule, listOf(Key.DirectionDown), settleMs = 1200)
         Screens.shoot(rule, "provider-07-movies-next-row")
-        // A film's page (its details and picture are fetched from the provider on open), then down to More like this.
+        // A film's page (its details and picture are fetched from the provider on open); it has no More like this.
         Screens.press(rule, listOf(Key.DirectionCenter), settleMs = 6000)
         Screens.shoot(rule, "provider-08-movie-page")
-        Screens.press(rule, listOf(Key.DirectionDown), settleMs = 1500)
-        Screens.shoot(rule, "provider-09-movie-more")
-        // A film from More like this, then Back: the first film's page again, not the Movies tab.
-        Screens.press(rule, listOf(Key.DirectionCenter), settleMs = 6000)
-        Screens.shoot(rule, "provider-09b-related-movie")
-        Screens.back(rule, 1500)
-        Screens.shoot(rule, "provider-09c-back-to-movie")
         Screens.back(rule, 1500)
         Screens.openSection(rule, 1)
         Screens.shoot(rule, "provider-05-series")
@@ -161,6 +163,23 @@ class RealProviderTest {
         Screens.shoot(rule, "provider-22-next-channel")
         Screens.press(rule, listOf(Key.DirectionCenter), settleMs = 1500)
         Screens.shoot(rule, "provider-23-next-channel-ok")
+        // What Home reads on a cold start, step by step, on the stored catalogue (nothing cached).
+        runBlocking(Dispatchers.IO) {
+            val id = app.sources.single().id
+            fun <T> timed(name: String, block: () -> T): T { val at = System.nanoTime(); val r = block(); println("Home step $name: ${(System.nanoTime() - at) / 1_000_000}ms"); return r }
+            for (sourceId in listOf(null, id)) {
+                val movies = timed("movie shelves") { runBlocking { app.db.read { it.movieShelvesFor(sourceId) } } }
+                val series = timed("series shelves") { runBlocking { app.db.read { it.seriesShelvesFor(sourceId) } } }
+                val focus = timed("focus") { runBlocking { app.db.read { it.resolveHomeFocus(app.homeFocus) } } }
+                val onNow = timed("on now") { runBlocking { app.db.read { it.homeLiveLists(sourceId, "GB") } } }
+                timed("start rows") { runBlocking { app.db.read { it.buildStartRows(sourceId, movies, series, focus, onNow) } } }
+                runBlocking { app.db.write { it.saveMovieHome(sourceId, "timing", movies); it.saveSeriesHome(sourceId, "timing", series) } }
+                val savedMovies = timed("saved movie shelves") { runBlocking { app.db.read { it.savedMovieHome(sourceId, "timing") } } }
+                val savedSeries = timed("saved series shelves") { runBlocking { app.db.read { it.savedSeriesHome(sourceId, "timing") } } }
+                org.junit.Assert.assertEquals(movies.map { sh -> sh.items.map { it.id } }, savedMovies!!.map { sh -> sh.items.map { it.id } })
+                org.junit.Assert.assertEquals(series.map { sh -> sh.items.map { it.id } }, savedSeries!!.map { sh -> sh.items.map { it.id } })
+            }
+        }
         val s = app.sources.single()
         println("provider imported in ${imported}ms: ${s.channels} channels, ${s.movies} movies, ${s.series} series")
     }

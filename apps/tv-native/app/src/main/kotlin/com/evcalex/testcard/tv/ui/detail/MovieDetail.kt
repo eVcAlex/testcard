@@ -39,7 +39,6 @@ import androidx.compose.ui.unit.dp
 import com.evcalex.testcard.core.db.MovieRow
 import com.evcalex.testcard.core.db.getMovieBackdrop
 import com.evcalex.testcard.core.db.getMovieById
-import com.evcalex.testcard.core.db.listMoreLikeMovie
 import com.evcalex.testcard.core.db.listMovieVersions
 import com.evcalex.testcard.core.db.removeMovieFromHistory
 import com.evcalex.testcard.core.db.setWatched
@@ -57,12 +56,9 @@ import com.evcalex.testcard.tv.ui.components.DetailAction
 import com.evcalex.testcard.tv.ui.components.DetailActions
 import com.evcalex.testcard.tv.ui.components.Facts
 import com.evcalex.testcard.tv.ui.components.OptionsSheet
-import com.evcalex.testcard.tv.ui.components.PosterRow
 import com.evcalex.testcard.tv.ui.components.PrimaryAction
 import com.evcalex.testcard.tv.ui.components.ROW_EDGE
 import com.evcalex.testcard.tv.ui.components.SheetOption
-import com.evcalex.testcard.tv.ui.home.HomeItem
-import com.evcalex.testcard.tv.ui.home.homeMovie
 import com.evcalex.testcard.tv.ui.home.progressOf
 import com.evcalex.testcard.tv.ui.home.runtimeLabel
 import com.evcalex.testcard.tv.ui.sections.movieDetail
@@ -89,7 +85,7 @@ private val VERSION_TAG = Regex("^(.{1,12}?)\\s+-\\s+")
 /** Where the page's text starts from the left: the same line the rows below start on. */
 internal const val PAGE_EDGE = 44 + ROW_EDGE
 
-private class MovieState(val movie: MovieRow?, val versions: List<MovieRow>, val backdrop: String?, val moreLike: List<HomeItem>)
+private class MovieState(val movie: MovieRow?, val versions: List<MovieRow>, val backdrop: String?)
 
 /**
  * The art behind a title's page, filling the screen: the provider's wide picture where there is one, faded into the page on
@@ -130,14 +126,13 @@ fun MovieDetailScreen(
     onPlay: (resume: Boolean) -> Unit,
     onBack: () -> Unit,
     onOpenVersion: (id: String, title: String) -> Unit,
-    onOpenRelated: (id: String, title: String) -> Unit = onOpenVersion,
 ) {
     var tick by remember { mutableIntStateOf(0) }
     var choosingVersion by remember { mutableStateOf(false) }
     BackHandler(onBack = onBack)
     val state by produceState<MovieState?>(null, movieId, app.version, tick) {
         value = app.db.read {
-            MovieState(it.getMovieById(movieId), it.listMovieVersions(movieId), it.getMovieBackdrop(movieId), it.listMoreLikeMovie(movieId).map(::homeMovie))
+            MovieState(it.getMovieById(movieId), it.listMovieVersions(movieId), it.getMovieBackdrop(movieId))
         }
     }
     val loaded = state ?: return Box(Modifier.fillMaxSize().background(Palette.background))
@@ -223,12 +218,6 @@ fun MovieDetailScreen(
                         )
                     }
                 }
-            }
-            if (loaded.moreLike.isNotEmpty()) item(key = "more") {
-                PosterRow(
-                    "More like this", loaded.moreLike, { onOpenRelated(it.id, it.name) },
-                    Modifier.fillMaxWidth().padding(start = 44.dp, top = 28.dp, bottom = 60.dp).onFocusChanged { if (it.hasFocus) scope.launch { list.animateScrollToItem(1) } },
-                )
             }
         }
         }

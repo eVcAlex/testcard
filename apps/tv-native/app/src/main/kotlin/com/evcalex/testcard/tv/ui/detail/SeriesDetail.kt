@@ -135,8 +135,6 @@ fun SeriesDetailScreen(
     onPlayEpisode: (episodeId: String, title: String, resume: Boolean) -> Unit,
     onBack: () -> Unit,
     onOpenVersion: (id: String, title: String) -> Unit,
-    /** Opens a show from "More like this"; Back from it comes here. */
-    onOpenRelated: (id: String, title: String) -> Unit = onOpenVersion,
     /** Draws the source's form over the page, to put a moved server address right. Absent where there is none. */
     sourceForm: (@Composable (sourceId: String, onClose: () -> Unit) -> Unit)? = null,
 ) {

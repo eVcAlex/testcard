@@ -26,6 +26,12 @@ import com.evcalex.testcard.core.db.listWatchedLately
 import com.evcalex.testcard.core.db.movieHome
 import com.evcalex.testcard.core.db.one
 import com.evcalex.testcard.core.db.seriesHome
+import com.evcalex.testcard.core.db.saveMovieHome
+import com.evcalex.testcard.core.db.saveSeriesHome
+import com.evcalex.testcard.core.db.savedMovieHome
+import com.evcalex.testcard.core.db.savedSeriesHome
+import com.evcalex.testcard.tv.AppController
+import kotlinx.coroutines.launch
 import com.evcalex.testcard.core.guide.ChannelGuide
 import com.evcalex.testcard.core.normalise.categoryDisplayName
 import com.evcalex.testcard.core.shouldPromptResume
@@ -225,6 +231,35 @@ fun SQLiteConnection.buildStartRows(
 fun SQLiteConnection.movieShelvesFor(sourceId: String?) = movieHome(homeOptions(sourceId))
 
 fun SQLiteConnection.seriesShelvesFor(sourceId: String?) = seriesHome(homeOptions(sourceId))
+
+/** What the saved shelves were built for: the catalogue as it was imported, and the options that shape the rows. */
+private fun AppController.shelfStamp(): String = "${catalogue}|${deviceLanguage ?: ""}|${Calendar.getInstance().get(Calendar.YEAR)}"
+
+/**
+ * The Movies landing page's shelves (also Home's new and top rows): read back from the last launch when the catalogue has
+ * not changed since, otherwise ranked again and saved for the next. Once per catalogue in memory, as [AppController.memoByCatalogue].
+ */
+suspend fun AppController.movieShelves(sourceId: String?): List<HomeShelf<MovieRow>> =
+    savedShelves("movies-home", sourceId, { c, stamp -> c.savedMovieHome(sourceId, stamp) }, { it.movieShelvesFor(sourceId) }) { c, stamp, shelves -> c.saveMovieHome(sourceId, stamp, shelves) }
+
+/** The Series landing page's shelves; see [movieShelves]. */
+suspend fun AppController.seriesShelves(sourceId: String?): List<HomeShelf<SeriesRow>> =
+    savedShelves("series-home", sourceId, { c, stamp -> c.savedSeriesHome(sourceId, stamp) }, { it.seriesShelvesFor(sourceId) }) { c, stamp, shelves -> c.saveSeriesHome(sourceId, stamp, shelves) }
+
+private suspend fun <T> AppController.savedShelves(
+    name: String,
+    sourceId: String?,
+    saved: (SQLiteConnection, String) -> T?,
+    build: (SQLiteConnection) -> T,
+    save: (SQLiteConnection, String, T) -> Unit,
+): T {
+    val stamp = shelfStamp()
+    var fresh = false
+    val shelves = memoByCatalogue(name, sourceId) { c -> saved(c, stamp) ?: build(c).also { fresh = true } }
+    // Saved after, off the reader, and never in the way: at worst the next launch ranks them again.
+    if (fresh) scope.launch { runCatching { db.write { save(it, stamp, shelves) } } }
+    return shelves
+}
 
 
 /** Started, not finished, and worth resuming. */

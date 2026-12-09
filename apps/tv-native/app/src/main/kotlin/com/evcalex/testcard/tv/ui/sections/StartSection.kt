@@ -24,8 +24,8 @@ import com.evcalex.testcard.tv.ui.home.HomeItem
 import com.evcalex.testcard.tv.ui.home.HomeScreen
 import com.evcalex.testcard.tv.ui.home.StartRows
 import com.evcalex.testcard.tv.ui.home.buildStartRows
-import com.evcalex.testcard.tv.ui.home.movieShelvesFor
-import com.evcalex.testcard.tv.ui.home.seriesShelvesFor
+import com.evcalex.testcard.tv.ui.home.movieShelves
+import com.evcalex.testcard.tv.ui.home.seriesShelves
 import com.evcalex.testcard.tv.ui.home.tag
 import com.evcalex.testcard.tv.ui.home.untag
 import com.evcalex.testcard.tv.ui.shell.SectionContext
@@ -50,8 +50,8 @@ fun StartSection(ctx: SectionContext) {
     val tick = refreshOnShow(ctx.active)
     val chosen = app.homeFocus
     val built = rememberRows(app, "start|${sourceId ?: ""}|${chosen.id}", version, app.catalogue, sourceId, tick.intValue, chosen) {
-        val movies = app.memoByCatalogue("movies-home", sourceId) { it.movieShelvesFor(sourceId) }
-        val series = app.memoByCatalogue("series-home", sourceId) { it.seriesShelvesFor(sourceId) }
+        val movies = app.movieShelves(sourceId)
+        val series = app.seriesShelves(sourceId)
         // Live TV or films and series first: as chosen in Settings, or by what has been watched lately.
         val focus = app.db.read { it.resolveHomeFocus(chosen) }
         val onNow = if (focus == HomeFocus.Live) app.memoByCatalogue("home-on-now", sourceId) { it.homeLiveLists(sourceId, java.util.Locale.getDefault().country) } else emptyList()

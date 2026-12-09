@@ -26,7 +26,7 @@ import com.evcalex.testcard.tv.ui.home.continuingMovie
 import com.evcalex.testcard.tv.ui.home.homeMovie
 import com.evcalex.testcard.tv.ui.home.isContinuing
 import com.evcalex.testcard.tv.ui.home.progressOf
-import com.evcalex.testcard.tv.ui.home.movieShelvesFor
+import com.evcalex.testcard.tv.ui.home.movieShelves
 import com.evcalex.testcard.tv.ui.home.shelfRow
 import com.evcalex.testcard.tv.ui.shell.SectionContext
 import kotlinx.coroutines.launch
@@ -47,7 +47,7 @@ fun MoviesSection(ctx: SectionContext) {
     val tick = refreshOnShow(ctx.active)
     BackTo(mode != null) { ctx.browsing.set(null) }
     val rows = rememberRows<List<HomeRow>>(app, "movies|${sourceId ?: ""}", version, app.catalogue, sourceId, tick.intValue) {
-        val shelves = app.memoByCatalogue("movies-home", sourceId) { it.movieShelvesFor(sourceId) }
+        val shelves = app.movieShelves(sourceId)
         val shelfRows = shelves.map { shelfRow(it, ::homeMovie) }
         app.db.read { c ->
             fun own(movie: MovieRow) = sourceId == null || movie.sourceId == sourceId

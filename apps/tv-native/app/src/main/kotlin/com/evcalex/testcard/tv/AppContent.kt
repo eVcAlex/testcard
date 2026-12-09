@@ -22,17 +22,6 @@ import com.evcalex.testcard.tv.ui.shell.Section
 import com.evcalex.testcard.tv.ui.shell.ShellContent
 import com.evcalex.testcard.tv.ui.theme.Palette
 
-/** How many title pages Back steps through before it reaches the shell. */
-internal const val MAX_PAGE_HISTORY = 8
-
-/** The title page [route], with the history behind it cut to [MAX_PAGE_HISTORY] pages so a long browse does not mean a long way back. */
-internal fun trimmed(route: Route, depth: Int = 1): Route = when {
-    depth > MAX_PAGE_HISTORY -> Route.Shell
-    route is Route.Movie -> Route.Movie(route.id, route.title, trimmed(route.back, depth + 1))
-    route is Route.Series -> Route.Series(route.id, route.title, trimmed(route.back, depth + 1))
-    else -> route
-}
-
 /** Wires every screen into the shell. */
 fun appContent(app: AppController) = ShellContent(
     section = { section, ctx ->
@@ -52,9 +41,8 @@ fun appContent(app: AppController) = ShellContent(
                 controller, route.id,
                 onPlay = { resume -> setRoute(Route.Play(PlayItem(PlayKind.Movie, route.id, route.title), null, null, resume, route)) },
                 onBack = { setRoute(route.back) },
-                // Another copy of the same film takes this one's place; a different film from More like this stacks on it, so Back returns here.
+                // Another copy of the same film takes this one's place.
                 onOpenVersion = { id, title -> setRoute(Route.Movie(id, title, route.back)) },
-                onOpenRelated = { id, title -> setRoute(Route.Movie(id, title, trimmed(route))) },
             )
             is Route.Series -> SeriesDetailScreen(
                 controller, route.id, route.title,
@@ -62,7 +50,6 @@ fun appContent(app: AppController) = ShellContent(
                 sourceForm = { id, close -> SourceFormDialog(controller, id, close) },
                 onBack = { setRoute(route.back) },
                 onOpenVersion = { id, title -> setRoute(Route.Series(id, title, route.back)) },
-                onOpenRelated = { id, title -> setRoute(Route.Series(id, title, trimmed(route))) },
             )
             is Route.Play -> PlayerScreen(
                 controller, route.item, route.seriesId, route.resume, route.channels,
