@@ -163,6 +163,11 @@ class RealProviderTest {
         Screens.shoot(rule, "provider-22-next-channel")
         Screens.press(rule, listOf(Key.DirectionCenter), settleMs = 1500)
         Screens.shoot(rule, "provider-23-next-channel-ok")
+        // Live rewind with no pause first: Up from the keys to the bar of recorded minutes, then Left goes 30 seconds back.
+        Screens.press(rule, listOf(Key.DirectionUp), settleMs = 1000)
+        Screens.shoot(rule, "provider-24-rewind-bar")
+        Screens.press(rule, listOf(Key.DirectionLeft), settleMs = 4000)
+        Screens.shoot(rule, "provider-25-rewind-back")
         // What Home reads on a cold start, step by step, on the stored catalogue (nothing cached).
         runBlocking(Dispatchers.IO) {
             val id = app.sources.single().id

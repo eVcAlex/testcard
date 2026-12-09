@@ -231,14 +231,29 @@ class PlayerStateTest {
     @Test fun liveRewindMovesThroughTheBufferInsteadOfChangingChannel() {
         val keys = PlayerKeys()
         val rows = controlRows(false, false, true, false, false, false, false, false, rewind = true)
-        assertEquals(listOf(Control.Exit, Control.Live, Control.Back, Control.Play, Control.Forward, Control.Rewind), rows[0])
+        assertEquals(listOf(Control.Seek), rows[0])
+        assertEquals(listOf(Control.Exit, Control.Live, Control.Rewind, Control.Back, Control.Play, Control.Forward), rows[1])
         val live = KeyContext(false, false, true, false, Panel.None, false, rows, rewind = true)
+        // No pause needed: Left from Play is 30 seconds back, and Up reaches the bar, where Left and Right move 30 seconds.
+        val controls = KeyContext(false, false, true, true, Panel.None, false, rows, rewind = true)
+        keys.begin()
+        keys.press(RemoteKey.Left, controls); keys.press(RemoteKey.Left, controls)
+        assertEquals(Control.Rewind, keys.selected)
+        assertEquals(-1, (keys.press(RemoteKey.Select, controls).last() as KeyAction.Skip).direction)
+        keys.press(RemoteKey.Up, controls)
+        assertEquals(Control.Seek, keys.selected)
+        assertEquals(-1, (keys.press(RemoteKey.Left, controls).last() as KeyAction.Skip).direction)
+        assertEquals(1, (keys.press(RemoteKey.Right, controls).last() as KeyAction.Skip).direction)
         assertEquals(-1, (keys.press(RemoteKey.Rewind, live).last() as KeyAction.Skip).direction)
         // At live there is nothing ahead: fast-forward only wakes the controls.
         assertEquals(listOf(KeyAction.Wake), keys.press(RemoteKey.FastForward, live).toList())
         val behind = KeyContext(false, false, true, false, Panel.None, false, rows, behindLive = true, rewind = true)
         assertEquals(1, (keys.press(RemoteKey.FastForward, behind).last() as KeyAction.Skip).direction)
         assertEquals(-1, (keys.press(Control.Rewind, live).single() as KeyAction.Skip).direction)
+        // The menu or last-channel key goes back to the channel before, with or without the controls up.
+        val withPrevious = KeyContext(false, false, true, false, Panel.None, false, rows, hasPrevious = true, rewind = true)
+        assertEquals(listOf(KeyAction.ZapToPrevious), keys.press(RemoteKey.Last, withPrevious).toList())
+        assertEquals(listOf(KeyAction.Wake), keys.press(RemoteKey.Last, live).toList())
         // Without the buffer they still change channel.
         val plain = KeyContext(false, false, true, false, Panel.None, false, rows)
         assertEquals(-1, (keys.press(RemoteKey.Rewind, plain).single() as KeyAction.Step).direction)

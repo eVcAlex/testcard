@@ -155,6 +155,8 @@ private fun remoteKey(code: Int): RemoteKey? = when (code) {
     AndroidKeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, AndroidKeyEvent.KEYCODE_MEDIA_PLAY, AndroidKeyEvent.KEYCODE_MEDIA_PAUSE -> RemoteKey.PlayPause
     AndroidKeyEvent.KEYCODE_MEDIA_REWIND -> RemoteKey.Rewind
     AndroidKeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> RemoteKey.FastForward
+    // The Fire TV remote's menu key, and the last-channel key some TV remotes have.
+    AndroidKeyEvent.KEYCODE_MENU, AndroidKeyEvent.KEYCODE_LAST_CHANNEL -> RemoteKey.Last
     else -> null
 }
 
@@ -716,7 +718,10 @@ fun Playing(
         actions.forEach(::perform)
     }
     val atEdge = !vod && !timeshift && programmeRatio == null
-    val barRatio = if (vod) ratio else if (atEdge) 1f else (programmeRatio ?: 0f)
+    // Live rewind: on its bar, or once behind, the bar is the recorded minutes with the picture's place in them.
+    val recorded = if (rewinding) recorderRef[0]?.heldSeconds() ?: 0 else 0
+    val onBuffer = rewinding && recorded > 0 && (behindLive || lit(Control.Seek))
+    val barRatio = if (vod) ratio else if (onBuffer) (1f - (behindSecs + LIVE_LEAD_S).toFloat() / recorded).coerceIn(0f, 1f) else if (atEdge) 1f else (programmeRatio ?: 0f)
 
     Box(
         Modifier.fillMaxSize().background(Color.Black).focusRequester(focus).focusable()
@@ -805,7 +810,8 @@ fun Playing(
                         }
                         if (programme != null && !timeshift) AppText("${programme.first}   ${clock24(programme.second)} to ${clock24(programme.third)}", 26, Palette.foreground.copy(alpha = 0.75f), maxLines = 1)
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { listOf(facts.quality, facts.fps, facts.codec, facts.hdr).forEach { chip -> if (chip != null) Chip(chip) } }
-                        ProgressBar(barRatio, if (vod) buffered else null, lit(Control.Seek), atEdge && !behindLive)
+                        ProgressBar(barRatio, if (vod) buffered else null, lit(Control.Seek), atEdge && !behindLive && !onBuffer)
+                        if (onBuffer && lit(Control.Seek)) AppText("Left and right: 30 seconds. Up to ${recorded / 60} min recorded.", 22, Palette.foreground.copy(alpha = 0.6f))
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 if (!vod) Row(horizontalArrangement = Arrangement.spacedBy(24.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -821,6 +827,7 @@ fun Playing(
                                 }
                             }
                             Row(horizontalArrangement = Arrangement.spacedBy(24.dp), verticalAlignment = Alignment.CenterVertically) {
+                                if (rewinding) TransportKey(selected = lit(Control.Rewind), active = flash == "skip") { ink -> Box(contentAlignment = Alignment.Center) { GlyphIcon(Glyph.Restart, ink, 44.dp); AppText("30", 14, ink, FontWeight.Bold) } }
                                 if (vod || zapping) TransportKey(selected = lit(Control.Back), active = flash == "back") { ink ->
                                     if (vod) Box(contentAlignment = Alignment.Center) { GlyphIcon(Glyph.Restart, ink, 44.dp); AppText("15", 14, ink, FontWeight.Bold) }
                                     else GlyphIcon(Glyph.ChevronRight, ink, 40.dp, Modifier.scale(-1f, 1f))
@@ -834,7 +841,6 @@ fun Playing(
                             Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(20.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
                                 if (vod) TransportKey(selected = lit(Control.Captions), disabled = !captionsKey) { ink -> GlyphIcon(Glyph.ClosedCaption, if (textOn) Palette.accent else ink, 38.dp) }
                                 if (nextKey) TransportKey(selected = lit(Control.Next)) { ink -> GlyphIcon(Glyph.SkipNext, ink, 38.dp) }
-                                if (rewinding) TransportKey(selected = lit(Control.Rewind), active = flash == "skip") { ink -> Box(contentAlignment = Alignment.Center) { GlyphIcon(Glyph.Restart, ink, 44.dp); AppText("30", 14, ink, FontWeight.Bold) } }
                                 previousChannel?.let { TextKey(if (it.title.length > 16) "Last: ${it.title.take(15)}..." else "Last: ${it.title}", selected = lit(Control.Last)) }
                                 if (archive != null) TextKey("Catch up", selected = lit(Control.Catchup))
                                 if (onMultiView != null && !vod && !timeshift) TextKey("Multi view", selected = lit(Control.Multi))

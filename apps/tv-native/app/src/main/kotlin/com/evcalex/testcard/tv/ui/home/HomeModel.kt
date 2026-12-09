@@ -205,6 +205,8 @@ fun SQLiteConnection.buildStartRows(
     }
     if (live) list += channelRows
     add("continue", "Continue watching", continuing.take(30))
+    // Channels you were watching come straight after where you left off, so going back to one is a row away.
+    if (!live) channelRows.firstOrNull { it.key == "recent-channels" }?.let { list += it }
     add("my-list", "My list", myList)
     // Categories pinned from Browse all, in the order they were pinned. A pin whose category is not here yet (a fresh import) waits.
     for (pin in listHomePins()) {
@@ -224,7 +226,7 @@ fun SQLiteConnection.buildStartRows(
     movieShelves.firstOrNull { it.key == "new" }?.let { shelf -> shelfRow(shelf, ::asMovie).let { list += HomeRow("new-movies", "New movies", it.items, it.ranked) } }
     seriesShelves.firstOrNull { it.key == "new" }?.let { shelf -> shelfRow(shelf, ::asSeries).let { list += HomeRow("new-series", "New series", it.items, it.ranked) } }
     movieShelves.firstOrNull { it.key == "top" }?.let { shelf -> shelfRow(shelf, ::asMovie).let { list += HomeRow("top-movies", shelf.label.replace("Top 10 this year", "Top 10 movies this year"), it.items, it.ranked) } }
-    if (!live) list += channelRows
+    if (!live) list += channelRows.filter { it.key != "recent-channels" }
     return StartRows(list, recentChannels.map { it.id }.toSet())
 }
 

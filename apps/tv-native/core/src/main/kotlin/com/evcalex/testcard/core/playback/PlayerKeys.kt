@@ -41,7 +41,7 @@ class SeekStreak(private val now: () -> Long) {
 
 enum class Control { Exit, Seek, Back, Play, Forward, Captions, Next, Last, Live, Catchup, Multi, Audio, Picture, Speed, Rewind }
 
-enum class RemoteKey { Up, Down, Left, Right, Select, PlayPause, Rewind, FastForward }
+enum class RemoteKey { Up, Down, Left, Right, Select, PlayPause, Rewind, FastForward, Last }
 
 enum class KeyPhase {
     /** A press, acted on when released (key-down duplicates are ignored: PLY-25). */
@@ -192,6 +192,8 @@ class PlayerKeys {
             Panel.None -> {}
         }
         if (key == RemoteKey.PlayPause) return out + KeyAction.RemotePlayPause
+        // One key back to the channel before, from anywhere on live (the controls' Last key does the same).
+        if (key == RemoteKey.Last) return out + (if (c.zapping && c.hasPrevious) listOf(KeyAction.ZapToPrevious) else listOf(KeyAction.Wake))
         // With live rewind, the media keys move through the buffer (forward only once behind); otherwise they change channel.
         if (key == RemoteKey.Rewind) return out + (if (c.rewind && !c.vod) listOf(KeyAction.Wake, KeyAction.Skip(-1)) else listOf(KeyAction.Step(-1)))
         if (key == RemoteKey.FastForward) return out + (if (c.rewind && !c.vod && c.behindLive) listOf(KeyAction.Wake, KeyAction.Skip(1)) else if (c.rewind && !c.vod) listOf(KeyAction.Wake) else listOf(KeyAction.Step(1)))
@@ -218,7 +220,8 @@ class PlayerKeys {
             selected = if (Control.Play in next) Control.Play else next[0]
         } else if (key == RemoteKey.Left || key == RemoteKey.Right) {
             val direction = if (key == RemoteKey.Right) 1 else -1
-            if (selected == Control.Seek) return out + KeyAction.Seek(direction)
+            // Live rewind's bar moves through the recorded minutes, 30 seconds a press.
+            if (selected == Control.Seek) return out + (if (c.rewind && !c.vod) KeyAction.Skip(direction) else KeyAction.Seek(direction))
             val controls = c.rows.getOrNull(row) ?: emptyList()
             val at = controls.indexOf(selected)
             controls.getOrNull((at + direction).coerceIn(0, controls.size - 1))?.let { selected = it }
@@ -254,12 +257,16 @@ class PlayerKeys {
  * from the transport keys; speed only where there is a timeline to speed through.
  */
 fun controlRows(vod: Boolean, timeshift: Boolean, zapping: Boolean, captionsKey: Boolean, nextKey: Boolean, last: Boolean, catchup: Boolean, audioKey: Boolean, multi: Boolean = false, rewind: Boolean = false): List<List<Control>> {
-    val more = listOfNotNull(if (rewind) Control.Rewind else null, if (last) Control.Last else null, if (catchup) Control.Catchup else null, if (multi) Control.Multi else null)
+    val more = listOfNotNull(if (last) Control.Last else null, if (catchup) Control.Catchup else null, if (multi) Control.Multi else null)
     val options = listOfNotNull(if (audioKey) Control.Audio else null, Control.Picture, if (vod || timeshift) Control.Speed else null)
-    return if (vod) listOf(
+    if (vod) return listOf(
         listOf(Control.Exit), listOf(Control.Seek),
         listOf(Control.Back, Control.Play, Control.Forward) + listOfNotNull(if (captionsKey) Control.Captions else null, if (nextKey) Control.Next else null), options,
     )
-    else if (zapping) listOf(listOf(Control.Exit, Control.Live, Control.Back, Control.Play, Control.Forward) + more, options)
-    else listOf(listOf(Control.Exit, Control.Live, Control.Play) + more, options)
+    // Live rewind: a bar of the recorded minutes above the keys, and 30 seconds back just left of Play, so going back
+    // needs no pause first.
+    val back = listOfNotNull(if (rewind) Control.Rewind else null)
+    val bar = if (rewind) listOf(listOf(Control.Seek)) else emptyList()
+    return if (zapping) bar + listOf(listOf(Control.Exit, Control.Live) + back + listOf(Control.Back, Control.Play, Control.Forward) + more, options)
+    else bar + listOf(listOf(Control.Exit, Control.Live) + back + listOf(Control.Play) + more, options)
 }
