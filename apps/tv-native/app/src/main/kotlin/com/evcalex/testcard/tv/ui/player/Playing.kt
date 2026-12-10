@@ -76,6 +76,7 @@ import com.evcalex.testcard.core.text.plainTitle
 import com.evcalex.testcard.tv.ui.components.ChannelLogo
 import com.evcalex.testcard.core.nowMs
 import com.evcalex.testcard.core.playback.AUTO_NEXT_SECS
+import com.evcalex.testcard.core.playback.sleepLabel
 import com.evcalex.testcard.core.playback.CAPTION_SETTINGS
 import com.evcalex.testcard.core.playback.CAPTION_TEXT_FRACTION
 import com.evcalex.testcard.core.playback.CHROME_HIDES_AFTER_MS
@@ -619,6 +620,8 @@ fun Playing(
             KeyAction.OpenMulti -> onMultiView?.invoke()
             KeyAction.CyclePicture -> cycleFit()
             KeyAction.CycleSpeed -> cycleSpeed()
+            // "End of programme": the programme on now, or what is left of the film or episode.
+            KeyAction.CycleSleep -> app.cycleSleep(if (vod) (if (duration > 0) nowMs() + ((duration - position) * 1000 / Math.max(0.1f, speed)).toLong() else null) else airing?.end)
             KeyAction.BackToLive -> onCatchup(null)
             KeyAction.GoLive -> if (rewinding) goLiveInBuffer() else applyHealth(health.goLive())
             is KeyAction.PanelMove -> when (action.panel) {
@@ -851,6 +854,7 @@ fun Playing(
                             if (audioOptions.size > 1) OptionKey(Glyph.Headset, "Audio", audioOptions.getOrNull(currentAudio)?.let { audioName(it.label.language, it.label.label, it.label.name) } ?: "Default", lit(Control.Audio))
                             OptionKey(Glyph.AspectRatio, "Picture", fit.label, lit(Control.Picture))
                             if (vod || timeshift) OptionKey(Glyph.Speed, "Speed", speedLabel(speed), lit(Control.Speed))
+                            OptionKey(Glyph.Moon, "Sleep", sleepLabel(app.sleepChoice, app.sleepAt), lit(Control.Sleep))
                         }
                     }
                 }

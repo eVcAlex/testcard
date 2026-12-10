@@ -17,13 +17,22 @@ import okhttp3.mockwebserver.RecordedRequest
  * An Xtream provider for tests: the world in packages/core/test-vectors/db/provider.json (the same one
  * scripts/tv-fake-provider.mjs serves), plus optional extra live channels to make a source as big as a real one.
  */
-class FakeProvider(extraChannels: Int = 0, channelsPerFamily: Int = 1, realShape: Boolean = false) : AutoCloseable {
+class FakeProvider(extraChannels: Int = 0, channelsPerFamily: Int = 1, realShape: Boolean = false, guideFromToday: Boolean = false) : AutoCloseable {
     private val world = Json.parseToJsonElement(File("../../../packages/core/test-vectors/db/provider.json").readText()).jsonObject
     private val xtream = world.getValue("xtream").jsonObject.toMutableMap()
     /** Every request path+query the app made, in order, so a test can ask how many refreshes happened. */
     val requests = java.util.Collections.synchronizedList(mutableListOf<String>())
     private val server = MockWebServer()
     val url: String get() = server.url("/").toString().trimEnd('/')
+
+    /** The guide's programmes moved by whole days so its first day is today (it was written for a fixed date), so a test can reach programmes still to come. */
+    private fun movedToToday(guide: String): String {
+        val stamp = Regex("""(start|stop)="(\d{14}) \+0000"""")
+        val format = java.time.format.DateTimeFormatter.ofPattern("yyyyMMddHHmmss")
+        val first = stamp.find(guide)?.groupValues?.get(2) ?: return guide
+        val days = java.time.temporal.ChronoUnit.DAYS.between(java.time.LocalDateTime.parse(first, format).toLocalDate(), java.time.LocalDate.now(java.time.ZoneOffset.UTC))
+        return stamp.replace(guide) { m -> "${m.groupValues[1]}=\"${java.time.LocalDateTime.parse(m.groupValues[2], format).plusDays(days).format(format)} +0000\"" }
+    }
 
     init {
         if (extraChannels > 0) {
@@ -57,7 +66,7 @@ class FakeProvider(extraChannels: Int = 0, channelsPerFamily: Int = 1, realShape
                         xtream["$action|$argument"]?.let { json(it.toString()) } ?: if (action == "get_short_epg") json("""{"epg_listings":[]}""") else MockResponse().setResponseCode(404)
                     }
                     "/main.m3u" -> MockResponse().setBody((world["playlist"] as JsonPrimitive).content)
-                    "/xmltv.php" -> MockResponse().setBody((world["guide"] as JsonPrimitive).content)
+                    "/xmltv.php" -> MockResponse().setBody((world["guide"] as JsonPrimitive).content.let { if (guideFromToday) movedToToday(it) else it })
                     else -> MockResponse().setResponseCode(404)
                 }
             }

@@ -174,15 +174,15 @@ class PlayerStateTest {
 
     @Test fun rowsFollowTheSpec() {
         assertEquals(
-            listOf(listOf(Control.Exit), listOf(Control.Seek), listOf(Control.Back, Control.Play, Control.Forward, Control.Captions, Control.Next), listOf(Control.Audio, Control.Picture, Control.Speed)),
+            listOf(listOf(Control.Exit), listOf(Control.Seek), listOf(Control.Back, Control.Play, Control.Forward, Control.Captions, Control.Next), listOf(Control.Audio, Control.Picture, Control.Speed, Control.Sleep)),
             controlRows(vod = true, timeshift = false, zapping = false, captionsKey = true, nextKey = true, last = false, catchup = false, audioKey = true),
         )
         assertEquals(
-            listOf(listOf(Control.Exit, Control.Live, Control.Back, Control.Play, Control.Forward, Control.Last, Control.Catchup), listOf(Control.Picture)),
+            listOf(listOf(Control.Exit, Control.Live, Control.Back, Control.Play, Control.Forward, Control.Last, Control.Catchup), listOf(Control.Picture, Control.Sleep)),
             controlRows(vod = false, timeshift = false, zapping = true, captionsKey = false, nextKey = false, last = true, catchup = true, audioKey = false),
         )
-        assertEquals(listOf(listOf(Control.Exit, Control.Live, Control.Play), listOf(Control.Picture)), controlRows(false, false, false, false, false, false, false, false))
-        assertEquals(listOf(Control.Picture, Control.Speed), controlRows(false, true, false, false, false, false, false, false)[1])
+        assertEquals(listOf(listOf(Control.Exit, Control.Live, Control.Play), listOf(Control.Picture, Control.Sleep)), controlRows(false, false, false, false, false, false, false, false))
+        assertEquals(listOf(Control.Picture, Control.Speed, Control.Sleep), controlRows(false, true, false, false, false, false, false, false)[1])
         // Live channels offer Multi view beside Last and Catch up, where it is seen without going down to the options row.
         assertEquals(listOf(Control.Exit, Control.Live, Control.Play, Control.Multi), controlRows(false, false, false, false, false, false, false, false, multi = true)[0])
         assertEquals(listOf(KeyAction.OpenMulti), PlayerKeys().press(Control.Multi, KeyContext(false, false, true, true, Panel.None, false, emptyList())).toList())
@@ -207,8 +207,12 @@ class PlayerStateTest {
         assertEquals(Control.Picture, keys.selected)
         keys.press(RemoteKey.Right, c)
         assertEquals(Control.Speed, keys.selected)
+        // The sleep timer is the last of the row; Right stops there.
         keys.press(RemoteKey.Right, c)
-        assertEquals(Control.Speed, keys.selected)
+        assertEquals(Control.Sleep, keys.selected)
+        assertEquals(KeyAction.CycleSleep, keys.press(RemoteKey.Select, c).last())
+        keys.press(RemoteKey.Right, c)
+        assertEquals(Control.Sleep, keys.selected)
         keys.press(RemoteKey.Up, c)
         assertEquals(Control.Play, keys.selected)
         keys.press(RemoteKey.Up, c)

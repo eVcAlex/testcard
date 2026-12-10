@@ -58,7 +58,16 @@ import com.evcalex.testcard.core.sync.saveSource
 import com.evcalex.testcard.core.xtream.SourceAccounts
 import com.evcalex.testcard.core.xtream.XtreamApi
 import com.evcalex.testcard.core.nowMs
+import com.evcalex.testcard.core.db.Reminder
+import com.evcalex.testcard.core.db.addReminder
+import com.evcalex.testcard.core.db.dueReminders
+import com.evcalex.testcard.core.db.readReminders
+import com.evcalex.testcard.core.db.removeReminder
+import com.evcalex.testcard.core.importing.catalogueStale
+import com.evcalex.testcard.core.playback.SleepChoice
+import com.evcalex.testcard.core.playback.sleepDeadline
 import com.evcalex.testcard.tv.platform.Adoption
+import com.evcalex.testcard.tv.platform.OvernightRefresh
 import com.evcalex.testcard.tv.platform.KeystoreSecrets
 import com.evcalex.testcard.tv.platform.Updater
 import java.util.UUID
@@ -119,6 +128,7 @@ sealed interface SharedAdd {
 /** Where the "switch feed when it buffers" choice is kept: "0" is off. */
 private const val SWITCH_ON_BUFFERING_KEY = "ui:switchOnBuffering"
 private const val REWIND_LIVE_KEY = "ui:rewindLive"
+private const val AUTO_REFRESH_KEY = "ui:autoRefresh"
 
 /**
  * Owns the database and the sync loop for the life of the app (`state/app.tsx`). Every field the screens read is Compose
@@ -185,6 +195,24 @@ class AppController(context: Context, val secrets: com.evcalex.testcard.core.Sec
 
     /** Live rewind: the channel being watched is recorded to a rolling buffer on disk so it can be paused and gone back in. */
     var rewindLive by mutableStateOf(true)
+        private set
+
+    /** Sources are refreshed overnight, and soon after launch when the overnight one was missed (on by default); this device's own setting. */
+    var autoRefresh by mutableStateOf(true)
+        private set
+
+    /** The programmes the viewer asked to be told about, soonest first. This device's own list. */
+    var reminders by mutableStateOf<List<Reminder>>(emptyList())
+        private set
+
+    /** The reminder on screen now ("Starting now"), or null. */
+    var dueReminder by mutableStateOf<Reminder?>(null)
+        private set
+
+    /** The sleep timer: what it is set to, and when the picture stops (null when off). Kept here so it carries across channel changes. */
+    var sleepChoice by mutableStateOf(SleepChoice.Off)
+        private set
+    var sleepAt by mutableStateOf<Long?>(null)
         private set
     var profiles by mutableStateOf<List<Profile>>(emptyList())
         private set
@@ -275,6 +303,8 @@ class AppController(context: Context, val secrets: com.evcalex.testcard.core.Sec
         audioLanguage = db.read { it.readAudioLanguage() }
         switchOnBuffering = db.read { connection -> connection.one("SELECT value FROM schema_meta WHERE key = ?", SWITCH_ON_BUFFERING_KEY) { it.getText(0) } } != "0"
         rewindLive = db.read { connection -> connection.one("SELECT value FROM schema_meta WHERE key = ?", REWIND_LIVE_KEY) { it.getText(0) } } != "0"
+        autoRefresh = db.read { connection -> connection.one("SELECT value FROM schema_meta WHERE key = ?", AUTO_REFRESH_KEY) { it.getText(0) } } != "0"
+        reminders = db.read { it.readReminders(nowMs()) }
         sourcePick = db.read { connection -> connection.one("SELECT value FROM schema_meta WHERE key = ?", SOURCE_PICK_KEY) { it.getText(0) }?.takeIf { it != "" } }
         localMode = db.read { connection -> connection.one("SELECT value FROM schema_meta WHERE key = ?", LOCAL_MODE_KEY) { it.getText(0) } } == "1"
         // An update in place from the React Native app brings its logins along before sync looks for them.
@@ -309,6 +339,65 @@ class AppController(context: Context, val secrets: com.evcalex.testcard.core.Sec
             delay(GUIDES_AFTER_LAUNCH_MS)
             guideImporter.refresh()
         }
+        // The overnight refresh is asked for again on every launch (it is kept across restarts, but an update can drop it).
+        if (autoRefresh) OvernightRefresh.schedule(appContext, replace = false)
+        scope.launch {
+            delay(STALE_AFTER_LAUNCH_MS)
+            if (autoRefresh) refreshStale()
+        }
+        // Reminders: looked at every few seconds, so one shows within moments of its minute before.
+        scope.launch {
+            while (true) {
+                if (dueReminder == null) dueReminder = dueReminders(reminders, nowMs()).firstOrNull()
+                delay(REMINDER_TICK_MS)
+            }
+        }
+    }
+
+    /** Sources not refreshed for a day and a half (the overnight one was missed), refreshed behind the pages. */
+    private suspend fun refreshStale() {
+        val now = nowMs()
+        for (source in sources.filter { catalogueStale(it.lastRefreshedAt, now) }) runCatching { refreshSource(source.id) }
+    }
+
+    /** Re-reads what the shell shows and waits for it: the overnight refresh builds Home's rows on the new catalogue after. */
+    suspend fun settle() {
+        reloadSources()
+        version += 1
+    }
+
+    // ---- reminders
+
+    fun hasReminder(channelId: String, start: Long) = reminders.any { it.channelId == channelId && it.start == start }
+
+    /** Adds the reminder, or takes it away when there is one for that programme. */
+    fun toggleReminder(reminder: Reminder) {
+        val on = !hasReminder(reminder.channelId, reminder.start)
+        reminders = if (on) (reminders + reminder).sortedBy { it.start } else reminders.filter { it.key != reminder.key }
+        scope.launch { db.write { c -> if (on) c.addReminder(reminder, nowMs()) else c.removeReminder(reminder.key, nowMs()) } }
+    }
+
+    /** The reminder on screen was answered (watched, or put away): it is done with. */
+    fun finishReminder() {
+        val done = dueReminder ?: return
+        dueReminder = null
+        reminders = reminders.filter { it.key != done.key }
+        scope.launch { db.write { it.removeReminder(done.key, nowMs()) } }
+    }
+
+    // ---- sleep timer
+
+    /** Steps the sleep timer on; [programmeEnd] is when what is on ends, for "End of programme". */
+    fun cycleSleep(programmeEnd: Long?) {
+        val now = nowMs()
+        val next = sleepChoice.next(programmeEnd != null && programmeEnd > now)
+        sleepChoice = next
+        sleepAt = sleepDeadline(next, now, programmeEnd)
+    }
+
+    fun cancelSleep() {
+        sleepChoice = SleepChoice.Off
+        sleepAt = null
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -498,9 +587,19 @@ class AppController(context: Context, val secrets: com.evcalex.testcard.core.Sec
         scope.launch { db.write { it.run("INSERT OR REPLACE INTO schema_meta (key, value) VALUES (?, ?)", REWIND_LIVE_KEY, if (on) "1" else "0") } }
     }
 
+    fun changeAutoRefresh(on: Boolean) {
+        autoRefresh = on
+        scope.launch {
+            db.write { it.run("INSERT OR REPLACE INTO schema_meta (key, value) VALUES (?, ?)", AUTO_REFRESH_KEY, if (on) "1" else "0") }
+            if (on) OvernightRefresh.schedule(appContext, replace = true) else OvernightRefresh.cancel(appContext)
+        }
+    }
+
     private companion object {
         const val BUSY_FOR_MS = 600L
         const val WAIT_MS = 120L
+        const val STALE_AFTER_LAUNCH_MS = 90_000L
+        const val REMINDER_TICK_MS = 5_000L
     }
 
 }

@@ -3,6 +3,8 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- The overnight refresh is kept across a restart of the TV. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <uses-feature android:name="android.software.leanback" android:required="false" />
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
@@ -15,6 +17,12 @@
         android:label="${appLabel}"
         android:theme="@style/Theme.Testcard"
         android:usesCleartextTraffic="true">
+
+        <!-- Refreshes the sources overnight (OvernightRefresh). -->
+        <service
+            android:name=".platform.OvernightRefreshJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
 
         <receiver android:name=".platform.UpdatedReceiver" android:exported="false">
             <intent-filter>

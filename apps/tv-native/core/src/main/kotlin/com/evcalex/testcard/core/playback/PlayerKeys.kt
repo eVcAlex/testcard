@@ -39,7 +39,7 @@ class SeekStreak(private val now: () -> Long) {
     }
 }
 
-enum class Control { Exit, Seek, Back, Play, Forward, Captions, Next, Last, Live, Catchup, Multi, Audio, Picture, Speed, Rewind }
+enum class Control { Exit, Seek, Back, Play, Forward, Captions, Next, Last, Live, Catchup, Multi, Audio, Picture, Speed, Rewind, Sleep }
 
 enum class RemoteKey { Up, Down, Left, Right, Select, PlayPause, Rewind, FastForward, Last }
 
@@ -103,6 +103,7 @@ sealed interface KeyAction {
     data object OpenMulti : KeyAction
     data object CyclePicture : KeyAction
     data object CycleSpeed : KeyAction
+    data object CycleSleep : KeyAction
     data object BackToLive : KeyAction
     data object GoLive : KeyAction
     class PanelMove(val panel: Panel, val delta: Int) : KeyAction
@@ -246,6 +247,7 @@ class PlayerKeys {
         Control.Audio -> listOf(KeyAction.OpenAudio)
         Control.Picture -> listOf(KeyAction.CyclePicture)
         Control.Speed -> listOf(KeyAction.CycleSpeed)
+        Control.Sleep -> listOf(KeyAction.CycleSleep)
         Control.Live -> listOf(if (c.timeshift) KeyAction.BackToLive else if (c.behindLive) KeyAction.GoLive else KeyAction.Wake)
         Control.Seek, Control.Play -> listOf(KeyAction.TogglePause)
         Control.Rewind -> listOf(KeyAction.Skip(-1))
@@ -258,7 +260,7 @@ class PlayerKeys {
  */
 fun controlRows(vod: Boolean, timeshift: Boolean, zapping: Boolean, captionsKey: Boolean, nextKey: Boolean, last: Boolean, catchup: Boolean, audioKey: Boolean, multi: Boolean = false, rewind: Boolean = false): List<List<Control>> {
     val more = listOfNotNull(if (last) Control.Last else null, if (catchup) Control.Catchup else null, if (multi) Control.Multi else null)
-    val options = listOfNotNull(if (audioKey) Control.Audio else null, Control.Picture, if (vod || timeshift) Control.Speed else null)
+    val options = listOfNotNull(if (audioKey) Control.Audio else null, Control.Picture, if (vod || timeshift) Control.Speed else null, Control.Sleep)
     if (vod) return listOf(
         listOf(Control.Exit), listOf(Control.Seek),
         listOf(Control.Back, Control.Play, Control.Forward) + listOfNotNull(if (captionsKey) Control.Captions else null, if (nextKey) Control.Next else null), options,

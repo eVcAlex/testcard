@@ -74,6 +74,15 @@ class RealProviderTest {
         Screens.shoot(rule, "provider-02-live")
         Screens.press(rule, listOf(Key.DirectionDown, Key.DirectionDown), settleMs = 800)
         Screens.shoot(rule, "provider-03-live-down")
+        // A reminder coming up: within moments the card is over the screen, the remote on Watch.
+        val channel = runBlocking { app.db.read { c -> c.one("SELECT id FROM channels ORDER BY id LIMIT 1") { it.getText(0) } } }!!
+        val soon = com.evcalex.testcard.core.nowMs() + 30_000
+        rule.runOnUiThread { app.toggleReminder(com.evcalex.testcard.core.db.Reminder(channel, "Test channel", "The programme you asked about", soon, soon + 30 * 60_000)) }
+        Screens.settle(rule, 7000)
+        Screens.shoot(rule, "provider-03e-reminder-card")
+        org.junit.Assert.assertNotNull("The reminder showed", app.dueReminder)
+        rule.runOnUiThread { app.finishReminder() }
+        Screens.settle(rule, 1000)
         // The lists, by country and subject.
         Screens.press(rule, listOf(Key.DirectionLeft, Key.DirectionLeft, Key.DirectionLeft), settleMs = 1200)
         Screens.shoot(rule, "provider-03b-live-lists")
@@ -168,6 +177,21 @@ class RealProviderTest {
         Screens.shoot(rule, "provider-24-rewind-bar")
         Screens.press(rule, listOf(Key.DirectionLeft), settleMs = 4000)
         Screens.shoot(rule, "provider-25-rewind-back")
+        // The sleep timer, in the options row: the controls again (Back hides them, OK brings them back on Play), Down to the
+        // options, along to Sleep, and OK sets 30 minutes.
+        Screens.back(rule, 1000)
+        Screens.press(rule, listOf(Key.DirectionCenter), settleMs = 1000)
+        Screens.press(rule, listOf(Key.DirectionDown), settleMs = 800)
+        Screens.press(rule, List(4) { Key.DirectionRight } + listOf(Key.DirectionCenter), settleMs = 800)
+        Screens.shoot(rule, "provider-26-sleep-option")
+        org.junit.Assert.assertEquals(com.evcalex.testcard.core.playback.SleepChoice.Min30, app.sleepChoice)
+        // On to "End of programme", here 50 seconds away: the minute's warning is over the picture at once.
+        rule.runOnUiThread { repeat(4) { app.cycleSleep(com.evcalex.testcard.core.nowMs() + 50_000) } }
+        Screens.settle(rule, 2500)
+        Screens.shoot(rule, "provider-27-sleep-warning")
+        org.junit.Assert.assertEquals(com.evcalex.testcard.core.playback.SleepChoice.EndOfProgramme, app.sleepChoice)
+        rule.runOnUiThread { app.cancelSleep() }
+        Screens.settle(rule, 1000)
         // What Home reads on a cold start, step by step, on the stored catalogue (nothing cached).
         runBlocking(Dispatchers.IO) {
             val id = app.sources.single().id

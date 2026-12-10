@@ -2,6 +2,8 @@ package com.evcalex.testcard.tv
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.view.View
+import android.view.WindowManager
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.isRoot
@@ -47,12 +49,30 @@ object Screens {
         press(rule, listOf(Key.DirectionDown))
     }
 
+    /** The windows open over the app's own that are dialogs (not popups such as the live preview), from Android's list of windows. */
+    private fun dialogViews(main: View): List<View> = runCatching {
+        val global = Class.forName("android.view.WindowManagerGlobal")
+        val instance = global.getMethod("getInstance").invoke(null)
+        @Suppress("UNCHECKED_CAST")
+        val views = (global.getDeclaredField("mViews").apply { isAccessible = true }.get(instance) as List<View>).toList()
+        views.filter { it !== main && it.isAttachedToWindow && it.visibility == View.VISIBLE && (it.layoutParams as? WindowManager.LayoutParams)?.type == WindowManager.LayoutParams.TYPE_APPLICATION }
+    }.getOrDefault(emptyList())
+
     /** The whole window as the viewer sees it, drawn straight into a bitmap (Compose's own capture waits for real frames, which Robolectric has none of). */
     fun shoot(rule: AndroidComposeTestRule<*, *>, name: String): File {
         rule.waitForIdle()
         val view = rule.activity.window.decorView
         val bitmap = Bitmap.createBitmap(view.width.coerceAtLeast(1), view.height.coerceAtLeast(1), Bitmap.Config.ARGB_8888)
-        view.draw(Canvas(bitmap))
+        val canvas = Canvas(bitmap)
+        view.draw(canvas)
+        // And the dialogs over it (the options sheets, a reminder), each where its window sits.
+        for (window in dialogViews(view)) {
+            val at = IntArray(2).also { window.getLocationOnScreen(it) }
+            canvas.save()
+            canvas.translate(at[0].toFloat(), at[1].toFloat())
+            window.draw(canvas)
+            canvas.restore()
+        }
         // Off the main thread: the app runs StrictMode with penaltyDeath, which counts a bitmap compress as a slow call.
         return File(dir, "$name.png").also { file -> Thread { file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) } }.also { it.start() }.join() }
     }

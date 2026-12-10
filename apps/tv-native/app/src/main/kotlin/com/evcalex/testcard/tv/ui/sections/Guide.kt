@@ -94,6 +94,8 @@ import com.evcalex.testcard.tv.ui.components.GuideSkeleton
 import com.evcalex.testcard.tv.ui.components.DetailAction
 import com.evcalex.testcard.tv.ui.components.Focusable
 import com.evcalex.testcard.tv.ui.components.Glyph
+import com.evcalex.testcard.tv.ui.components.GlyphIcon
+import com.evcalex.testcard.core.db.Reminder
 import com.evcalex.testcard.tv.ui.components.OptionsSheet
 import com.evcalex.testcard.tv.ui.components.SheetOption
 import com.evcalex.testcard.tv.ui.components.monogram
@@ -358,6 +360,13 @@ fun GuideScreen(ctx: SectionContext) {
     fun play(channel: ChannelRow) {
         ctx.actions.playChannel(channel.id, channel.normalisedName, channels.orEmpty().map { it.id to it.normalisedName })
     }
+    // OK on a programme that has not started: be reminded of it, or watch the channel now. On anything else OK watches.
+    var programmeSheet by remember { mutableStateOf<Pair<ChannelRow, Airing>?>(null) }
+    fun press(channel: ChannelRow, segment: GuideSegment) {
+        val airing = segment.airing
+        if (airing != null && airing.start > nowMs()) programmeSheet = channel to airing else play(channel)
+    }
+    val reminded = app.reminders.mapTo(HashSet()) { it.key }
     fun page(cell: Focused, direction: Int): Boolean {
         if (direction > 0 && offsetMin + WINDOW_MIN < FURTHEST_MIN) {
             offsetMin += STEP_MIN
@@ -460,7 +469,8 @@ fun GuideScreen(ctx: SectionContext) {
                                     preferredAt = wantFocus?.takeIf { it.first == channel.id }?.second,
                                     onFocusCell = { next -> focused = next; wantFocus = null },
                                     onPage = { cell, direction -> page(cell, direction) },
-                                    onPlay = ::play,
+                                    onPress = ::press,
+                                    reminded = reminded,
                                     onLongPress = { channelSheet = it },
                                     onUpEdge = if (index == 0) ({ ctx.focusNav(); true }) else null,
                                 )
@@ -486,6 +496,19 @@ fun GuideScreen(ctx: SectionContext) {
         onChoose = { key -> sheetActions.firstOrNull { it.key == key }?.onPress?.invoke(); channelSheet = null },
         onClose = { channelSheet = null },
     )
+    programmeSheet?.let { (channel, airing) ->
+        val on = app.hasReminder(channel.id, airing.start)
+        val day = dayLabel(airing.start, now).let { if (it == "Today") "" else "$it " }
+        OptionsSheet(
+            "${plainTitle(airing.title)} · $day${clock24(airing.start)} on ${channel.normalisedName}",
+            listOf(SheetOption("remind", if (on) "Cancel the reminder" else "Remind me when it starts"), SheetOption("watch", "Watch ${channel.normalisedName} now")),
+            onChoose = { key ->
+                if (key == "remind") app.toggleReminder(Reminder(channel.id, channel.normalisedName, plainTitle(airing.title), airing.start, airing.end)) else play(channel)
+                programmeSheet = null
+            },
+            onClose = { programmeSheet = null },
+        )
+    }
     val category = categorySheet
     val pins = pinning
     if (category != null && pins != null) OptionsSheet(
@@ -567,8 +590,8 @@ private fun PreviewFrame(channel: ChannelRow?, picture: @Composable () -> Unit =
 @Composable
 private fun GuideRow(
     channel: ChannelRow, airings: List<Airing>?, from: Long, to: Long, pxPerMs: Float, now: Long, preferredAt: Long?,
-    onFocusCell: (Focused) -> Unit, onPage: (Focused, Int) -> Boolean, onPlay: (ChannelRow) -> Unit, onLongPress: (ChannelRow) -> Unit,
-    onUpEdge: (() -> Boolean)?,
+    onFocusCell: (Focused) -> Unit, onPage: (Focused, Int) -> Boolean, onPress: (ChannelRow, GuideSegment) -> Unit, onLongPress: (ChannelRow) -> Unit,
+    onUpEdge: (() -> Boolean)?, reminded: Set<String>,
 ) {
     val segments = remember(airings, from, to) { segmentsFor(airings, from, to) }
     Row(Modifier.fillMaxWidth().height(ROW_H.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -586,7 +609,8 @@ private fun GuideRow(
                         clipped = segment.airing.let { it != null && it.start < from },
                         airingNow = segment.airing.let { it != null && it.start <= now && now < it.end },
                         preferred = preferredAt != null && segment.start <= preferredAt && preferredAt < segment.end,
-                        onFocusCell = onFocusCell, onPage = onPage, onPlay = onPlay, onLongPress = onLongPress, onUpEdge = onUpEdge,
+                        reminder = segment.airing.let { it != null && "${channel.id}@${it.start}" in reminded },
+                        onFocusCell = onFocusCell, onPage = onPage, onPress = onPress, onLongPress = onLongPress, onUpEdge = onUpEdge,
                     )
                 }
             }
@@ -598,7 +622,8 @@ private fun GuideRow(
 @Composable
 private fun GuideCell(
     channel: ChannelRow, segment: GuideSegment, first: Boolean, last: Boolean, left: Float, width: Float, clipped: Boolean, airingNow: Boolean, preferred: Boolean,
-    onFocusCell: (Focused) -> Unit, onPage: (Focused, Int) -> Boolean, onPlay: (ChannelRow) -> Unit, onLongPress: (ChannelRow) -> Unit,
+    reminder: Boolean,
+    onFocusCell: (Focused) -> Unit, onPage: (Focused, Int) -> Boolean, onPress: (ChannelRow, GuideSegment) -> Unit, onLongPress: (ChannelRow) -> Unit,
     onUpEdge: (() -> Boolean)?,
 ) {
     var focused by remember { mutableStateOf(false) }
@@ -607,7 +632,7 @@ private fun GuideCell(
     LaunchedEffect(focused, segment) { if (focused) onFocusCell(Focused(channel, segment)) }
     val airing = segment.airing
     Focusable(
-        { onPlay(channel) },
+        { onPress(channel, segment) },
         Modifier.offset(x = left.dp).width(width.dp).height((ROW_H - 12).dp)
             // Up on the top row goes to the nav tab; asked before the list tries to scroll.
             .onPreviewKeyEvent { event -> event.type == KeyEventType.KeyDown && event.key == Key.DirectionUp && onUpEdge != null && onUpEdge() }
@@ -626,10 +651,14 @@ private fun GuideCell(
             Modifier.fillMaxSize().then(if (airing == null && !segment.loading && !isFocused) Modifier.border(1.dp, Palette.border, RoundedCornerShape(8.dp)) else Modifier).padding(horizontal = 14.dp),
             verticalArrangement = Arrangement.Center,
         ) {
-            if (!segment.loading) AppText(
-                if (airing != null) "${if (clipped) "‹ " else ""}${plainTitle(airing.title)}" else "No listings",
-                22, if (isFocused) Palette.accentInk else Palette.foreground, FontWeight.Medium, maxLines = 1,
-            )
+            if (!segment.loading) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                // A reminder is set for this programme.
+                if (reminder) GlyphIcon(Glyph.Bell, if (isFocused) Palette.accentInk else Palette.accent, 22.dp)
+                AppText(
+                    if (airing != null) "${if (clipped) "‹ " else ""}${plainTitle(airing.title)}" else "No listings",
+                    22, if (isFocused) Palette.accentInk else Palette.foreground, FontWeight.Medium, maxLines = 1,
+                )
+            }
             if (airing != null) AppText("${clock24(airing.start)} to ${clock24(airing.end)}", 18, if (isFocused) Palette.accentInk else Palette.faint, maxLines = 1)
         }
     }

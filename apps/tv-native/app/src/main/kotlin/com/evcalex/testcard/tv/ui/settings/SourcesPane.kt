@@ -113,6 +113,10 @@ internal fun SourcesPane(app: AppController) {
                 // A press while one is refreshing does nothing, but the row keeps the remote.
                 ValueRow("Refresh all", { if (!busy) scope.launch { app.refreshAll() } }, value = if (busy) "Refreshing..." else "")
             }
+            if (app.sources.isNotEmpty()) ValueRow(
+                "Refresh every night", { app.changeAutoRefresh(!app.autoRefresh) },
+                value = if (app.autoRefresh) "On" else "Off", lines = listOf(RowLine("Updates channels, films, series and the TV guide at about 4am, so the app is ready when you open it.")),
+            )
         }
     }
     acting?.let { id ->

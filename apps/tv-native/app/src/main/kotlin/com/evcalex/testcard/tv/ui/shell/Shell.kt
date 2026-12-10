@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import com.evcalex.testcard.core.nowMs
 import com.evcalex.testcard.core.playback.PlayItem
 import com.evcalex.testcard.core.playback.PlayKind
+import com.evcalex.testcard.core.playback.SLEEP_WARNING_MS
 import com.evcalex.testcard.core.sync.SyncAccount
 import com.evcalex.testcard.tv.AppController
 import com.evcalex.testcard.core.db.CategoryKind
@@ -306,6 +307,36 @@ fun Shell(app: AppController, update: UpdateState, content: ShellContent, exit: 
         }
         // First sync or a refresh: the shell stays composed but covered, so there is nothing to navigate to until it finishes.
         if (settingUp && setup != null) SetupOverlay(setup, if (exitHint) "Press back again to exit" else null)
+        // A programme the viewer asked to be reminded of: over everything, the player too.
+        val due = app.dueReminder
+        if (due != null && !settingUp) ReminderCard(
+            due,
+            onWatch = {
+                app.finishReminder()
+                if (route == Route.Multi) app.multiQueue.clear()
+                route = Route.Play(PlayItem(PlayKind.Channel, due.channelId, due.channelName), null, null, false, Route.Shell)
+            },
+            onDismiss = { app.finishReminder() },
+        )
+        // The sleep timer: a minute's warning over the picture, then the picture stops and the TV is left to go to sleep.
+        val sleepAt = app.sleepAt
+        if (sleepAt != null) {
+            var sleepNow by remember { androidx.compose.runtime.mutableLongStateOf(nowMs()) }
+            val watching = route is Route.Play || route == Route.Multi
+            LaunchedEffect(sleepAt) {
+                while (true) {
+                    sleepNow = nowMs()
+                    if (sleepNow >= sleepAt) {
+                        app.cancelSleep()
+                        if (route == Route.Multi) app.multiQueue.clear()
+                        if (route is Route.Play || route == Route.Multi) route = Route.Shell
+                        break
+                    }
+                    delay(1_000)
+                }
+            }
+            if (watching && sleepNow >= sleepAt - SLEEP_WARNING_MS) SleepCard(sleepAt) { app.cancelSleep() }
+        }
     }
 }
 
