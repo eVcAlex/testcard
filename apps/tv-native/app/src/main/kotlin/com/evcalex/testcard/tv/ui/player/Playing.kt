@@ -95,6 +95,7 @@ import com.evcalex.testcard.core.playback.PlayItem
 import com.evcalex.testcard.core.playback.PlayKind
 import com.evcalex.testcard.core.playback.PlaybackHealth
 import com.evcalex.testcard.core.playback.PlayerKeys
+import androidx.media3.exoplayer.ExoPlayer
 import com.evcalex.testcard.core.playback.PlayerStatus
 import com.evcalex.testcard.core.playback.RemoteKey
 import com.evcalex.testcard.core.playback.ResolvedStream
@@ -197,13 +198,17 @@ fun Playing(
     fellBack: String?,
     onExit: () -> Unit,
     sourceForm: (@Composable (sourceId: String, onClose: () -> Unit) -> Unit)?,
+    /** The player kept across channel changes, for live channels; null makes one of its own. */
+    livePlayer: (() -> ExoPlayer)? = null,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val vod = item.kind != PlayKind.Channel
     val timeshift = catchup != null
-    val player = remember { Media3Player.create(context, app.http, vod) }
-    DisposableEffect(player) { onDispose { player.release() } }
+    // A live channel reuses the screen's player: changing channel then skips releasing one player and building the next.
+    val shared = !vod && livePlayer != null
+    val player = remember { if (shared) livePlayer!!() else Media3Player.create(context, app.http, vod) }
+    DisposableEffect(player) { onDispose { if (shared) Media3Player.empty(player) else player.release() } }
     // Once per play: a value is returned because `remember` must not return Unit.
     remember { keys.begin(); if (item.kind == PlayKind.Channel && !timeshift) history.see(item); true }
 

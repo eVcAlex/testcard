@@ -153,6 +153,11 @@ class RealProviderTest {
         Screens.shoot(rule, "provider-15-channel-banner")
         Screens.press(rule, listOf(Key.DirectionDown), settleMs = 5000)
         Screens.shoot(rule, "provider-16-channel-banner-next")
+        // Quick presses go straight through: the channel being passed shows its name, and only the last one connects.
+        Screens.press(rule, listOf(Key.DirectionDown, Key.DirectionDown, Key.DirectionDown), settleMs = 100)
+        Screens.shoot(rule, "provider-16b-quick-zap")
+        Screens.press(rule, listOf(Key.DirectionUp, Key.DirectionUp), settleMs = 5000)
+        Screens.shoot(rule, "provider-16c-quick-zap-landed")
         // Any other key trades the banner for the full controls.
         Screens.press(rule, listOf(Key.DirectionCenter), settleMs = 1500)
         Screens.shoot(rule, "provider-17-player-controls")

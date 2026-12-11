@@ -47,6 +47,18 @@ import com.evcalex.testcard.tv.ui.components.AppText
 import com.evcalex.testcard.tv.ui.theme.Palette
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.delay
+import androidx.compose.foundation.focusable
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.nativeKeyCode
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalContext
+import androidx.media3.exoplayer.ExoPlayer
+import com.evcalex.testcard.core.playback.ZapPace
+import com.evcalex.testcard.tv.platform.Media3Player
 
 /**
  * Fullscreen playback (`Player.tsx`, the outer part): turns what the viewer picked into a stream, tries the other feeds or copies
@@ -70,6 +82,13 @@ fun PlayerScreen(
     // Selection and "surfing" are carried across a channel change by one key handler that lives above the player.
     val keys = remember { com.evcalex.testcard.core.playback.PlayerKeys() }
     val history = remember { ChannelHistory() }
+    val pace = remember { ZapPace() }
+    val zapTo: (PlayItem) -> Unit = { channel -> pace.pressed(android.os.SystemClock.uptimeMillis()); onZap(channel) }
+    // One player for every live channel watched from here, released when the player is left.
+    val context = LocalContext.current
+    val live = remember { arrayOfNulls<ExoPlayer>(1) }
+    val livePlayer = remember { { live[0] ?: Media3Player.create(context, app.http, false).also { live[0] = it } } }
+    DisposableEffect(Unit) { onDispose { live[0]?.release(); live[0] = null } }
     var stream by remember(item.id) { mutableStateOf<ResolvedStream?>(null) }
     var error by remember(item.id) { mutableStateOf<String?>(null) }
     // A past programme the viewer picked from Catch up, for this channel only: changing channel goes back to live.
@@ -93,6 +112,8 @@ fun PlayerScreen(
         error = null
         // Cleared first, or the dead feed is mounted again under the new key while the next one resolves.
         stream = null
+        // A channel pressed straight after another waits a moment; another press cancels it before it connects.
+        if (item.kind == PlayKind.Channel && feedAt == 0 && attempt == 0 && catchup == null) pace.waitMs().takeIf { it > 0 }?.let { delay(it) }
         try {
             val resolved = withContext(Dispatchers.Default) { resolveStream(app.db, app.logins, playing, resume, catchup, if (feedAt > 0) feed else null) }
             if (copyAt == 0) startedFrom[0] = resolved.resumeSecs
@@ -129,7 +150,13 @@ fun PlayerScreen(
         FailureScreen(app, item.title, if (serverGone(failure)) plainReason(failure) else failure, null, failure, editSource, account, retry, onExit, sourceForm)
         return
     }
-    if (current == null) { BufferingScreen(); return }
+    if (current == null) {
+        val at = channels?.indexOfFirst { it.id == item.id } ?: -1
+        if (item.kind == PlayKind.Channel && channels != null && at >= 0 && channels.size > 1)
+            ChangingChannel(item.title) { direction -> zapTo(channels[(at + direction + channels.size) % channels.size]) }
+        else BufferingScreen()
+        return
+    }
 
     key(catchup?.serverStart ?: "live", feedAt, copyAt, attempt) {
         val moreFeeds = if (item.kind == PlayKind.Movie) copyAt + 1 < (copies?.size ?: 0) else feedAt + 1 < (feeds?.size ?: 0)
@@ -139,9 +166,10 @@ fun PlayerScreen(
         }
         // The note is decided once the label has been read; Playing starts without it and the health model reads it when the picture is up.
         Playing(
-            app, playing, current, catchup, { programme -> picked = programme?.let { item.id to it } }, seriesId, channels, onZap, onMultiView, onNextEpisode, keys, history,
+            app, playing, current, catchup, { programme -> picked = programme?.let { item.id to it } }, seriesId, channels, zapTo, onMultiView, onNextEpisode, keys, history,
             moreFeeds, { if (item.kind == PlayKind.Movie) copyAt += 1 else feedAt += 1 }, { attempt += 1 }, onServerDown, fellBack,
             onExit = { app.sync.notifyLocalChange(); app.bump(); onExit() }, sourceForm = sourceForm,
+            livePlayer = if (item.kind == PlayKind.Channel) livePlayer else null,
         )
     }
 }
@@ -174,6 +202,32 @@ private fun fellBackLabel(title: String, feed: ChannelFeed): String {
 fun BufferingScreen() {
     Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
         Spinner(64.dp)
+    }
+}
+
+/**
+ * The next channel's name while it connects. Up and Down keep changing channel from here, so a run of presses goes straight
+ * through without waiting for each picture.
+ */
+@Composable
+private fun ChangingChannel(title: String, onStep: (Int) -> Unit) {
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+    Box(
+        Modifier.fillMaxSize().background(Color.Black).focusRequester(focus).focusable().onPreviewKeyEvent { event ->
+            if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+            when (event.key.nativeKeyCode) {
+                android.view.KeyEvent.KEYCODE_DPAD_UP, android.view.KeyEvent.KEYCODE_CHANNEL_UP -> { onStep(-1); true }
+                android.view.KeyEvent.KEYCODE_DPAD_DOWN, android.view.KeyEvent.KEYCODE_CHANNEL_DOWN -> { onStep(1); true }
+                else -> false
+            }
+        },
+        contentAlignment = Alignment.Center,
+    ) {
+        Spinner(64.dp)
+        Box(Modifier.fillMaxSize().padding(start = 96.dp, bottom = 72.dp), contentAlignment = Alignment.BottomStart) {
+            AppText(title, 36, weight = FontWeight.SemiBold, maxLines = 1)
+        }
     }
 }
 

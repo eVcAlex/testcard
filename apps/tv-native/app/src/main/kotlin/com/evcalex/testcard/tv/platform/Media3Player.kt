@@ -86,6 +86,17 @@ object Media3Player {
             .build()
     }
 
+    /**
+     * Readies a kept player for the next channel: stops it (closing the stream's connection), and drops what the last channel
+     * set: its tracks, track picks, speed, and captions (off again until asked for).
+     */
+    fun empty(player: ExoPlayer) {
+        player.stop()
+        player.clearMediaItems()
+        player.setPlaybackSpeed(1f)
+        player.trackSelectionParameters = player.trackSelectionParameters.buildUpon().clearOverrides().setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true).build()
+    }
+
     fun status(state: Int, errored: Boolean): PlayerStatus = when {
         errored -> PlayerStatus.Error
         state == androidx.media3.common.Player.STATE_BUFFERING -> PlayerStatus.Loading

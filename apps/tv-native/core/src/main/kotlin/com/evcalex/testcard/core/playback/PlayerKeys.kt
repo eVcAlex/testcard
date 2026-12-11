@@ -272,3 +272,25 @@ fun controlRows(vod: Boolean, timeshift: Boolean, zapping: Boolean, captionsKey:
     return if (zapping) bar + listOf(listOf(Control.Exit, Control.Live) + back + listOf(Control.Back, Control.Play, Control.Forward) + more, options)
     else bar + listOf(listOf(Control.Exit, Control.Live) + back + listOf(Control.Play) + more, options)
 }
+
+/** How long a channel pressed hard on the heels of another waits before it connects. */
+const val ZAP_SETTLE_MS = 300L
+
+/**
+ * Paces channel changes. A single press connects at once. A press within [settleMs] of the one before waits that long first,
+ * and a further press cancels the wait, so a run of quick presses only connects to the channel it ends on. Most accounts allow
+ * one stream at a time, and a provider can refuse a channel opened while the last one is still being let go.
+ */
+class ZapPace(private val settleMs: Long = ZAP_SETTLE_MS) {
+    private var last = Long.MIN_VALUE / 2
+    private var quick = false
+
+    /** A channel change at [now] (ms). */
+    fun pressed(now: Long) {
+        quick = now - last < settleMs
+        last = now
+    }
+
+    /** How long the channel just pressed waits before it connects. */
+    fun waitMs(): Long = if (quick) settleMs else 0L
+}
