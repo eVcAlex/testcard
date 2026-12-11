@@ -47,8 +47,11 @@
             android:process=":crash"
             android:screenOrientation="landscape" />
 
+        <!-- singleTask: the TV home, the installer's Open and the app's own restart all come back to the one Testcard. A second copy
+             opened over the first left the first one's player running unseen behind it. -->
         <activity
             android:name=".MainActivity"
+            android:launchMode="singleTask"
             android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|screenLayout|smallestScreenSize|uiMode"
             android:exported="true"
             android:screenOrientation="landscape">

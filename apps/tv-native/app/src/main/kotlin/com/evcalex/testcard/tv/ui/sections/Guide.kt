@@ -284,6 +284,13 @@ fun GuideScreen(ctx: SectionContext) {
     var focused by remember { mutableStateOf<Focused?>(null) }
     // Where focus should land after the grid moves or a list opens: the block covering `at` on that channel's row.
     var wantFocus by remember { mutableStateOf<Pair<String, Long>?>(null) }
+    // Back from a channel watched full screen: the remote goes back to the block it was opened from, not wherever focus fell.
+    LaunchedEffect(ctx.uncovered) {
+        if (ctx.uncovered == 0) return@LaunchedEffect
+        val last = focused ?: return@LaunchedEffect
+        delay(50)
+        wantFocus = last.channel.id to Math.max(last.segment.start, from)
+    }
     // Only when a list opens: a sync that re-reads the same list leaves the remote where it was.
     LaunchedEffect(shownList) {
         offsetMin = 0

@@ -192,6 +192,13 @@ class RealProviderTest {
         org.junit.Assert.assertEquals(com.evcalex.testcard.core.playback.SleepChoice.EndOfProgramme, app.sleepChoice)
         rule.runOnUiThread { app.cancelSleep() }
         Screens.settle(rule, 1000)
+        // Home pressed mid-channel: the player closes (nothing plays unseen), and back in the app the remote is on the guide block the
+        // channel was opened from.
+        rule.activityRule.scenario.moveToState(androidx.lifecycle.Lifecycle.State.CREATED)
+        Screens.settle(rule, 1500)
+        rule.activityRule.scenario.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED)
+        Screens.settle(rule, 2500)
+        Screens.shoot(rule, "provider-28-back-from-home")
         // What Home reads on a cold start, step by step, on the stored catalogue (nothing cached).
         runBlocking(Dispatchers.IO) {
             val id = app.sources.single().id

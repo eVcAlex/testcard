@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.graphics.Color
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateListOf
@@ -102,6 +103,8 @@ class SectionContext(
     /** A category the viewer asked to be taken to (Live TV opens its list); [consumeGoTo] says it has been done. */
     val goToCategory: String? = null,
     val consumeGoTo: () -> Unit = {},
+    /** Goes up by one each time the player (or a page over the sections) closes and this section is under the remote again. */
+    val uncovered: Int = 0,
 )
 
 /** Movies, Series and Live open on a landing page of rows; "Browse all" swaps it for the full category list. */
@@ -223,6 +226,38 @@ fun Shell(app: AppController, update: UpdateState, content: ShellContent, exit: 
         )
     }
 
+    // The app sent to the back (Home pressed, another app opened): the player closes, back to where it was opened from, and the
+    // guide's preview stops. Nothing may play, or keep a provider connection, unseen: a player left running behind the TV's
+    // home screen reconnected on its own and was heard over the profile screen on the next launch.
+    var inFront by remember { mutableStateOf(true) }
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    DisposableEffect(lifecycle) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            when (event) {
+                androidx.lifecycle.Lifecycle.Event.ON_STOP -> {
+                    inFront = false
+                    when (val current = route) {
+                        is Route.Play -> route = current.returnTo
+                        Route.Multi -> { app.multiQueue.clear(); route = Route.Shell }
+                        else -> {}
+                    }
+                }
+                androidx.lifecycle.Lifecycle.Event.ON_START -> inFront = true
+                else -> {}
+            }
+        }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
+    }
+    // Counts returns to the pages from the player (or a page over them), so the page can put the remote back where it was.
+    var uncovered by remember { mutableIntStateOf(0) }
+    var wasCovered by remember { mutableStateOf(false) }
+    LaunchedEffect(route) {
+        val nowCovered = route !is Route.Shell
+        if (wasCovered && !nowCovered) uncovered += 1
+        wasCovered = nowCovered
+    }
+
     Box(Modifier.fillMaxSize().background(Palette.background)) {
         // The shell stays composed under the player and the detail pages, so Back returns to the same scroll position and
         // highlighted poster; it takes no focus while covered. Nothing inside it can be reached either: when the player drops its
@@ -233,9 +268,10 @@ fun Shell(app: AppController, update: UpdateState, content: ShellContent, exit: 
             // reach them, their Back handlers are parked, and they are told they are not showing, which pauses their work.
             if (section in KEPT && section !in kept) kept.add(section)
             val built = if (section in KEPT) kept.toList() else kept.toList() + section
-            // One layout holds them and places only the section showing: the others are measured, so ready the moment they are
-            // shown, but not placed, which is how a layout leaves a child out (a modifier that skipped placing its content crashed
-            // Compose on a Fire TV: "Place was called on a node which was placed already").
+            // One layout holds them and measures and places only the section showing; the others stay composed (their rows, art and
+            // scroll kept) but are left out of layout altogether. Measuring them without placing them crashed Compose on a Fire TV,
+            // twice, both times moving through Live TV: "Place was called on a node which was placed already" (a lazy list measured
+            // while its parent was not placed).
             Layout(
                 content = {
                     for (each in built) key(each) {
@@ -246,10 +282,11 @@ fun Shell(app: AppController, update: UpdateState, content: ShellContent, exit: 
                                 content.section(
                                     each,
                                     SectionContext(
-                                        app, sourceId, shown && !covered, backToTop, actions, sourceNames,
+                                        app, sourceId, shown && !covered && inFront, backToTop, actions, sourceNames,
                                         if (shown) Browsing(browsing) { browsing = it } else Browsing(null) {}, searchPing,
                                         focusNav = { runCatching { tabFocus.getValue(each).requestFocus() } },
                                         goToCategory = if (shown) goTo else null, consumeGoTo = { goTo = null },
+                                        uncovered = if (shown) uncovered else 0,
                                     ),
                                 )
                             }
@@ -259,10 +296,8 @@ fun Shell(app: AppController, update: UpdateState, content: ShellContent, exit: 
                 },
                 modifier = Modifier.fillMaxSize(),
             ) { measurables, constraints ->
-                val placeables = measurables.map { it.measure(constraints) }
-                layout(constraints.maxWidth, constraints.maxHeight) {
-                    placeables.forEachIndexed { at, placeable -> if (built.getOrNull(at) == section) placeable.place(0, 0) }
-                }
+                val shown = measurables.getOrNull(built.indexOf(section))?.measure(constraints)
+                layout(constraints.maxWidth, constraints.maxHeight) { shown?.place(0, 0) }
             }
             // The nav bar floats over the page so the Movies and Series art can run behind it.
             // The sections sit in one quiet capsule in the middle, as on the big streaming apps; the name on the left, the rest on the right.
