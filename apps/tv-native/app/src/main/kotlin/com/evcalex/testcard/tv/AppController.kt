@@ -59,6 +59,9 @@ import com.evcalex.testcard.core.xtream.SourceAccounts
 import com.evcalex.testcard.core.xtream.XtreamApi
 import com.evcalex.testcard.core.nowMs
 import com.evcalex.testcard.core.db.Reminder
+import com.evcalex.testcard.core.sports.SportsPrefs
+import com.evcalex.testcard.core.sports.readSportsPrefs
+import com.evcalex.testcard.core.sports.writeSportsPrefs
 import com.evcalex.testcard.core.db.addReminder
 import com.evcalex.testcard.core.db.dueReminders
 import com.evcalex.testcard.core.db.readReminders
@@ -187,6 +190,12 @@ class AppController(context: Context, val secrets: com.evcalex.testcard.core.Sec
     /** What Home leads with, as chosen in Settings (`HomeFocus.Auto` until one is picked). */
     var homeFocus by mutableStateOf(HomeFocus.Auto)
         internal set
+
+    /** The viewer's Sports choices (their teams, competitions, scores on or off): the profile's own. */
+    var sportsPrefs by mutableStateOf(SportsPrefs())
+
+    /** The games on the event channels, with ESPN's fixtures, for the Sports tab: kept across visits to it. */
+    val sports by lazy { SportsData(this) }
     var audioLanguage by mutableStateOf<String?>(null)
         internal set
 
@@ -300,6 +309,7 @@ class AppController(context: Context, val secrets: com.evcalex.testcard.core.Sec
         profileId = first
         captions = db.read { it.readCaptionPrefs() }
         homeFocus = db.read { it.readHomeFocus() }
+        sportsPrefs = db.read { it.readSportsPrefs() }
         audioLanguage = db.read { it.readAudioLanguage() }
         switchOnBuffering = db.read { connection -> connection.one("SELECT value FROM schema_meta WHERE key = ?", SWITCH_ON_BUFFERING_KEY) { it.getText(0) } } != "0"
         rewindLive = db.read { connection -> connection.one("SELECT value FROM schema_meta WHERE key = ?", REWIND_LIVE_KEY) { it.getText(0) } } != "0"
@@ -375,6 +385,13 @@ class AppController(context: Context, val secrets: com.evcalex.testcard.core.Sec
         val on = !hasReminder(reminder.channelId, reminder.start)
         reminders = if (on) (reminders + reminder).sortedBy { it.start } else reminders.filter { it.key != reminder.key }
         scope.launch { db.write { c -> if (on) c.addReminder(reminder, nowMs()) else c.removeReminder(reminder.key, nowMs()) } }
+    }
+
+    /** Changes the viewer's Sports choices and keeps them. */
+    fun updateSportsPrefs(change: (SportsPrefs) -> SportsPrefs) {
+        val next = change(sportsPrefs)
+        sportsPrefs = next
+        scope.launch { db.write { it.writeSportsPrefs(next) } }
     }
 
     /** The reminder on screen was answered (watched, or put away): it is done with. */

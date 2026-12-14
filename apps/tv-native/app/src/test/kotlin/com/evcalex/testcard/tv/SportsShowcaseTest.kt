@@ -81,6 +81,8 @@ class SportsShowcaseTest {
         SingletonImageLoader.setUnsafe { context -> ImageLoader.Builder(context).allowHardware(false).components { add(coil3.network.okhttp.OkHttpNetworkFetcherFactory(callFactory = { http })); add(coil3.decode.BitmapFactoryDecoder.Factory()) }.build() }
         var screen by mutableStateOf<Screen>(Home(false))
         val favourites = listOf("epl", "championship", "scottish-premiership", "uefa")
+        // The viewer follows the next Premier League game's home side, so their games lead the page.
+        val prefs = com.evcalex.testcard.core.sports.SportsPrefs(teams = listOfNotNull(next?.fixture?.let { com.evcalex.testcard.core.sports.FollowedTeam(it.home, it.homeLogo) }))
         val options = listOf(
             WatchOption("a", "Sky Sports Premier League", "FHD"),
             WatchOption("b", "Sky Sports Main Event", "HD"),
@@ -90,8 +92,8 @@ class SportsShowcaseTest {
             TestcardTheme {
                 Box(Modifier.fillMaxSize().background(Palette.background)) {
                     when (val s = screen) {
-                        is Home -> SportsHome(events, favourites, now, zone, s.scores, mutableMapOf<String, FocusRequester>(), { _, _ -> }, {}, {})
-                        is Match -> MatchPageContent(s.e, now, zone, s.scores, options, s.details, {}, {})
+                        is Home -> SportsHome(events, prefs.copy(showScores = s.scores), favourites, now, zone, mutableMapOf<String, FocusRequester>(), { _, _ -> }, {}, { _, _ -> })
+                        is Match -> MatchPageContent(s.e, now, zone, s.scores, options, s.details, {}, {}, follows = { prefs.follows(it) })
                     }
                     TabsLikeTheApp()
                 }

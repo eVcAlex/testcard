@@ -241,4 +241,11 @@ class SportsEventsTest {
         assertEquals(1, out.size, "same game, one card")
         assertEquals(listOf("c1", "c2"), out.single().channelIds)
     }
+
+    @Test fun `following a team picks out its games, either side, and following again unfollows`() {
+        fun game(key: String, a: String, b: String) = com.evcalex.testcard.core.sports.SportsEvent(key, "$a v $b", "eng.1", a to b, 0L, listOf("ch-$key"))
+        val prefs = com.evcalex.testcard.core.sports.SportsPrefs().toggleTeam("Hull", null)
+        assertEquals(listOf("1", "2"), listOf(game("1", "Hull", "Spurs"), game("2", "Leeds", "Hull"), game("3", "Leeds", "Wigan")).filter { prefs.followsAny(it) }.map { it.key })
+        assertEquals(false, prefs.toggleTeam("Hull", null).follows("Hull"))
+    }
 }

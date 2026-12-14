@@ -2,6 +2,9 @@
 
 package com.evcalex.testcard.tv.ui.sections
 
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.clip
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -66,6 +69,11 @@ import com.evcalex.testcard.core.sports.fetchEspnFixtures
 import com.evcalex.testcard.core.sports.fetchMatchDetails
 import com.evcalex.testcard.core.sports.fileByFixtures
 import com.evcalex.testcard.core.sports.learnServiceZones
+import com.evcalex.testcard.core.sports.SportsPrefs
+import com.evcalex.testcard.tv.ui.components.Glyph
+import com.evcalex.testcard.tv.ui.components.GlyphIcon
+import com.evcalex.testcard.tv.ui.components.OptionsSheet
+import com.evcalex.testcard.tv.ui.components.SheetOption
 import com.evcalex.testcard.tv.ui.components.AppText
 import com.evcalex.testcard.tv.ui.components.Focusable
 import com.evcalex.testcard.tv.ui.components.GlidingRow
@@ -103,7 +111,7 @@ private fun whenText(e: SportsEvent, now: Long, zone: ZoneId): String {
 }
 
 /** One shelf of the page: a heading and its games. */
-private class Shelf(val key: String, val title: String, val games: List<SportsEvent>, val pinned: Boolean = false)
+private class Shelf(val key: String, val title: String, val games: List<SportsEvent>)
 
 /**
  * Sports (Sports hub, step 2): the games on the viewer's event channels as shelves of match cards, like Home: the game to watch now at
@@ -116,93 +124,115 @@ fun SportsSection(ctx: SectionContext) {
     val app = ctx.app
     val zone = remember { ZoneId.systemDefault() }
     var events by remember { mutableStateOf<List<SportsEvent>?>(null) }
-    var fixtures by remember { mutableStateOf<List<Fixture>?>(null) }
-    var fixturesAt by remember { mutableStateOf(0L) }
-    // The three days before, once: a slot of a game played then is a replay. They do not change, so are not fetched again.
-    var past by remember { mutableStateOf<List<Fixture>?>(null) }
     var now by remember { mutableStateOf(nowMs()) }
     val reload = app.sources.sumOf { it.channels }
     LaunchedEffect(ctx.active, ctx.sourceId, reload) {
         if (!ctx.active) return@LaunchedEffect
         while (true) {
             now = nowMs()
-            // The channel names first, so the page fills at once; ESPN's fixtures then set each service's time zone, file games the
-            // names leave without a competition and bring crests. Fetched again every ten minutes, for the live clocks.
-            val slots = withContext(Dispatchers.IO) { app.db.read { it.eventSlots(ctx.sourceId) } }
-            if (fixtures == null) events = withContext(Dispatchers.Default) { buildSportsEvents(slots, ServiceZones(), now) }
-            if (fixtures == null || now - fixturesAt > 10 * 60_000L) {
-                val days = (0..2).map { LocalDate.ofInstant(Instant.ofEpochMilli(now), zone).plusDays(it.toLong()) }
-                fixtures = withContext(Dispatchers.IO) { runCatching { fetchEspnFixtures(app.http, days) }.getOrDefault(emptyList()) }
-                fixturesAt = now
-            }
-            if (past == null) {
-                val days = (1..3).map { LocalDate.ofInstant(Instant.ofEpochMilli(now), zone).minusDays(it.toLong()) }
-                past = withContext(Dispatchers.IO) { runCatching { fetchEspnFixtures(app.http, days) }.getOrDefault(emptyList()) }
-            }
-            val fx = fixtures.orEmpty() + past.orEmpty()
-            events = withContext(Dispatchers.Default) { fileByFixtures(buildSportsEvents(slots, learnServiceZones(slots.map { it.name }, fixtures.orEmpty()), now), fx) }
+            // The channel names first, so the page fills at once; then with ESPN's fixtures (crests, competitions, replays).
+            if (events == null && !app.sports.hasFixtures) events = app.sports.fromNames(ctx.sourceId, now)
+            events = app.sports.events(ctx.sourceId, now, zone)
             delay(60_000)
         }
     }
-    var favourites by rememberSaveable { mutableStateOf(defaultFavourites(viewerCountry(zone))) }
-    var showScores by rememberSaveable { mutableStateOf(false) }
+    val prefs = app.sportsPrefs
+    val favourites = prefs.competitions ?: remember(zone) { defaultFavourites(viewerCountry(zone)) }
+    val showScores = prefs.showScores
     var open by remember { mutableStateOf<SportsEvent?>(null) }
+    var sheet by remember { mutableStateOf<SportsEvent?>(null) }
     var hint by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(hint) { if (hint != null) { delay(2500); hint = null } }
 
     val all = events.orEmpty()
     val cardFocus = remember { mutableMapOf<String, FocusRequester>() }
     var returnTo by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(open) {
+    LaunchedEffect(open, sheet) {
         val key = returnTo
-        if (open == null && key != null) { withFrameNanos { }; withFrameNanos { }; runCatching { cardFocus[key]?.requestFocus() }; returnTo = null }
+        if (open == null && sheet == null && key != null) { withFrameNanos { }; withFrameNanos { }; runCatching { cardFocus[key]?.requestFocus() }; returnTo = null }
     }
     fun openMatch(e: SportsEvent, from: String) { returnTo = from; open = e }
-    fun toggleFavourite(e: SportsEvent) {
+    fun toggleCompetition(e: SportsEvent) {
         val key = competitionOf(e).key
         if (key == OTHER_COMPETITION) return
         val name = COMPETITIONS.getValue(key).name
-        hint = if (key in favourites) { favourites = favourites - key; "$name taken out of your competitions" } else { favourites = favourites + key; "$name added to your competitions" }
+        val on = key !in favourites
+        app.updateSportsPrefs { it.copy(competitions = if (on) favourites + key else favourites - key) }
+        hint = if (on) "$name added to your competitions" else "$name taken out of your competitions"
+    }
+    fun toggleTeam(side: String, logo: String?) {
+        val on = !prefs.follows(side)
+        app.updateSportsPrefs { it.toggleTeam(side, logo) }
+        hint = if (on) "Following $side: their games go under Your teams" else "No longer following $side"
     }
     fun play(e: SportsEvent, channelId: String = e.channelIds.first()) {
         ctx.actions.playChannel(channelId, e.title, e.channelIds.map { it to e.title })
     }
 
     Box(Modifier.fillMaxSize()) {
-        Box(Modifier.fillMaxSize().then(if (open != null) Modifier.focusProperties { canFocus = false; enter = { FocusRequester.Cancel } }.focusGroup() else Modifier)) {
+        val covered = open != null || sheet != null
+        Box(Modifier.fillMaxSize().then(if (covered) Modifier.focusProperties { canFocus = false; enter = { FocusRequester.Cancel } }.focusGroup() else Modifier)) {
             when {
                 events == null -> AppText("Finding games…", 26, Palette.muted, modifier = Modifier.align(Alignment.Center))
                 all.isEmpty() -> AppText("No games on your channels this week.", 26, Palette.muted, modifier = Modifier.align(Alignment.Center))
                 else -> SportsHome(
-                    all, favourites, now, zone, showScores, cardFocus,
-                    onOpen = { e, from -> openMatch(e, from) }, onPlay = { play(it) }, onToggle = { toggleFavourite(it) },
+                    all, prefs, favourites, now, zone, cardFocus,
+                    onOpen = { e, from -> openMatch(e, from) }, onPlay = { play(it) }, onMenu = { e, from -> returnTo = from; sheet = e },
                 )
             }
         }
+        sheet?.let { e ->
+            val sides = e.sides
+            val competition = competitionOf(e)
+            val options = buildList {
+                add(SheetOption("details", "Match details"))
+                if (sides != null) for ((i, side) in listOf(sides.first, sides.second).withIndex()) add(SheetOption("follow:$i", if (prefs.follows(side)) "Unfollow $side" else "Follow $side"))
+                if (competition.key != OTHER_COMPETITION) add(SheetOption("competition", if (competition.key in favourites) "Take ${competition.name} out of your competitions" else "Add ${competition.name} to your competitions"))
+                add(SheetOption("scores", if (showScores) "Hide scores" else "Show scores"))
+            }
+            OptionsSheet(e.title, options, onChoose = { id ->
+                when {
+                    id == "details" -> open = e
+                    id.startsWith("follow:") && sides != null -> {
+                        val i = id.removePrefix("follow:").toInt()
+                        toggleTeam(if (i == 0) sides.first else sides.second, if (i == 0) e.fixture?.homeLogo else e.fixture?.awayLogo)
+                    }
+                    id == "competition" -> toggleCompetition(e)
+                    id == "scores" -> { app.updateSportsPrefs { it.copy(showScores = !it.showScores) }; hint = if (showScores) "Scores hidden" else "Scores shown" }
+                }
+            }, onClose = { sheet = null })
+        }
         open?.let { e ->
             BackHandler { open = null }
-            MatchPage(app, e, now, zone, showScores, onScores = { showScores = !showScores }, onPlay = { channel -> play(e, channel) })
+            MatchPage(
+                app, e, now, zone, showScores, onScores = { app.updateSportsPrefs { it.copy(showScores = !it.showScores) } }, onPlay = { channel -> play(e, channel) },
+                follows = { prefs.follows(it) }, onFollow = { side, logo -> toggleTeam(side, logo) },
+            )
         }
         hint?.let { Toast(it, Modifier.align(Alignment.BottomCenter)) }
     }
 }
 
 /**
- * The tab's page with its games: the hero, then the shelves of match cards. Apart from the loading so it can be shown with any games
- * (the Sports showcase test draws it with ESPN's own).
+ * The tab's page with its games: the hero, then the shelves of match cards. Apart from the
+ * loading so it can be shown with any games (the Sports showcase test draws it with ESPN's own).
  */
 @Composable
 internal fun SportsHome(
-    all: List<SportsEvent>, favourites: List<String>, now: Long, zone: ZoneId, showScores: Boolean, cardFocus: MutableMap<String, FocusRequester>,
-    onOpen: (SportsEvent, String) -> Unit, onPlay: (SportsEvent) -> Unit, onToggle: (SportsEvent) -> Unit,
+    all: List<SportsEvent>, prefs: SportsPrefs, favourites: List<String>, now: Long, zone: ZoneId, cardFocus: MutableMap<String, FocusRequester>,
+    onOpen: (SportsEvent, String) -> Unit, onPlay: (SportsEvent) -> Unit, onMenu: (SportsEvent, String) -> Unit,
 ) {
-    val shelves = remember(all, favourites, now) { shelvesOf(all, favourites, now, zone) }
-    val hero = remember(all, favourites, now) {
-        all.firstOrNull { isLive(it, now) && it.league in favourites && it.fixture != null }
+    val showScores = prefs.showScores
+    val hero = remember(all, favourites, now, prefs.teams) {
+        // The viewer's own team first, live or next; then their competitions; then any live game the feed knows.
+        all.firstOrNull { isLive(it, now) && prefs.followsAny(it) }
+            ?: all.firstOrNull { !it.replay && prefs.followsAny(it) && (it.startsAt ?: 0) > now }
+            ?: all.firstOrNull { isLive(it, now) && it.league in favourites && it.fixture != null }
             ?: all.firstOrNull { !it.replay && it.league in favourites && it.fixture != null && (it.startsAt ?: 0) > now }
             ?: all.firstOrNull { isLive(it, now) && it.fixture != null }
             ?: all.firstOrNull { isLive(it, now) }
     }
+    val shelves = remember(all, favourites, now, prefs.teams, hero) { shelvesOf(all, favourites, prefs, now, zone, hero) }
     // Below the tabs, not behind them: a list reaching up under the tabs is not found by Down from a tab.
     LazyColumn(Modifier.fillMaxSize().padding(top = 100.dp), rememberLazyListState(), contentPadding = PaddingValues(top = 4.dp, bottom = 60.dp)) {
         if (hero != null) item("hero") {
@@ -210,8 +240,8 @@ internal fun SportsHome(
             Hero(hero, now, zone, showScores, requester, onWatch = { onPlay(hero) }, onDetails = { onOpen(hero, "hero") })
         }
         items(shelves, key = { it.key }) { shelf ->
-            Column(Modifier.padding(top = 8.dp)) {
-                RowHeading(shelf.title, shelf.pinned, Modifier.padding(start = 24.dp))
+            Column(Modifier.padding(top = 26.dp)) {
+                RowHeading(shelf.title, false, Modifier.padding(start = 24.dp))
                 val state = rememberLazyListState()
                 // Down or Up into a shelf lands where the viewer last was in it, or on its first card on screen.
                 val entry = remember { FocusRequester() }
@@ -220,7 +250,7 @@ internal fun SportsHome(
                         val id = "${shelf.key}:${e.key}"
                         val requester = cardFocus.getOrPut(id) { FocusRequester() }
                         val first = if (index == state.firstVisibleItemIndex) Modifier.focusRequester(entry) else Modifier
-                        MatchCard(e, now, zone, showScores, mixed = shelf.key == "live" || shelf.key == "later", requester, first, onOpen = { onOpen(e, id) }, onLongPress = { onToggle(e) })
+                        MatchCard(e, now, zone, showScores, mixed = shelf.key == "live" || shelf.key == "later" || shelf.key == "teams", requester, first, prefs, onOpen = { onOpen(e, id) }, onLongPress = { onMenu(e, id) })
                     }
                 }
             }
@@ -228,14 +258,30 @@ internal fun SportsHome(
     }
 }
 
-/** The shelves, in order: Live now, each of the viewer's competitions, Later today, then every other competition by country and name. */
-private fun shelvesOf(all: List<SportsEvent>, favourites: List<String>, now: Long, zone: ZoneId): List<Shelf> {
+/** A thing to do with the game, drawn like the channel rows above it: its icon lit and a tick at the end when it is on. */
+@Composable
+private fun ActionRow(glyph: Glyph, label: String, on: Boolean, onClick: () -> Unit) {
+    Focusable(onClick, Modifier.fillMaxWidth().height(58.dp), RoundedCornerShape(12.dp), ring = false, background = Palette.card, focusedBackground = Palette.accent) { focused ->
+        Row(Modifier.fillMaxSize().padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically) {
+            GlyphIcon(glyph, if (focused) Palette.accentInk else if (on) Palette.accent else Palette.muted, 22.dp)
+            Spacer(Modifier.width(12.dp))
+            AppText(label, 21, if (focused) Palette.accentInk else Palette.foreground, FontWeight.Medium, Modifier.weight(1f), maxLines = 1)
+            if (on) GlyphIcon(Glyph.Check, if (focused) Palette.accentInk else Palette.accent, 22.dp)
+        }
+    }
+}
+
+/** The shelves, in order: Your teams, Live now, each of the viewer's competitions, Later today, then every other competition by country and name. */
+private fun shelvesOf(all: List<SportsEvent>, favourites: List<String>, prefs: SportsPrefs, now: Long, zone: ZoneId, hero: SportsEvent? = null): List<Shelf> {
     val out = ArrayList<Shelf>()
+    // The viewer's teams first: live, then soonest; replays after.
+    val teams = all.filter { prefs.followsAny(it) && it.key != hero?.key }
+    if (teams.isNotEmpty()) out += Shelf("teams", "Your teams", ordered(teams, now))
     // Games the feed knows first, then other games, then shows with no sides (a podcast, a studio show) at the end.
     val live = all.filter { isLive(it, now) }.sortedBy { if (it.fixture != null) 0 else if (it.sides != null) 1 else 2 }
     if (live.isNotEmpty()) out += Shelf("live", "Live now", live)
     val byCompetition = all.groupBy { competitionOf(it).key }
-    for (key in favourites) byCompetition[key]?.let { games -> out += Shelf("fav:$key", COMPETITIONS.getValue(key).name, ordered(games, now), pinned = true) }
+    for (key in favourites) byCompetition[key]?.let { games -> out += Shelf("fav:$key", COMPETITIONS.getValue(key).name, ordered(games, now)) }
     val endOfDay = LocalDate.ofInstant(Instant.ofEpochMilli(now), zone).plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
     val later = all.filter { !isLive(it, now) && !it.replay && it.timeKnown && (it.startsAt ?: Long.MAX_VALUE) in now until endOfDay }
     if (later.isNotEmpty()) out += Shelf("later", "Later today", later.sortedByDescending { it.fixture != null }.take(40).sortedBy { it.startsAt })
@@ -258,9 +304,10 @@ private fun viewerCountry(zone: ZoneId): String? = when (zone.id) {
 
 /** A team's crest, or its initials in a disc until the crest loads, or when the feed has none. */
 @Composable
-private fun Crest(name: String, url: String?, size: Int) {
+private fun Crest(name: String, url: String?, size: Int, disc: Boolean = false) {
     var loaded by remember(url) { mutableStateOf(false) }
-    Box(Modifier.size(size.dp), contentAlignment = Alignment.Center) {
+    // On a light disc a dark crest (Spurs' navy) shows as well as a bright one; the crest sits inside it with room round.
+    Box(Modifier.size(size.dp).then(if (disc && url != null) Modifier.background(Color(0xFFF4F1EA), CircleShape).padding((size * 0.16f).dp) else Modifier), contentAlignment = Alignment.Center) {
         if (!loaded) {
             val initials = name.split(' ').filter { it.isNotEmpty() && it[0].isLetter() }.take(2).joinToString("") { it.take(1).uppercase() }
             Box(Modifier.fillMaxSize().background(Palette.cardActive, CircleShape), contentAlignment = Alignment.Center) {
@@ -318,79 +365,115 @@ private fun Hero(e: SportsEvent, now: Long, zone: ZoneId, showScores: Boolean, r
     val f = e.fixture
     val (homeColor, awayColor) = sideColors(f)
     val s = score(e, showScores)
+    val live = isLive(e, now)
     Box(
-        Modifier.padding(horizontal = 44.dp).fillMaxWidth().height(270.dp)
-            .background(Brush.horizontalGradient(listOf(homeColor.copy(alpha = 0.45f), Color(0xFF161B21), Color(0xFF161B21), awayColor.copy(alpha = 0.35f))), RoundedCornerShape(22.dp)),
+        Modifier.padding(horizontal = 44.dp).fillMaxWidth().height(320.dp).clip(RoundedCornerShape(26.dp))
+            .background(Brush.horizontalGradient(0f to homeColor.copy(alpha = 0.75f), 0.42f to Color(0xFF12161B), 0.58f to Color(0xFF12161B), 1f to awayColor.copy(alpha = 0.6f))),
     ) {
-        Row(Modifier.fillMaxSize().padding(horizontal = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+        // The two crests large and faint, bleeding off the edges, behind everything.
+        if (f?.homeLogo != null) AsyncImage(f.homeLogo, null, Modifier.size(420.dp).align(Alignment.CenterStart).offset(x = (-110).dp).graphicsLayer { alpha = 0.13f }, contentScale = ContentScale.Fit)
+        if (f?.awayLogo != null) AsyncImage(f.awayLogo, null, Modifier.size(420.dp).align(Alignment.CenterEnd).offset(x = 110.dp).graphicsLayer { alpha = 0.13f }, contentScale = ContentScale.Fit)
+        // A shade from the bottom, so the text sits on something.
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color(0x8C0B0E12)))))
+        Row(Modifier.fillMaxSize().padding(horizontal = 56.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                Crest(home, f?.homeLogo, 120)
-                AppText(home, 34, Palette.foreground, FontWeight.Bold, Modifier.padding(top = 10.dp), maxLines = 1)
+                Crest(home, f?.homeLogo, 150, disc = true)
+                AppText(home, 36, Palette.foreground, FontWeight.Bold, Modifier.padding(top = 14.dp), maxLines = 1)
             }
-            Column(Modifier.width(560.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                AppText(listOfNotNull(competitionOf(e).name.takeIf { e.league != null }, f?.venue).joinToString("  ·  ").uppercase(Locale.UK), 17, Color(0xCCF2EEE7), FontWeight.SemiBold, maxLines = 1, letterSpacing = 1f)
-                Spacer(Modifier.height(8.dp))
-                if (s != null) AppText("${s.first}  –  ${s.second}", 64, Palette.foreground, FontWeight.Bold, maxLines = 1)
-                else AppText("v", 44, Color(0x99F2EEE7), FontWeight.Medium, maxLines = 1)
-                StatusLabel(e, now, zone, 24)
-                Spacer(Modifier.height(18.dp))
+            Column(Modifier.width(580.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                AppText(listOfNotNull(competitionOf(e).name.takeIf { e.league != null }, f?.venue).joinToString("  ·  ").uppercase(Locale.UK), 16, Color(0xB3F2EEE7), FontWeight.SemiBold, maxLines = 1, letterSpacing = 1.4f)
+                Spacer(Modifier.height(10.dp))
+                when {
+                    s != null -> AppText("${s.first}  –  ${s.second}", 76, Palette.foreground, FontWeight.Bold, maxLines = 1)
+                    live -> AppText("LIVE", 64, Palette.foreground, FontWeight.Bold, maxLines = 1, letterSpacing = 2f)
+                    e.startsAt != null && e.timeKnown -> AppText(DateTimeFormatter.ofPattern("HH:mm").format(Instant.ofEpochMilli(e.startsAt!!).atZone(zone)), 76, Palette.foreground, FontWeight.Bold, maxLines = 1)
+                    else -> AppText("v", 56, Color(0x99F2EEE7), FontWeight.Medium, maxLines = 1)
+                }
+                HeroStatus(e, now, zone)
+                Spacer(Modifier.height(20.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Focusable(onWatch, Modifier.height(56.dp).focusRequester(requester), CircleShape, ring = false, background = Palette.foreground, focusedBackground = Palette.accent, lift = 1.05f) { focused ->
-                        AppText("▶  Watch", 22, if (focused) Palette.accentInk else Palette.background, FontWeight.SemiBold, Modifier.align(Alignment.Center).padding(horizontal = 28.dp), maxLines = 1)
+                    Focusable(onWatch, Modifier.height(58.dp).focusRequester(requester), CircleShape, ring = false, background = Palette.foreground, focusedBackground = Palette.accent, lift = 1.05f) { focused ->
+                        Row(Modifier.align(Alignment.Center).padding(horizontal = 30.dp), verticalAlignment = Alignment.CenterVertically) {
+                            GlyphIcon(Glyph.Play, if (focused) Palette.accentInk else Palette.background, 26.dp)
+                            AppText(if (live) "Watch live" else "Watch", 22, if (focused) Palette.accentInk else Palette.background, FontWeight.SemiBold, Modifier.padding(start = 8.dp), maxLines = 1)
+                        }
                     }
-                    Focusable(onDetails, Modifier.height(56.dp), CircleShape, ring = false, background = Color(0x33FFFFFF), focusedBackground = Palette.accent, lift = 1.05f) { focused ->
-                        AppText("Match details", 22, if (focused) Palette.accentInk else Palette.foreground, FontWeight.SemiBold, Modifier.align(Alignment.Center).padding(horizontal = 28.dp), maxLines = 1)
+                    Focusable(onDetails, Modifier.height(58.dp), CircleShape, ring = false, background = Color(0x2EFFFFFF), focusedBackground = Palette.accent, lift = 1.05f) { focused ->
+                        AppText(if (f != null) "Lineups & details" else "Details", 22, if (focused) Palette.accentInk else Palette.foreground, FontWeight.SemiBold, Modifier.align(Alignment.Center).padding(horizontal = 30.dp), maxLines = 1)
                     }
                 }
             }
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                 if (away.isNotEmpty()) {
-                    Crest(away, f?.awayLogo, 120)
-                    AppText(away, 34, Palette.foreground, FontWeight.Bold, Modifier.padding(top = 10.dp), maxLines = 1)
+                    Crest(away, f?.awayLogo, 150, disc = true)
+                    AppText(away, 36, Palette.foreground, FontWeight.Bold, Modifier.padding(top = 14.dp), maxLines = 1)
                 }
             }
         }
     }
 }
 
+/** Under the hero's big time or score: the live clock, "Full time", or how long until kick-off. */
 @Composable
-private fun MatchCard(e: SportsEvent, now: Long, zone: ZoneId, showScores: Boolean, mixed: Boolean, requester: FocusRequester, extra: Modifier, onOpen: () -> Unit, onLongPress: () -> Unit) {
+private fun HeroStatus(e: SportsEvent, now: Long, zone: ZoneId) {
+    val f = e.fixture
+    val at = e.startsAt
+    when {
+        isLive(e, now) -> Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(12.dp).background(Palette.live, CircleShape))
+            AppText(f?.clock?.takeIf { it.isNotBlank() && it != "0'" && it != "0:00" }?.let { "  $it" } ?: "  On now", 24, Palette.live, FontWeight.SemiBold, maxLines = 1)
+        }
+        f?.state == "post" && !e.replay -> AppText("Full time", 24, Palette.muted, FontWeight.SemiBold, maxLines = 1)
+        at != null && e.timeKnown && at > now && at - now < 12 * 3_600_000L -> {
+            val mins = ((at - now) / 60_000L).toInt()
+            AppText(if (mins < 60) "Kick-off in $mins min" else "Kick-off in ${mins / 60} h ${mins % 60} min", 24, Palette.accent, FontWeight.SemiBold, maxLines = 1)
+        }
+        else -> AppText(whenText(e, now, zone), 24, Palette.accent, FontWeight.SemiBold, maxLines = 1)
+    }
+}
+
+@Composable
+private fun MatchCard(e: SportsEvent, now: Long, zone: ZoneId, showScores: Boolean, mixed: Boolean, requester: FocusRequester, extra: Modifier, prefs: SportsPrefs, onOpen: () -> Unit, onLongPress: () -> Unit) {
     val f = e.fixture
     val sides = e.sides
     val score = score(e, showScores)
     val (homeColor, awayColor) = sideColors(f)
+    val live = isLive(e, now)
     Focusable(
-        onOpen, extra.width(360.dp).height(196.dp).focusRequester(requester), RoundedCornerShape(16.dp),
+        onOpen, extra.width(380.dp).height(176.dp).focusRequester(requester), RoundedCornerShape(18.dp),
         onLongClick = onLongPress, background = Palette.card, focusedBackground = Palette.cardActive, lift = 1.06f,
     ) {
-        // A thin bar of the two clubs' colours along the top, when the feed knows the game.
-        if (f != null) Row(Modifier.fillMaxWidth().height(4.dp)) {
-            Box(Modifier.weight(1f).fillMaxHeight().background(homeColor))
-            Box(Modifier.weight(1f).fillMaxHeight().background(awayColor))
-        }
-        Column(Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 16.dp)) {
+        // The two clubs' colours washed across the card, when the feed knows the game.
+        if (f != null) Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(homeColor.copy(alpha = 0.30f), Color.Transparent, awayColor.copy(alpha = 0.22f)))))
+        Column(Modifier.fillMaxSize().padding(horizontal = 22.dp, vertical = 18.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 StatusLabel(e, now, zone, 17)
                 Spacer(Modifier.weight(1f))
-                if (mixed && e.league != null) AppText(competitionOf(e).name, 15, Palette.faint, maxLines = 1)
+                if (mixed && e.league != null) AppText(competitionOf(e).name.uppercase(Locale.UK), 13, Color(0x99F2EEE7), FontWeight.SemiBold, maxLines = 1, letterSpacing = 1f)
             }
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(14.dp))
             if (sides != null) {
                 for ((i, side) in listOf(sides.first, sides.second).withIndex()) {
                     val mine = score?.let { if (i == 0) it.first else it.second }
                     val theirs = score?.let { if (i == 0) it.second else it.first }
                     val won = mine != null && theirs != null && (mine.toIntOrNull() ?: 0) > (theirs.toIntOrNull() ?: 0)
-                    Row(Modifier.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Crest(side, if (i == 0) f?.homeLogo else f?.awayLogo, 40)
-                        AppText(side, 23, if (score == null || won) Palette.foreground else Palette.muted, FontWeight.SemiBold, Modifier.weight(1f).padding(start = 14.dp), maxLines = 1)
-                        mine?.let { AppText(it, 26, if (won) Palette.foreground else Palette.muted, FontWeight.Bold, maxLines = 1) }
+                    Row(Modifier.padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Crest(side, if (i == 0) f?.homeLogo else f?.awayLogo, 42, disc = true)
+                        Row(Modifier.weight(1f).padding(start = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                            AppText(side, 24, if (score == null || won) Palette.foreground else Palette.muted, FontWeight.SemiBold, Modifier.weight(1f, fill = false), maxLines = 1)
+                            if (prefs.follows(side)) GlyphIcon(Glyph.Star, Palette.accent, 18.dp, Modifier.padding(start = 8.dp))
+                        }
+                        mine?.let { AppText(it, 28, if (won) Palette.foreground else Palette.muted, FontWeight.Bold, maxLines = 1) }
                     }
                 }
             } else {
                 AppText(e.title, 24, Palette.foreground, FontWeight.SemiBold, maxLines = 3, lineHeight = 30)
             }
-            Spacer(Modifier.weight(1f))
-            AppText(if (e.channelIds.size == 1) "1 channel" else "${e.channelIds.size} channels", 15, Palette.faint, maxLines = 1)
+        }
+        // How far into a live football game: a bar along the foot of the card.
+        val minute = f?.clock?.takeIf { live && it.endsWith("'") }?.substringBefore("'")?.substringBefore("+")?.trim()?.toIntOrNull()
+        if (minute != null) Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(4.dp).background(Color(0x1FFFFFFF))) {
+            Box(Modifier.fillMaxWidth((minute / 90f).coerceIn(0.02f, 1f)).fillMaxHeight().background(Palette.live))
         }
     }
 }
@@ -409,7 +492,10 @@ private fun watchOption(ch: ChannelRow) = WatchOption(
 
 /** The match page: loads the channels and ESPN's summary, then draws [MatchPageContent]. */
 @Composable
-private fun MatchPage(app: com.evcalex.testcard.tv.AppController, e: SportsEvent, now: Long, zone: ZoneId, showScores: Boolean, onScores: () -> Unit, onPlay: (String) -> Unit) {
+private fun MatchPage(
+    app: com.evcalex.testcard.tv.AppController, e: SportsEvent, now: Long, zone: ZoneId, showScores: Boolean, onScores: () -> Unit, onPlay: (String) -> Unit,
+    follows: (String) -> Boolean, onFollow: (String, String?) -> Unit,
+) {
     var options by remember(e.key) { mutableStateOf<List<WatchOption>>(emptyList()) }
     var details by remember(e.key) { mutableStateOf<MatchDetails?>(null) }
     LaunchedEffect(e.key) {
@@ -418,7 +504,7 @@ private fun MatchPage(app: com.evcalex.testcard.tv.AppController, e: SportsEvent
         val fixture = e.fixture
         if (fixture != null) details = withContext(Dispatchers.IO) { runCatching { fetchMatchDetails(app.http, fixture) }.getOrNull() }
     }
-    MatchPageContent(e, now, zone, showScores, options, details, onScores, onPlay)
+    MatchPageContent(e, now, zone, showScores, options, details, onScores, onPlay, follows, onFollow)
 }
 
 /** Each side's goals, scorer by scorer: "Ødegaard 52' (pen), 75'". */
@@ -438,6 +524,7 @@ private fun scorers(details: MatchDetails?, team: String): List<String> {
 internal fun MatchPageContent(
     e: SportsEvent, now: Long, zone: ZoneId, showScores: Boolean, options: List<WatchOption>, details: MatchDetails?,
     onScores: () -> Unit, onPlay: (String) -> Unit,
+    follows: (String) -> Boolean = { false }, onFollow: (String, String?) -> Unit = { _, _ -> },
 ) {
     val first = remember { FocusRequester() }
     // The first channel takes focus once its row is placed: a few frames after the list has the channels.
@@ -489,11 +576,15 @@ internal fun MatchPageContent(
                                 }
                             }
                         }
-                        item("scores") {
-                            Focusable(onScores, Modifier.padding(top = 6.dp).height(48.dp), CircleShape, ring = false, background = Color(0x1AFFFFFF), focusedBackground = Palette.accent) { focused ->
-                                AppText(if (showScores) "Hide scores" else "Show scores", 18, if (focused) Palette.accentInk else Palette.muted, FontWeight.Medium, Modifier.align(Alignment.Center).padding(horizontal = 22.dp))
-                            }
+                        // What else to do with the game, as rows like the channels': following either side, scores.
+                        item("more") {
+                            AppText("THIS GAME", 16, Palette.accent, FontWeight.SemiBold, Modifier.padding(top = 22.dp, bottom = 2.dp), letterSpacing = 1.2f)
                         }
+                        if (e.sides != null) {
+                            item("follow-home") { ActionRow(Glyph.Star, if (follows(home)) "Following $home" else "Follow $home", follows(home)) { onFollow(home, f?.homeLogo) } }
+                            if (away.isNotEmpty()) item("follow-away") { ActionRow(Glyph.Star, if (follows(away)) "Following $away" else "Follow $away", follows(away)) { onFollow(away, f?.awayLogo) } }
+                        }
+                        item("scores") { ActionRow(if (showScores) Glyph.Eye else Glyph.EyeOff, if (showScores) "Scores shown" else "Scores hidden", showScores, onScores) }
                     }
                 }
                 Spacer(Modifier.width(32.dp))
