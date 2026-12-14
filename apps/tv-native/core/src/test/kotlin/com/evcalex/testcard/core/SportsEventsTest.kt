@@ -231,4 +231,14 @@ class SportsEventsTest {
         val other = com.evcalex.testcard.core.sports.Fixture("epl", "Westby", "Northby", now - 86_400_000L, state = "post")
         assertTrue(com.evcalex.testcard.core.sports.fileByFixtures(listOf(slot), listOf(other)).single().replay)
     }
+
+    @Test fun `slots the feed matches to the same game become one card with all their channels`() {
+        val now = 1_800_000_000_000L
+        val f = com.evcalex.testcard.core.sports.Fixture("serie-a", "Northby", "Southby", now, id = "77", state = "in")
+        val a = com.evcalex.testcard.core.sports.SportsEvent("a", "Northby v Southby", null, "Northby" to "Southby", now, listOf("c1"))
+        val b = com.evcalex.testcard.core.sports.SportsEvent("b", "Northby vs Southby", null, "Northby" to "Southby", now + 3_600_000L, listOf("c2"))
+        val out = com.evcalex.testcard.core.sports.fileByFixtures(listOf(a, b), listOf(f))
+        assertEquals(1, out.size, "same game, one card")
+        assertEquals(listOf("c1", "c2"), out.single().channelIds)
+    }
 }

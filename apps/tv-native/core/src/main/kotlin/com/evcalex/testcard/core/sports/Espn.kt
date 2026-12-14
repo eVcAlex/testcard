@@ -73,7 +73,9 @@ fun fetchEspnFixtures(http: OkHttpClient, days: List<LocalDate>): List<Fixture> 
  * belongs to ("Birmingham City v Liverpool" → Championship). A slot of two sides that played each other, finished, in the three days
  * before is a replay of that game: it keeps the slot's time, is never live, and has the game's crests and lineups.
  */
-fun fileByFixtures(events: List<SportsEvent>, fixtures: List<Fixture>): List<SportsEvent> = events.map { e ->
+fun fileByFixtures(events: List<SportsEvent>, fixtures: List<Fixture>): List<SportsEvent> = mergeSameGame(fileEach(events, fixtures))
+
+private fun fileEach(events: List<SportsEvent>, fixtures: List<Fixture>): List<SportsEvent> = events.map { e ->
     val sides = e.sides
     val at = e.startsAt
     if (sides == null || at == null) return@map e
@@ -89,6 +91,20 @@ fun fileByFixtures(events: List<SportsEvent>, fixtures: List<Fixture>): List<Spo
     val recent = past.firstOrNull { plays(it) } ?: return@map e
     if (fixtures.any { f -> Math.abs(f.startsAt - at) <= 12 * 3_600_000L && plays(f) }) return@map e
     SportsEvent(e.key, e.title, e.league ?: recent.league, sides, at, e.channelIds, e.timeKnown, null, replay = true)
+}
+
+/**
+ * One game, one card: slots the feed matched to the same game (several services showing it, their names stamped at different times)
+ * become one event with all their channels, at the first slot's place.
+ */
+private fun mergeSameGame(events: List<SportsEvent>): List<SportsEvent> {
+    val groups = LinkedHashMap<String, MutableList<SportsEvent>>()
+    for (e in events) groups.getOrPut(e.fixture?.id?.let { "${it}|${e.replay}" } ?: "slot|${e.key}") { ArrayList() } += e
+    return groups.values.map { same ->
+        val first = same.first()
+        if (same.size == 1) first
+        else SportsEvent(first.key, first.title, first.league ?: same.firstNotNullOfOrNull { it.league }, first.sides, first.startsAt, same.flatMap { it.channelIds }.distinct(), first.timeKnown, first.fixture, first.replay)
+    }
 }
 
 private fun JsonObject.str(key: String): String? = (this[key] as? kotlinx.serialization.json.JsonPrimitive)?.content

@@ -16,6 +16,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import coil3.request.allowHardware
 import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
@@ -102,16 +103,19 @@ class SportsProbeTest {
         // The update offer (this build is older than the releases) would cover the page.
         runCatching { rule.waitUntil(15_000) { app.updates.prompting } }
         rule.runOnUiThread { app.updates.later() }
+        // Crests: a client made off the main thread, and the bitmap decoder (the test's renderer has no ImageDecoder), not hardware bitmaps.
+        val crestHttp = kotlinx.coroutines.runBlocking(Dispatchers.IO) { okhttp3.OkHttpClient() }
+        coil3.SingletonImageLoader.setUnsafe { context ->
+            coil3.ImageLoader.Builder(context).allowHardware(false)
+                .components { add(coil3.network.okhttp.OkHttpNetworkFetcherFactory(callFactory = { crestHttp })); add(coil3.decode.BitmapFactoryDecoder.Factory()) }.build()
+        }
         Screens.openSection(rule, 2, settleMs = 4000)
         // ESPN's fixtures arrive a few seconds after the names.
         Screens.settle(rule, 20_000)
         Screens.shoot(rule, "sports-01-tab")
-        println("sports probe focusables: " + rule.onAllNodes(androidx.compose.ui.test.isFocusable(), useUnmergedTree = true).fetchSemanticsNodes().filter { it.boundsInRoot.top < 100f }.map { "${it.boundsInRoot} ${it.config.map { e -> e.key.name }}" })
-        println("sports probe focus before: " + rule.onAllNodes(androidx.compose.ui.test.isFocused(), useUnmergedTree = true).fetchSemanticsNodes().map { it.boundsInRoot })
         // Down from the tabs lands on Live now; Up from there is the hero's Match details, which opens the match page.
         Screens.press(rule, listOf(androidx.compose.ui.input.key.Key.DirectionDown), settleMs = 800)
         Screens.shoot(rule, "sports-01b-down")
-        println("sports probe focus after down: " + rule.onAllNodes(androidx.compose.ui.test.isFocused(), useUnmergedTree = true).fetchSemanticsNodes().map { it.boundsInRoot })
         Screens.press(rule, listOf(androidx.compose.ui.input.key.Key.DirectionUp, androidx.compose.ui.input.key.Key.DirectionRight), settleMs = 800)
         Screens.shoot(rule, "sports-01c-hero")
         Screens.press(rule, listOf(androidx.compose.ui.input.key.Key.DirectionCenter), settleMs = 8000)
