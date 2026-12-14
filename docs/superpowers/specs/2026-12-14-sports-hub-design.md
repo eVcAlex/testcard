@@ -40,26 +40,38 @@ can spoil). What we don't: box scores, lineups and stats (a lot of screen for a 
 
 ### Sports tab (new top tab, between Live TV and Movies)
 
-Rows, top to bottom; an empty row is left out:
+Laid out like a football scores app (the viewer's reference: a day strip, "All games" with live and total counts, **Favourite
+competitions** pinned on top, then **every competition A–Z by country**), but on the Live TV pattern the viewer already knows: a rail
+on the left, the games on the right.
 
-1. **Live now** — events on air, soonest-started first. Card: league mark, "Arsenal v Chelsea", "Live · 2nd half" or "Live · started
-   19:30", how many channels show it.
-2. **Your teams** — upcoming and live games of followed teams (and leagues), next 7 days.
-3. **Later today** — by start time; "20:00 · in 2 h".
-4. **One row per league with events** — NFL, Premier League, NBA, UFC, F1… in the order the viewer last opened them.
-5. **Sports channels** — the existing league lists (`league:<key>`) as tiles, so the 24/7 channels are still a press away.
+- **Day strip** across the top: Yesterday … Today … six days ahead; Today is picked on opening. Left/Right moves the day.
+- **Sport chips** under it: All, Football, American football, Basketball, Ice hockey, Fighting, Motorsport, Rugby, Cricket, Darts, Golf,
+  Tennis; only sports with games that day show.
+- **Rail** (each line: flag or sport mark, name, country underneath, a red live count, the total):
+  1. **All games** — every game of the day.
+  2. **Live now**.
+  3. **Your teams** — games of followed teams.
+  4. **Favourite competitions** — any competition the viewer stars, in their order (hold OK → Move up/down).
+  5. **Competitions A–Z** — every other competition with games that day, by country then name (England, Scotland, … USA), then
+     "Other events" for games whose competition is unknown.
+- **Games list** (right): the chosen line's games by kick-off. Each row: "LIVE" (red) or the time, the two sides (or the event title),
+  the competition when the line mixes them, and how many channels show it. Scores only with the setting on.
 
-OK on an event plays the **best channel** (see Matching): HD before SD, an official broadcaster before an event slot, the last one the
-viewer picked for this league first. **Hold OK** opens the event sheet.
+Any competition can be a favourite: **hold OK on a rail line → Add to favourites / Remove / Hide competition**. Favourites and hidden
+competitions sync like channel favourites. On first open the favourites are seeded by the viewer's country (UK: Premier League,
+Championship, Scottish Premiership, Champions League; US: NFL, NBA, NHL, MLB, NCAA football), and the viewer changes them from there.
+
+Competitions come from a native competitions table in `core/sports/` (key, name, country, sport, name patterns, ESPN slug), wider than
+the Live TV league lists (which stay in step with the TypeScript tables): every ESPN league we fetch plus the English and Scottish
+pyramids and cups, so a game is filed under "Scottish Championship", not just "Football".
+
+OK on a game plays the **best channel** (see Matching): HD before SD, an official broadcaster before an event slot, the last one the
+viewer picked for this competition first. **Hold OK** opens the event sheet.
 
 ### Event sheet
 
 The event's channels (best first, quality shown), then: **Remind me** (the existing reminders), **Watch in Multi view** (adds to the
-queue), **Follow Arsenal** / **Follow Chelsea** / **Follow Premier League**.
-
-### League page
-
-OK on a league in row 5 (or a league heading): its events for today, tomorrow and the week, then its channels.
+queue), **Follow Arsenal** / **Follow Chelsea** / **Add Premier League to favourites**.
 
 ### In the player
 
@@ -114,8 +126,8 @@ the sheet), **Hide leagues**. Favourite teams and hidden leagues sync like favou
 ## Build order
 
 1. **Core:** event-name parser + tests; merging; queries for each row (`core/sports/`). Done: built on demand from the channel table (no new table: 0.3 s for 3,656 slots on a PC), each service's time zone learnt from ESPN fixtures (default US Eastern). Real provider: 975 games, 100 on two or more channels.
-2. **Sports tab** with rows 1, 3, 4, 5; OK plays the best channel; hold OK sheet with channels and Remind me.
-3. Follow teams/leagues (+ sync), "Your teams" row, Multi view from the sheet, league page, player banner.
+2. **Competitions table** (UK pyramids and cups, ESPN leagues, sports) and the **Sports tab**: day strip, sport chips, rail with All games, Live now, Favourite competitions (seeded by country, any can be added) and Competitions A–Z with live and total counts; games list; OK plays the best channel; hold OK sheet with channels and Remind me.
+3. Follow teams (+ sync of teams, favourite and hidden competitions), "Your teams" line, Multi view from the sheet, player banner.
 4. ESPN fixtures via the sync worker; scores behind the setting.
 
 Each step: provider test screenshots, the usual suites, strings check.
