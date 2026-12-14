@@ -81,37 +81,48 @@ Built on the device after each import, kept in the database like the tidy lists:
   name carries it, under "On now" only if the provider marks it live.
 - The parser is pinned by test vectors written in the style of real names (never the provider's actual list).
 
-### Phase 2 — fixtures from a sports data service (optional, needs a decision)
+### Phase 2 — fixtures from ESPN (decided)
 
-For the big leagues, a fixtures feed adds games that only the national sports channels carry (no event slot), proper start times and,
-if wanted, scores. Matching uses the feed's **broadcaster names** against channel names in the viewer's country ("Sky Sports Main
-Event", "TNT Sports 1", "ESPN"), plus the event channels from Phase 1.
+For the big leagues, a fixtures feed adds games that only the national sports channels carry (no event slot), proper kick-off times
+and scores. Source: **ESPN's public scoreboard endpoints** (free, no key, undocumented). Checked 2026-12-14, these return fixtures for:
 
-| Option | Cost | Notes |
-|---|---|---|
-| ESPN public scoreboard endpoints | free, no key | many leagues, includes broadcasters; undocumented, can change without notice |
-| TheSportsDB | free key (30 req/min, results trimmed) or ~$9/month | TV listings per event in the paid tier; commercial use needs the paid plan |
-| football-data.org | free key, 12 football competitions | no broadcasters |
+- **UK & Ireland:** Premier League, Championship, League One, League Two, FA Cup, Carabao Cup; Scottish Premiership, Championship,
+  League One, League Two, Scottish Cup, League Cup; Welsh, Northern Irish and Irish top flights; Champions League, Europa League;
+  rugby (Gallagher Prem, URC, Six Nations); F1.
+- **US:** NFL, college football, NBA, NHL, MLB, MLS, UFC.
 
-Requests carry only league and date (no account, no channel list), go through our sync worker so the key stays off devices and one cached
-answer serves every viewer, and refresh every 15 minutes while live games are on.
+What we learnt:
+
+- Ask **one date per request** (`?dates=YYYYMMDD`); a date range comes back empty. Today plus the next 3 days per followed league.
+- ESPN's broadcaster list is **US channels** (USA Network, Peacock, Paramount+); Scottish games have none. So "where to watch" comes from
+  the viewer's own provider: team names matched against Phase 1 event channels and guide programmes, then national sports channels by
+  league ("Sky Sports", "TNT Sports", "Premier Sports" for UK football) as a fallback. ESPN broadcasters are used only for US leagues.
+- It is unofficial: if a request fails or the shape changes, the tab falls back to Phase 1 alone, with no error to the viewer.
+
+Rejected: Live Soccer TV (best per-country listings, but no API and pages are behind a bot check); TheSportsDB (per-country TV
+listings only on the paid key: 1 row on the free key); football-data.org (football only, no broadcasters). TheSportsDB's paid key
+could be an optional add-on later for "UK: Sky Sports Main Event" on the event sheet.
+
+Requests carry only league and date (no account, no channel list), go through our sync worker so one cached answer serves every
+viewer, and refresh every 15 minutes while live games are on.
 
 ### Settings
 
-Sports: **Show scores** (off), **Favourite teams** (also from the sheet), **Hide leagues**. Favourite teams and hidden leagues sync like
-favourites do.
+Sports: **Show scores** (off by default; on shows live scores and results on cards and in the banner), **Favourite teams** (also from
+the sheet), **Hide leagues**. Favourite teams and hidden leagues sync like favourites do.
 
 ## Build order
 
 1. **Core:** event-name parser + vectors; `sports_events` table filled after import; merging; queries for each row. (`core/sports/`)
 2. **Sports tab** with rows 1, 3, 4, 5; OK plays the best channel; hold OK sheet with channels and Remind me.
 3. Follow teams/leagues (+ sync), "Your teams" row, Multi view from the sheet, league page, player banner.
-4. Phase 2 feed via the sync worker, if chosen; scores behind the setting.
+4. ESPN fixtures via the sync worker; scores behind the setting.
 
 Each step: provider test screenshots, the usual suites, strings check.
 
-## Open questions
+## Decisions (2026-12-14)
 
-1. Phase 2: use an outside fixtures service at all, and which one?
-2. Scores: never, or behind a setting (off by default)?
-3. The Sports tab as its own top tab, or a section inside Live TV?
+1. Fixtures: ESPN public endpoints, UK and US leagues as listed above.
+2. Scores: a setting, off by default.
+3. Sports is **its own top tab**, between Live TV and Movies. Live TV stays a channel guide; Sports is organised by game, not channel,
+   and has its own rows, follows and settings, which would crowd the guide. A "Sports" category in Live TV still works as today.
