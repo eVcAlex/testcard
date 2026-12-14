@@ -1,0 +1,167 @@
+package com.evcalex.testcard.core
+
+import com.evcalex.testcard.core.db.Db
+import com.evcalex.testcard.core.db.run
+import com.evcalex.testcard.core.sports.EventSlot
+import com.evcalex.testcard.core.sports.Fixture
+import com.evcalex.testcard.core.sports.ServiceZones
+import com.evcalex.testcard.core.sports.buildSportsEvents
+import com.evcalex.testcard.core.sports.byLeague
+import com.evcalex.testcard.core.sports.eventSlots
+import com.evcalex.testcard.core.sports.laterToday
+import com.evcalex.testcard.core.sports.learnServiceZones
+import com.evcalex.testcard.core.sports.liveNow
+import com.evcalex.testcard.core.sports.parseEventName
+import com.evcalex.testcard.core.sports.sameSide
+import com.evcalex.testcard.core.sports.sideKey
+import com.evcalex.testcard.core.sports.sportsEvents
+import kotlinx.coroutines.runBlocking
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import java.time.LocalDateTime
+import java.time.LocalTime
+import java.time.ZoneId
+import java.time.ZonedDateTime
+
+/** Made-up names in the shapes providers use; never a real provider's names. */
+class SportsEventsTest {
+    private val utc = ZoneId.of("UTC")
+    private fun at(text: String, zone: ZoneId = utc) = ZonedDateTime.of(LocalDateTime.parse(text), zone).toInstant().toEpochMilli()
+
+    @Test fun `reads a bracketed game with a league label, two sides and a stamp`() {
+        val n = parseEventName("XX| Northside Pass 012 [NHL: Lakeview Owls vs Harbor Seals (2026-12-14 19:00:00)]", "Event Pass")!!
+        assertEquals("xx| northside pass", n.service)
+        assertEquals("NHL", n.label)
+        assertEquals("Lakeview Owls" to "Harbor Seals", n.sides)
+        assertEquals(LocalDateTime.of(2026, 12, 14, 19, 0), n.stamp)
+        assertEquals(listOf("nhl"), n.leagues)
+        assertEquals("Lakeview Owls vs Harbor Seals", n.title)
+    }
+
+    @Test fun `keeps a card name as part of the title, and reads v, @ and x as sides`() {
+        val n = parseEventName("XX| Fight Night 03 [FN 210: Alpha Smith vs Beta Jones (2026-12-14 22:00:00)]")!!
+        assertEquals("FN 210: Alpha Smith vs Beta Jones", n.title)
+        assertEquals("Riverton" to "Eastport Rovers", parseEventName("UK| Matchday 4: Riverton v Eastport Rovers 3pm")!!.sides)
+        assertEquals("Hawks" to "Bears", parseEventName("XX| Pass 07 [Hawks @ Bears 8:15 PM ET]")!!.sides)
+        assertEquals("Santos Azul" to "Vila Nova", parseEventName("XX| Pass 01 [Santos Azul x Vila Nova (2026-12-14 20:00:00)]")!!.sides)
+    }
+
+    @Test fun `reads a clock time with its zone`() {
+        val n = parseEventName("US| Hoops 05 [Lakeview vs Harbor 7:30 pm]")!!
+        assertEquals(LocalTime.of(19, 30), n.clock)
+        assertNull(n.clockZone)
+        val et = parseEventName("XX| Pass 07 [Hawks @ Bears 8:15 PM ET]")!!
+        assertEquals(LocalTime.of(20, 15), et.clock)
+        assertEquals("ET", et.clockZone)
+        assertEquals(LocalTime.of(12, 0), parseEventName("XX| Pass 02 [Riverton vs Eastport 12pm UK]")!!.clock)
+    }
+
+    @Test fun `drops a leading date and keeps a game with only a title`() {
+        val n = parseEventName("XX| Pass 012 [Dec 14 - Winter Classic Show (2026-12-14 18:00:00)]")!!
+        assertEquals("Winter Classic Show", n.title)
+        assertNull(n.sides)
+        val plain = parseEventName("XX| Pass 012 [Grand Slam Darts Final]")!!
+        assertEquals("Grand Slam Darts Final", plain.title)
+        assertFalse(plain.timed)
+    }
+
+    @Test fun `is null for placeholders, empty slots and plain stations`() {
+        assertNull(parseEventName("XX| Pass 012 [No Event Streaming]"))
+        assertNull(parseEventName("XX| Pass 012 []"))
+        assertNull(parseEventName("XX| Pass 012"))
+        assertNull(parseEventName("UK| Sports Channel 1 HD"))
+        assertNull(parseEventName("##### EVENTS #####"))
+        assertNull(parseEventName("XX| Pass 012 [ 012 ]"))
+    }
+
+    @Test fun `matches team names without club words, accents or case`() {
+        assertEquals("riverton", sideKey("Riverton FC"))
+        assertTrue(sameSide("Atlético Norte", "atletico norte"))
+        assertTrue(sameSide("Harbor Seals", "Harbor"))
+        assertFalse(sameSide("Harbor Seals", "Lakeview Owls"))
+        assertFalse(sameSide("FC", "AFC"))
+    }
+
+    @Test fun `gathers the slots of one game, whichever side comes first, and keeps every channel`() {
+        val now = at("2026-12-14T23:30")
+        val slots = listOf(
+            EventSlot("a", parseEventName("XX| Pass 01 [NHL: Lakeview Owls vs Harbor Seals (2026-12-14 19:00:00)]")!!),
+            EventSlot("b", parseEventName("XX| Pass 02 [Harbor Seals @ Lakeview Owls (2026-12-14 19:15:00)]", "NHL")!!),
+            EventSlot("c", parseEventName("XX| Pass 03 [NHL: Ridge Elk vs Bay Gulls (2026-12-14 19:00:00)]")!!),
+        )
+        val events = buildSportsEvents(slots, ServiceZones(), now)
+        assertEquals(2, events.size)
+        val owls = events.first { it.channelIds.contains("a") }
+        assertEquals(listOf("a", "b"), owls.channelIds)
+        assertEquals("nhl", owls.league)
+        assertEquals(at("2026-12-14T19:00", ZoneId.of("America/New_York")), owls.startsAt)
+    }
+
+    @Test fun `drops the idle text many slots share, stale games and games over a week ahead`() {
+        val now = at("2026-12-14T20:00")
+        val slots = (1..10).map { EventSlot("idle$it", parseEventName("XX| Pass $it [Next event coming up]")!!) } + listOf(
+            EventSlot("old", parseEventName("XX| Pass 20 [Old A vs Old B (2026-12-01 19:00:00)]")!!),
+            EventSlot("far", parseEventName("XX| Pass 21 [Far A vs Far B (2027-01-30 19:00:00)]")!!),
+            EventSlot("ok", parseEventName("XX| Pass 22 [Near A vs Near B (2026-12-15 19:00:00)]")!!),
+        )
+        assertEquals(listOf("ok"), buildSportsEvents(slots, ServiceZones(), now).flatMap { it.channelIds })
+    }
+
+    @Test fun `sorts games into live now, later today and leagues`() {
+        val zone = ZoneId.of("Europe/London")
+        val now = at("2026-12-14T15:30")
+        val slots = listOf(
+            EventSlot("live", parseEventName("UK| Pass 01 [Premier League: Riverton vs Eastport (2026-12-14 10:00:00)]")!!),
+            EventSlot("later", parseEventName("UK| Pass 02 [Premier League: Northby vs Southby (2026-12-14 14:30:00)]")!!),
+            EventSlot("over", parseEventName("UK| Pass 03 [Premier League: Westham Town vs Easton (2026-12-14 07:00:00)]")!!),
+        )
+        val events = buildSportsEvents(slots, ServiceZones(), now)
+        assertEquals(listOf("live"), liveNow(events, now).flatMap { it.channelIds })
+        assertEquals(listOf("later"), laterToday(events, now, zone).flatMap { it.channelIds })
+        assertEquals(listOf("epl"), byLeague(events, now).map { it.first })
+    }
+
+    @Test fun `learns a service's zone from fixtures and keeps the default without them`() {
+        val uk = parseEventName("UK| Pass 01 [Riverton vs Eastport (2026-12-14 15:00:00)]")!!
+        val uk2 = parseEventName("UK| Pass 02 [Northby vs Southby (2026-12-14 17:30:00)]")!!
+        val us = parseEventName("US| Hoops 01 [Lakeview vs Harbor (2026-12-14 19:00:00)]")!!
+        val us2 = parseEventName("US| Hoops 02 [Ridge vs Bay (2026-12-14 21:00:00)]")!!
+        val fixtures = listOf(
+            Fixture("epl", "Riverton", "Eastport", at("2026-12-14T15:00")),
+            Fixture("epl", "Northby", "Southby", at("2026-12-14T17:30")),
+            Fixture("nba", "Harbor", "Lakeview", at("2026-12-15T00:00")),
+            Fixture("nba", "Ridge", "Bay", at("2026-12-15T02:00")),
+        )
+        val zones = learnServiceZones(listOf(uk, uk2, us, us2), fixtures)
+        assertEquals(ZoneId.of("Europe/London"), zones.zoneOf("uk| pass"))
+        assertEquals(ZoneId.of("America/New_York"), zones.zoneOf("us| hoops"))
+        assertFalse("us| hoops" in zones.learnt)
+        assertTrue(learnServiceZones(listOf(uk, uk2), emptyList()).learnt.isEmpty())
+    }
+
+    @Test fun `reads the event slots of sports and pay-per-view categories only, and leaves out hidden ones`() = runBlocking {
+        val db: Db = tempDb()
+        db.write { c ->
+            c.run("INSERT INTO sources (id, kind, name, base_url, created_at) VALUES ('s', 'xtream', 's', 'http://x', 1)")
+            c.run("INSERT INTO categories (id, source_id, provider_id, raw_name, genre, tags) VALUES ('s:ev', 's', '1', 'XX| EVENT PASS', NULL, '')")
+            c.run("INSERT INTO categories (id, source_id, provider_id, raw_name, genre, tags) VALUES ('s:ppv', 's', '2', 'XX| FIGHTS', NULL, 'ppv')")
+            c.run("INSERT INTO categories (id, source_id, provider_id, raw_name, genre, tags) VALUES ('s:mov', 's', '3', 'XX| MOVIES', 'movies', '')")
+            for ((id, cat, name) in listOf(
+                Triple("e1", "s:ev", "XX| Pass 01 [Lakeview vs Harbor (2026-12-14 19:00:00)]"),
+                Triple("e2", "s:ev", "XX| Pass 02 [No Event Streaming]"),
+                Triple("p1", "s:ppv", "XX| Fights 01 [FN 210: Alpha vs Beta (2026-12-14 22:00:00)]"),
+                Triple("m1", "s:mov", "XX| Film 01 [Alpha vs Beta (2026-12-14 22:00:00)]"),
+            )) {
+                c.run(
+                    "INSERT INTO channels (id, source_id, category_id, normalised_name, raw_name, first_seen_at, last_seen_at) VALUES (?, 's', ?, ?, ?, 1, 1)",
+                    id, cat, name, name,
+                )
+            }
+        }
+        assertEquals(listOf("e1", "p1"), db.read { it.eventSlots() }.map { it.channelId })
+        assertEquals(2, db.read { it.sportsEvents(at("2026-12-14T23:00")) }.size)
+    }
+}

@@ -113,7 +113,7 @@ the sheet), **Hide leagues**. Favourite teams and hidden leagues sync like favou
 
 ## Build order
 
-1. **Core:** event-name parser + vectors; `sports_events` table filled after import; merging; queries for each row. (`core/sports/`)
+1. **Core:** event-name parser + tests; merging; queries for each row (`core/sports/`). Done: built on demand from the channel table (no new table: 0.3 s for 3,656 slots on a PC), each service's time zone learnt from ESPN fixtures (default US Eastern). Real provider: 975 games, 100 on two or more channels.
 2. **Sports tab** with rows 1, 3, 4, 5; OK plays the best channel; hold OK sheet with channels and Remind me.
 3. Follow teams/leagues (+ sync), "Your teams" row, Multi view from the sheet, league page, player banner.
 4. ESPN fixtures via the sync worker; scores behind the setting.
