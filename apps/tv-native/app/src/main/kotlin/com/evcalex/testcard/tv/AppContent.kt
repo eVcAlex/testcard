@@ -28,6 +28,7 @@ fun appContent(app: AppController) = ShellContent(
         when (section) {
             Section.Home -> StartSection(ctx)
             Section.Live -> LiveSection(ctx)
+            Section.Sports -> SportsSection(ctx)
             Section.Movies -> MoviesSection(ctx)
             Section.Series -> SeriesSection(ctx)
             Section.Search -> SearchScreen(ctx.app, ctx.sourceId, ctx.openKeyboard, ctx.actions, ctx.active)

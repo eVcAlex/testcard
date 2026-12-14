@@ -87,7 +87,7 @@ class RealProviderTest {
         Screens.press(rule, listOf(Key.DirectionLeft, Key.DirectionLeft, Key.DirectionLeft), settleMs = 1200)
         Screens.shoot(rule, "provider-03b-live-lists")
         Screens.back(rule, 800)
-        Screens.openSection(rule, 1)
+        Screens.openSection(rule, 2)
         Screens.shoot(rule, "provider-04-movies")
         // Into the first row and along it: the focused poster and the row gliding under it.
         Screens.press(rule, listOf(Key.DirectionDown, Key.DirectionDown, Key.DirectionRight, Key.DirectionRight, Key.DirectionRight, Key.DirectionRight), settleMs = 1200)
@@ -137,7 +137,7 @@ class RealProviderTest {
             println("Switched to $name in ${(System.nanoTime() - at) / 1_000_000}ms")
         }
         Screens.shoot(rule, "provider-13f-series-again")
-        Screens.openSection(rule, -3, settleMs = 1500)
+        Screens.openSection(rule, -4, settleMs = 1500)
         // The hero asks for the focused film's details after a short rest, timed on Compose's clock, which this harness only moves when told.
         // Down lands on the first film, whose details an earlier visit fetched: a few along is one never looked at.
         Screens.press(rule, listOf(Key.DirectionRight, Key.DirectionRight, Key.DirectionRight), settleMs = 0)

@@ -25,16 +25,20 @@ class EventName(
     val leagues: List<String>,
     /** The game text with times taken out, lower case: the same idle text on many slots ("next event soon") is not a game. */
     val body: String,
+    /** The stamp says a day but not a time ("2026-12-17 00:00:00"): the game is that day, the time is to be confirmed. */
+    val dateOnly: Boolean = false,
 ) {
     val timed: Boolean get() = stamp != null || clock != null
 }
 
 private val TAIL_BRACKET = Regex("""\[([^\[\]]*)\]\s*$""")
-private val STAMP = Regex("""\(?\s*(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::\d{2})?\s*\)?""")
+private val STAMP = Regex("""\(?\s*(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?\s*\)?""")
 private val CLOCK = Regex("""(?<![\d:])(\d{1,2})(?:[:.](\d{2}))?\s*([ap])\.?m\.?\b(?:\s*\(?\b(ET|EST|EDT|CT|CST|CDT|MT|PT|PST|PDT|UK|GMT|BST|CET|CEST)\b\)?)?""", RegexOption.IGNORE_CASE)
 private val CLOCK_24 = Regex("""(?<![\d:/-])([01]?\d|2[0-3]):([0-5]\d)(?!\d)\s*(?:\(?\b(ET|EST|EDT|CT|CST|CDT|MT|PT|PST|PDT|UK|GMT|BST|CET|CEST)\b\)?)?""", RegexOption.IGNORE_CASE)
 /** "Dec 14 -", "Sat 13/12 |": a date leading the game, already said better by the stamp. */
 private val DATE_LEAD = Regex("""^(?:(?:mon|tue|wed|thu|fri|sat|sun)[a-z]*\.?\s+)?(?:(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+\d{1,2}|\d{1,2}\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?|\d{1,2}[/.]\d{1,2}(?:[/.]\d{2,4})?)\s*(?:[-|:–]\s*)?""", RegexOption.IGNORE_CASE)
+/** "@ Dec 13", "Dec. 14": a date trailing the game. */
+private val DATE_TAIL = Regex("""\s*(?:@\s*)?(?:(?:mon|tue|wed|thu|fri|sat|sun)[a-z]*\.?\s+)?(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+\d{1,2}(?:st|nd|rd|th)?\s*$""", RegexOption.IGNORE_CASE)
 private val LABEL_LEAD = Regex("""^([^:|]{2,40}?)\s*:\s+(.+)$""")
 private val SIDES = Regex("""\s+(?:vs\.?|v\.?|@|x)\s+""", RegexOption.IGNORE_CASE)
 private val BRACKET_TAG = Regex("""\[[^\[\]]*\]""")
@@ -67,13 +71,17 @@ fun parseEventName(rawName: String, categoryRaw: String = ""): EventName? {
     if (isPlaceholderChannelName(body)) return null
 
     var stamp: LocalDateTime? = null
+    var dateOnly = false
     STAMP.find(body)?.let { m ->
         val (y, mo, d, h, mi) = m.destructured
+        dateOnly = h == "00" && mi == "00" && m.groupValues[6].let { it.isEmpty() || it == "00" }
         stamp = runCatching { LocalDateTime.of(y.toInt(), mo.toInt(), d.toInt(), h.toInt(), mi.toInt()) }.getOrNull()
         body = body.removeRange(m.range)
     }
     var clock: LocalTime? = null
     var clockZone: String? = null
+    // A clock beside a stamp says the same thing again ("Dec 14 10:00AM ET (2026-12-14 10:00:00)").
+    if (stamp != null) CLOCK.find(body)?.let { body = body.removeRange(it.range) }
     if (stamp == null) {
         val ampm = CLOCK.find(body)
         if (ampm != null) {
@@ -94,7 +102,7 @@ fun parseEventName(rawName: String, categoryRaw: String = ""): EventName? {
         }
     }
     body = clean(body.replace(DATE_LEAD, ""))
-    body = clean(body.replace(DATE_LEAD, ""))
+    body = clean(body.replace(DATE_LEAD, "").replace(DATE_TAIL, ""))
     if (body.isEmpty() || STATION_ONLY.matches(body) || isPlaceholderChannelName(body)) return null
 
     var label: String? = null
@@ -105,10 +113,16 @@ fun parseEventName(rawName: String, categoryRaw: String = ""): EventName? {
         label = lead
         game = clean(m.groupValues[2])
     }
+    game = clean(game.replace(DATE_LEAD, "").replace(DATE_TAIL, ""))
+    if (game.isEmpty() || STATION_ONLY.matches(game)) {
+        // "Big Fight Night: Dec. 14": the label is the game.
+        game = label ?: return null
+        label = null
+    }
     val split = SIDES.split(game, limit = 2)
     val sides = if (split.size == 2) {
         val first = clean(split[0].replace(TRAILING_PAREN, ""))
-        val second = clean(split[1].replace(TRAILING_PAREN, ""))
+        val second = clean(split[1].replace(TRAILING_PAREN, "").replace(DATE_TAIL, ""))
         if (first.any { it.isLetter() } && second.any { it.isLetter() }) first to second else null
     } else {
         null
@@ -123,7 +137,7 @@ fun parseEventName(rawName: String, categoryRaw: String = ""): EventName? {
     }
     val service = clean(head.replace(BRACKET_TAG, " ").replace(Regex("""\d+"""), " ")).lowercase(Locale.ROOT).replace(SPACES, " ")
     val leagues = leaguesOf("${label ?: ""} $game $head $categoryRaw")
-    return EventName(service, title, label, sides, stamp, clock, clockZone, leagues, body.lowercase(Locale.ROOT))
+    return EventName(service, title, label, sides, stamp, clock, clockZone, leagues, body.lowercase(Locale.ROOT), dateOnly)
 }
 
 /** A label that only names the league ("NHL", "Premier League"), which the league row already says. */

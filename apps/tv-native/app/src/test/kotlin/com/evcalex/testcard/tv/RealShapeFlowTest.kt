@@ -43,7 +43,7 @@ class RealShapeFlowTest {
             Screens.shoot(rule, "real-02-live")
             Screens.press(rule, listOf(Key.DirectionDown, Key.DirectionDown), settleMs = 600)
             Screens.shoot(rule, "real-03-live-down")
-            Screens.openSection(rule, 1)
+            Screens.openSection(rule, 2)
             Screens.shoot(rule, "real-04-movies")
             Screens.openSection(rule, 1)
             Screens.shoot(rule, "real-05-series")

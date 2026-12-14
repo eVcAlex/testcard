@@ -164,4 +164,35 @@ class SportsEventsTest {
         assertEquals(listOf("e1", "p1"), db.read { it.eventSlots() }.map { it.channelId })
         assertEquals(2, db.read { it.sportsEvents(at("2026-12-14T23:00")) }.size)
     }
+
+    @Test fun `a stamp at midnight says the day but not a time, and such a game is never live`() {
+        val n = parseEventName("XX| Pass 01 [Ridge Elk vs Bay Gulls (2026-12-17 00:00:00)]")!!
+        assertTrue(n.dateOnly)
+        assertFalse(parseEventName("XX| Pass 01 [Ridge Elk vs Bay Gulls (2026-12-17 00:30:00)]")!!.dateOnly)
+        val now = at("2026-12-17T15:00")
+        val events = buildSportsEvents(listOf(EventSlot("a", n), EventSlot("b", parseEventName("XX| Pass 02 [Bay Gulls vs Ridge Elk (2026-12-17 19:00:00)]")!!)), ServiceZones(), now)
+        assertEquals(1, events.size)
+        assertTrue(events[0].timeKnown)
+        assertEquals(listOf("a", "b"), events[0].channelIds)
+        val alone = buildSportsEvents(listOf(EventSlot("a", n)), ServiceZones(), now)
+        assertFalse(alone[0].timeKnown)
+        assertTrue(liveNow(alone, now).isEmpty())
+    }
+
+    @Test fun `drops trailing dates and repeated clocks from titles, and a slot that is only a date`() {
+        assertEquals("Lakeview" to "Harbor", parseEventName("XX| Pass 01 [Lakeview v Harbor @ Dec 13 (2026-12-13 13:50:00)]")!!.sides)
+        assertEquals("The Winter Open", parseEventName("XX| Pass 02 [The Winter Open Dec 14 10:00AM ET (2026-12-14 15:00:00)]")!!.title)
+        assertNull(parseEventName("XX| Pass 03 [Dec. 14 (2026-12-14 14:00:00)]"))
+        assertEquals("Big Fight Night", parseEventName("XX| Pass 04 [Big Fight Night: Dec. 14 (2026-12-14 20:00:00)]")!!.title)
+    }
+
+    @Test fun `reads an ESPN scoreboard and files an unfiled game under its fixture's competition`() {
+        val json = """{"events":[{"date":"2026-12-14T20:00Z","competitions":[{"competitors":[{"team":{"shortDisplayName":"Northby"}},{"team":{"shortDisplayName":"Southby"}}]}]},{"date":"bad"}]}"""
+        val fixtures = com.evcalex.testcard.core.sports.parseEspnScoreboard(json, "championship")
+        assertEquals(1, fixtures.size)
+        assertEquals(at("2026-12-14T20:00"), fixtures[0].startsAt)
+        val events = buildSportsEvents(listOf(EventSlot("a", parseEventName("UK| Pass 01 [Southby FC v Northby (2026-12-14 15:00:00)]")!!)), ServiceZones(), at("2026-12-14T12:00"))
+        assertEquals("championship", com.evcalex.testcard.core.sports.fileByFixtures(events, fixtures)[0].league)
+        assertTrue(com.evcalex.testcard.core.sports.parseEspnScoreboard("not json", null).isEmpty())
+    }
 }

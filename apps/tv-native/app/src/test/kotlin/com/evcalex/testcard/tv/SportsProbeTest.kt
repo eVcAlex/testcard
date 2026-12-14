@@ -68,6 +68,8 @@ class SportsProbeTest {
     fun readsTheProvidersEvents() {
         val url = System.getenv("PROVIDER_URL"); val user = System.getenv("PROVIDER_USER"); val pass = System.getenv("PROVIDER_PASS")
         assumeTrue("PROVIDER_URL, PROVIDER_USER and PROVIDER_PASS not set", !url.isNullOrBlank() && !user.isNullOrBlank() && !pass.isNullOrBlank())
+        // The viewer is in the UK: their favourites and times.
+        java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("Europe/London"))
         val app = (rule.activity.application as TestApp).controller
         rule.waitUntil(20_000) { app.ready }
         app.changeLocalMode(true)
@@ -94,5 +96,25 @@ class SportsProbeTest {
             println("sports probe: games with sides matching an ESPN fixture within 2h: $matched")
             val later = laterToday(events, now); println("sports probe: now UTC hour ${java.time.Instant.ofEpochMilli(now).atZone(ZoneOffset.UTC).hour}, later today by hours ahead ${later.groupingBy { ((it.startsAt!! - now) / 3_600_000L).toInt() }.eachCount().toSortedMap()}, same start minute top ${later.groupingBy { it.startsAt }.eachCount().values.sortedDescending().take(5)}, later with a league ${later.count { it.league != null }}, later on 2+ channels ${later.count { it.channelIds.size > 1 }}")
         }
+
+        // The tab itself, on the real provider: the day strip, the rail of competitions, a favourite's games.
+        Screens.settle(rule, 2000)
+        // The update offer (this build is older than the releases) would cover the page.
+        runCatching { rule.waitUntil(15_000) { app.updates.prompting } }
+        rule.runOnUiThread { app.updates.later() }
+        Screens.openSection(rule, 2, settleMs = 4000)
+        // ESPN's fixtures arrive a few seconds after the names.
+        Screens.settle(rule, 20_000)
+        Screens.shoot(rule, "sports-01-tab")
+        Screens.press(rule, listOf(androidx.compose.ui.input.key.Key.DirectionDown, androidx.compose.ui.input.key.Key.DirectionDown), settleMs = 1500)
+        Screens.shoot(rule, "sports-02-rail")
+        Screens.press(rule, listOf(androidx.compose.ui.input.key.Key.DirectionDown, androidx.compose.ui.input.key.Key.DirectionDown), settleMs = 1500)
+        Screens.shoot(rule, "sports-03-favourite")
+        Screens.press(rule, listOf(androidx.compose.ui.input.key.Key.DirectionRight), settleMs = 1500)
+        Screens.shoot(rule, "sports-04-games")
+        Screens.press(rule, listOf(androidx.compose.ui.input.key.Key.DirectionLeft, androidx.compose.ui.input.key.Key.DirectionDown, androidx.compose.ui.input.key.Key.DirectionDown, androidx.compose.ui.input.key.Key.DirectionDown), settleMs = 1500)
+        Screens.shoot(rule, "sports-05-a-to-z")
+        Screens.press(rule, listOf(androidx.compose.ui.input.key.Key.DirectionUp, androidx.compose.ui.input.key.Key.DirectionUp, androidx.compose.ui.input.key.Key.DirectionUp, androidx.compose.ui.input.key.Key.DirectionUp, androidx.compose.ui.input.key.Key.DirectionUp, androidx.compose.ui.input.key.Key.DirectionUp, androidx.compose.ui.input.key.Key.DirectionRight), settleMs = 1500)
+        Screens.shoot(rule, "sports-06-day-strip")
     }
 }

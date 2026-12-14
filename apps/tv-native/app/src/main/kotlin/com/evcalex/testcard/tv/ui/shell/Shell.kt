@@ -58,7 +58,7 @@ import com.evcalex.testcard.tv.ui.signin.SignInScreen
 import com.evcalex.testcard.tv.ui.theme.Palette
 import kotlinx.coroutines.delay
 
-enum class Section(val label: String) { Home("Home"), Live("Live TV"), Movies("Movies"), Series("Series"), Search("Search"), Settings("Settings") }
+enum class Section(val label: String) { Home("Home"), Live("Live TV"), Sports("Sports"), Movies("Movies"), Series("Series"), Search("Search"), Settings("Settings") }
 
 /** Where the app is: the shell (Home and its sections), a detail page over it, or the player over everything. */
 sealed interface Route {
@@ -114,10 +114,10 @@ class Browsing(val mode: String?, val set: (String?) -> Unit)
 private const val EXIT_WINDOW_MS = 2500L
 
 /** The sections kept built once visited; Search and Settings are cheap and start afresh each time. */
-private val KEPT = setOf(Section.Home, Section.Live, Section.Movies, Section.Series)
+private val KEPT = setOf(Section.Home, Section.Live, Section.Sports, Section.Movies, Section.Series)
 
 
-private val SECTIONS = listOf(Section.Home, Section.Live, Section.Movies, Section.Series)
+private val SECTIONS = listOf(Section.Home, Section.Live, Section.Sports, Section.Movies, Section.Series)
 
 /**
  * The frame every screen plugs into (`App.tsx`): sign-in when signed out, the profile chooser, then the nav bar with its

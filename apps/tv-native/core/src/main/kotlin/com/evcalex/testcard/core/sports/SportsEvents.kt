@@ -28,6 +28,8 @@ class SportsEvent(
     /** Epoch ms, or null when no channel says when. */
     val startsAt: Long?,
     val channelIds: List<String>,
+    /** False when the channels say only the day: [startsAt] is then midday of that day, and the time is to be confirmed. */
+    val timeKnown: Boolean = true,
 )
 
 /** One event channel and what its name says. */
@@ -90,7 +92,10 @@ fun learnServiceZones(names: List<EventName>, fixtures: List<Fixture>): ServiceZ
 
 /** When a slot's game starts, in epoch ms: its stamp in its service's zone, or a bare clock time at its nearest occurrence to [now]. */
 fun startOf(name: EventName, zones: ServiceZones, now: Long): Long? {
-    name.stamp?.let { return it.atZone(zones.zoneOf(name.service)).toInstant().toEpochMilli() }
+    name.stamp?.let { stamp ->
+        val at = if (name.dateOnly) stamp.toLocalDate().atTime(12, 0) else stamp
+        return at.atZone(zones.zoneOf(name.service)).toInstant().toEpochMilli()
+    }
     val clock = name.clock ?: return null
     val zone = name.clockZone?.let { CLOCK_ZONES[it] }?.let(ZoneId::of) ?: zones.zoneOf(name.service)
     val today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
@@ -121,12 +126,14 @@ private const val AHEAD_MS = 8 * 24 * 3_600_000L
 private const val SAME_GAME_MS = 45 * 60_000L
 
 private class Draft(val slot: EventSlot, val startsAt: Long?) {
+    val dateOnly: Boolean = slot.name.dateOnly
     val league: String? = slot.name.leagues.firstOrNull()
     val titleKey: String = sideKey(slot.name.title)
 }
 
 private fun sameGame(a: Draft, b: Draft): Boolean {
-    val near = if (a.startsAt == null || b.startsAt == null) a.startsAt == b.startsAt else Math.abs(a.startsAt - b.startsAt) <= SAME_GAME_MS
+    val near = if (a.startsAt == null || b.startsAt == null) a.startsAt == b.startsAt
+        else Math.abs(a.startsAt - b.startsAt) <= if (a.dateOnly || b.dateOnly) 14 * 3_600_000L else SAME_GAME_MS
     if (!near) return false
     val x = a.slot.name.sides
     val y = b.slot.name.sides
@@ -146,7 +153,7 @@ fun buildSportsEvents(slots: List<EventSlot>, zones: ServiceZones, now: Long): L
         .filter { it.name.body !in idle }
         .map { Draft(it, startOf(it.name, zones, now)) }
         .filter { it.startsAt == null || (it.startsAt + STALE_MS >= now && it.startsAt <= now + AHEAD_MS) }
-        .filter { it.startsAt == null || now < it.startsAt + durationOf(it.league) + 30 * 60_000L }
+        .filter { it.startsAt == null || now < it.startsAt + if (it.dateOnly) 14 * 3_600_000L else durationOf(it.league) + 30 * 60_000L }
         .toList()
     val groups = ArrayList<MutableList<Draft>>()
     for (draft in drafts) {
@@ -156,11 +163,13 @@ fun buildSportsEvents(slots: List<EventSlot>, zones: ServiceZones, now: Long): L
     return groups.map { group ->
         val lead = group.maxBy { score(it) }
         val league = group.mapNotNull { it.league }.groupingBy { it }.eachCount().maxByOrNull { it.value }?.key
-        val startsAt = group.mapNotNull { it.startsAt }.minOrNull()
+        val timed = group.filter { !it.dateOnly }
+        val timeKnown = group.isEmpty() || timed.isNotEmpty() || group.all { it.startsAt == null }
+        val startsAt = (if (timed.isNotEmpty()) timed else group).mapNotNull { it.startsAt }.minOrNull()
         val sides = lead.slot.name.sides
         val key = listOf(league ?: "", sides?.let { listOf(sideKey(it.first), sideKey(it.second)).sorted().joinToString("|") } ?: lead.titleKey, startsAt?.let { it / 60_000 } ?: "")
             .joinToString("~")
-        SportsEvent(key, lead.slot.name.title, league, sides, startsAt, group.map { it.slot.channelId }.distinct())
+        SportsEvent(key, lead.slot.name.title, league, sides, startsAt, group.map { it.slot.channelId }.distinct(), timeKnown)
     }.sortedWith(compareBy<SportsEvent> { it.startsAt == null }.thenBy { it.startsAt ?: 0L }.thenBy { it.title.lowercase(Locale.ROOT) })
 }
 
@@ -172,13 +181,13 @@ private fun score(draft: Draft): Int {
 
 /** On now: started (or starting within 10 minutes) and not over. */
 fun liveNow(events: List<SportsEvent>, now: Long): List<SportsEvent> =
-    events.filter { e -> e.startsAt != null && e.startsAt - 10 * 60_000L <= now && now < e.startsAt + durationOf(e.league) }
+    events.filter { e -> e.timeKnown && e.startsAt != null && e.startsAt - 10 * 60_000L <= now && now < e.startsAt + durationOf(e.league) }
 
 /** Later today: starts after the next 10 minutes and before the end of the viewer's day (or within 12 hours, late at night). */
 fun laterToday(events: List<SportsEvent>, now: Long, zone: ZoneId = ZoneId.systemDefault()): List<SportsEvent> {
     val endOfDay = LocalDate.ofInstant(Instant.ofEpochMilli(now), zone).plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
     val until = maxOf(endOfDay, now + 12 * 3_600_000L)
-    return events.filter { e -> e.startsAt != null && e.startsAt - 10 * 60_000L > now && e.startsAt < until }
+    return events.filter { e -> e.timeKnown && e.startsAt != null && e.startsAt - 10 * 60_000L > now && e.startsAt < until }
 }
 
 /** The games of each league, live or to come, leagues in [LEAGUES] order; games with no league are left to the other rows. */
