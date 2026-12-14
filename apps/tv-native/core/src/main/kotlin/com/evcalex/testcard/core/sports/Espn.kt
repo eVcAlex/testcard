@@ -10,6 +10,8 @@ import okhttp3.Request
 import java.time.LocalDate
 import java.time.OffsetDateTime
 import java.time.format.DateTimeFormatter
+import java.util.concurrent.Callable
+import java.util.concurrent.Executors
 
 /**
  * Fixtures from ESPN's public scoreboards (free, no key, undocumented: it can change without notice, and then the tab carries on
@@ -22,6 +24,9 @@ val ESPN_LEAGUES: Map<String, String> = linkedMapOf(
     "soccer/sco.cis" to "scottish-league-cup",
     "soccer/uefa.champions" to "uefa", "soccer/uefa.europa" to "uefa", "soccer/uefa.europa.conf" to "uefa",
     "soccer/esp.1" to "laliga", "soccer/ita.1" to "seriea", "soccer/ger.1" to "bundesliga", "soccer/fra.1" to "ligue1", "soccer/usa.1" to "mls",
+    "soccer/por.1" to "primeira-liga", "soccer/ned.1" to "eredivisie", "soccer/tur.1" to "super-lig", "soccer/bel.1" to "belgian-pro-league",
+    "soccer/sau.1" to "saudi-pro-league", "soccer/mex.1" to "liga-mx", "soccer/bra.1" to "brasileirao", "soccer/arg.1" to "liga-profesional",
+    "basketball/wnba" to "wnba",
     "football/nfl" to "nfl", "football/college-football" to "ncaaf", "basketball/nba" to "nba", "basketball/mens-college-basketball" to "ncaab",
     "hockey/nhl" to "nhl", "baseball/mlb" to "mlb", "mma/ufc" to "ufc",
 )
@@ -57,15 +62,40 @@ fun parseEspnScoreboard(json: String, league: String?, path: String? = null): Li
     }
 }
 
-/** Today's and the next days' fixtures of every league in [ESPN_LEAGUES]; a league that fails is left out. Blocking: call off the main thread. */
-fun fetchEspnFixtures(http: OkHttpClient, days: List<LocalDate>): List<Fixture> {
-    val out = ArrayList<Fixture>()
-    for ((path, league) in ESPN_LEAGUES) for (day in days) {
-        val url = "https://site.api.espn.com/apis/site/v2/sports/$path/scoreboard?dates=${day.format(DateTimeFormatter.BASIC_ISO_DATE)}"
-        val body = runCatching { http.newCall(Request.Builder().url(url).build()).execute().use { if (it.isSuccessful) it.body?.string() else null } }.getOrNull() ?: continue
-        out += parseEspnScoreboard(body, league, path)
+/**
+ * The days' fixtures of the leagues in [paths] (all of [ESPN_LEAGUES] by default); a league that fails is left out. The requests go eight
+ * at a time. Blocking: call off the main thread.
+ */
+fun fetchEspnFixtures(http: OkHttpClient, days: List<LocalDate>, paths: Collection<String> = ESPN_LEAGUES.keys): List<Fixture> {
+    val jobs = paths.flatMap { path -> days.map { day -> path to day } }
+    if (jobs.isEmpty()) return emptyList()
+    val pool = Executors.newFixedThreadPool(minOf(8, jobs.size))
+    try {
+        return pool.invokeAll(jobs.map { (path, day) ->
+            Callable {
+                val url = "https://site.api.espn.com/apis/site/v2/sports/$path/scoreboard?dates=${day.format(DateTimeFormatter.BASIC_ISO_DATE)}"
+                val body = runCatching { http.newCall(Request.Builder().url(url).build()).execute().use { if (it.isSuccessful) it.body?.string() else null } }.getOrNull()
+                if (body == null) emptyList() else parseEspnScoreboard(body, ESPN_LEAGUES[path], path)
+            }
+        }).flatMap { runCatching { it.get() }.getOrDefault(emptyList()) }
+    } finally {
+        pool.shutdown()
     }
-    return out
+}
+
+/** Whether a fixture is being played, or is about to be: its scoreboard is fetched again every half minute while the tab is open. */
+fun isInPlay(f: Fixture, now: Long): Boolean =
+    f.state == "in" || (f.state == "pre" && f.startsAt <= now + 5 * 60_000L && f.startsAt > now - 4 * 3_600_000L)
+
+/**
+ * [fixtures] with the games being played brought up to date: the scoreboards of their leagues for [day] fetched again, each game
+ * replaced by its new state (score, clock, started or finished). The rest are kept as they are.
+ */
+fun refreshInPlay(http: OkHttpClient, fixtures: List<Fixture>, now: Long, day: LocalDate): List<Fixture> {
+    val paths = fixtures.filter { isInPlay(it, now) }.mapNotNull { it.path }.toSet()
+    if (paths.isEmpty()) return fixtures
+    val fresh = fetchEspnFixtures(http, listOf(day), paths).filter { it.id != null }.associateBy { "${it.path}|${it.id}" }
+    return fixtures.map { f -> fresh["${f.path}|${f.id}"] ?: f }
 }
 
 /**
@@ -87,7 +117,8 @@ private fun fileEach(events: List<SportsEvent>, fixtures: List<Fixture>): List<S
     val played = past.filter { same(it) }.maxByOrNull { it.startsAt }
     if (played != null) return@map SportsEvent(e.key, "${played.home} v ${played.away}", e.league ?: played.league, played.home to played.away, at, e.channelIds, e.timeKnown, played, replay = true)
     // An older game shown again: a side that played in the last three days and has no game near the slot's time is not playing now.
-    fun plays(f: Fixture) = listOf(f.home, f.away).any { sameSide(sides.first, it) || sameSide(sides.second, it) }
+    // One side alone is a weak hint, so it must be the very name: "Warrington Wolves" is not Wolverhampton's "Wolves".
+    fun plays(f: Fixture) = listOf(f.home, f.away).any { sideKey(sides.first) == sideKey(it) || sideKey(sides.second) == sideKey(it) }
     val recent = past.firstOrNull { plays(it) } ?: return@map e
     if (fixtures.any { f -> Math.abs(f.startsAt - at) <= 12 * 3_600_000L && plays(f) }) return@map e
     SportsEvent(e.key, e.title, e.league ?: recent.league, sides, at, e.channelIds, e.timeKnown, null, replay = true)
@@ -119,7 +150,22 @@ class Lineup(val team: String, val home: Boolean, val formation: String?, val st
 class KeyEvent(val clock: String, val kind: String, val text: String, val team: String?, val scoring: Boolean, val players: List<String> = emptyList())
 
 /** What ESPN's game summary adds to a fixture: the lineups and the key events. */
-class MatchDetails(val lineups: List<Lineup>, val keyEvents: List<KeyEvent>, val venue: String?, val stats: List<Stat> = emptyList())
+class MatchDetails(
+    val lineups: List<Lineup>, val keyEvents: List<KeyEvent>, val venue: String?, val stats: List<Stat> = emptyList(),
+    val form: List<TeamForm> = emptyList(), val meetings: List<Meeting> = emptyList(), val table: List<TableRow> = emptyList(),
+)
+
+/** A game a team played before this one: W, D or L, whether at home, the opponent's short name and crest, and the score. */
+class FormGame(val result: String, val home: Boolean, val opponent: String, val opponentLogo: String?, val score: String)
+
+/** A team's last games, the latest last. */
+class TeamForm(val team: String, val games: List<FormGame>)
+
+/** An earlier game between the two sides, newest first. */
+class Meeting(val date: String, val home: String, val away: String, val homeScore: String, val awayScore: String)
+
+/** A line of the league table. */
+class TableRow(val rank: Int, val team: String, val logo: String?, val played: String, val goalDiff: String, val points: String)
 
 /** One line of the match stats, home and away as ESPN writes them ("53.9", "13"). */
 class Stat(val label: String, val home: String, val away: String)
@@ -165,8 +211,46 @@ fun parseEspnSummary(json: String): MatchDetails {
         val h = homeFirst[0][key]; val a = homeFirst[1][key]
         if (h.isNullOrBlank() || a.isNullOrBlank()) null else Stat(label, h, a)
     }
-    return MatchDetails(lineups, events, venue, stats)
+    return MatchDetails(lineups, events, venue, stats, parseForm(root), parseMeetings(root), parseTable(root))
 }
+
+private fun parseForm(root: JsonObject): List<TeamForm> = runCatching {
+    root["lastFiveGames"]!!.jsonArray.mapNotNull { t ->
+        val o = t.jsonObject
+        val team = (o["team"] as? JsonObject)?.str("displayName") ?: return@mapNotNull null
+        val games = o["events"]!!.jsonArray.mapNotNull { g ->
+            val e = g.jsonObject
+            val opp = e["opponent"] as? JsonObject
+            val result = e.str("gameResult") ?: return@mapNotNull null
+            FormGame(result, e.str("atVs") != "@", opp?.str("abbreviation") ?: opp?.str("displayName") ?: "", e.str("opponentLogo") ?: opp?.str("logo"), e.str("score") ?: "")
+        }
+        // ESPN lists them oldest first.
+        TeamForm(team, games)
+    }
+}.getOrDefault(emptyList())
+
+private fun parseMeetings(root: JsonObject): List<Meeting> = runCatching {
+    val series = root["seasonseries"]!!.jsonArray.map { it.jsonObject }.firstOrNull { it.str("type") == "head-to-head" } ?: return emptyList()
+    series["events"]!!.jsonArray.mapNotNull { ev ->
+        val o = ev.jsonObject
+        if ((o["statusType"] as? JsonObject)?.str("state") != "post") return@mapNotNull null
+        val cs = o["competitors"]!!.jsonArray.map { it.jsonObject }
+        val h = cs.firstOrNull { it.str("homeAway") == "home" } ?: return@mapNotNull null
+        val a = cs.firstOrNull { it.str("homeAway") == "away" } ?: return@mapNotNull null
+        fun name(c: JsonObject) = (c["team"] as? JsonObject)?.let { it.str("displayName") ?: it.str("abbreviation") } ?: ""
+        Meeting(o.str("date")?.take(10) ?: "", name(h), name(a), h.str("score") ?: "", a.str("score") ?: "")
+    }.sortedByDescending { it.date }
+}.getOrDefault(emptyList())
+
+private fun parseTable(root: JsonObject): List<TableRow> = runCatching {
+    val entries = (root["standings"] as JsonObject)["groups"]!!.jsonArray[0].jsonObject["standings"]!!.jsonObject["entries"]!!.jsonArray
+    entries.mapNotNull { en ->
+        val o = en.jsonObject
+        val stats = o["stats"]!!.jsonArray.map { it.jsonObject }.associate { (it.str("name") ?: "") to (it.str("displayValue") ?: "") }
+        val rank = stats["rank"]?.toIntOrNull() ?: return@mapNotNull null
+        TableRow(rank, o.str("team") ?: return@mapNotNull null, o.str("logo"), stats["gamesPlayed"] ?: "", stats["pointDifferential"] ?: "", stats["points"] ?: "")
+    }.sortedBy { it.rank }
+}.getOrDefault(emptyList())
 
 /** A fixture's summary from ESPN, or null when it cannot be had. Blocking: call off the main thread. */
 fun fetchMatchDetails(http: OkHttpClient, fixture: Fixture): MatchDetails? {

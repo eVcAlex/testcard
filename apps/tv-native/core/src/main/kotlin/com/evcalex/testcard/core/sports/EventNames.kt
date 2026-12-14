@@ -119,10 +119,14 @@ fun parseEventName(rawName: String, categoryRaw: String = ""): EventName? {
         game = label ?: return null
         label = null
     }
-    val split = SIDES.split(game, limit = 2)
+    // A slot carrying several games ("QUC vs SHU • JUS vs NAU") has no two sides: it is one event, its games listed.
+    val several = game.contains('•') || SIDES.findAll(game).count() > 1
+    if (several) game = clean(game.replace(Regex("""\s*•\s*"""), ", "))
+    val split = if (several) emptyList() else SIDES.split(game, limit = 2)
     val sides = if (split.size == 2) {
-        val first = clean(split[0].replace(TRAILING_PAREN, ""))
-        val second = clean(split[1].replace(TRAILING_PAREN, "").replace(DATE_TAIL, ""))
+        // What a provider adds after a bar is not the team ("Castleford Tigers | Rugby League").
+        val first = clean(split[0].substringBefore(" | ").replace(TRAILING_PAREN, ""))
+        val second = clean(split[1].substringBefore(" | ").replace(TRAILING_PAREN, "").replace(DATE_TAIL, ""))
         if (first.any { it.isLetter() } && second.any { it.isLetter() }) first to second else null
     } else {
         null

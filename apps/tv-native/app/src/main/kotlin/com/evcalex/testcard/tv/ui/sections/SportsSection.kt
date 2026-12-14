@@ -34,6 +34,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
@@ -70,6 +71,12 @@ import com.evcalex.testcard.core.sports.fetchMatchDetails
 import com.evcalex.testcard.core.sports.fileByFixtures
 import com.evcalex.testcard.core.sports.learnServiceZones
 import com.evcalex.testcard.core.sports.SportsPrefs
+import com.evcalex.testcard.core.sports.sameSide
+import com.evcalex.testcard.core.sports.Meeting
+import com.evcalex.testcard.core.sports.TableRow
+import com.evcalex.testcard.core.sports.TeamForm
+import com.evcalex.testcard.core.sports.isInPlay
+import com.evcalex.testcard.core.sports.watchRank
 import com.evcalex.testcard.tv.ui.components.Glyph
 import com.evcalex.testcard.tv.ui.components.GlyphIcon
 import com.evcalex.testcard.tv.ui.components.OptionsSheet
@@ -84,6 +91,7 @@ import com.evcalex.testcard.tv.ui.shell.SectionContext
 import com.evcalex.testcard.tv.ui.theme.Palette
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.Instant
 import java.time.LocalDate
@@ -133,7 +141,8 @@ fun SportsSection(ctx: SectionContext) {
             // The channel names first, so the page fills at once; then with ESPN's fixtures (crests, competitions, replays).
             if (events == null && !app.sports.hasFixtures) events = app.sports.fromNames(ctx.sourceId, now)
             events = app.sports.events(ctx.sourceId, now, zone)
-            delay(60_000)
+            // Live games every half minute (their scores, clocks, kick-offs and final whistles); otherwise every minute.
+            delay(if (app.sports.inPlay) 30_000 else 60_000)
         }
     }
     val prefs = app.sportsPrefs
@@ -165,8 +174,16 @@ fun SportsSection(ctx: SectionContext) {
         app.updateSportsPrefs { it.toggleTeam(side, logo) }
         hint = if (on) "Following $side: their games go under Your teams" else "No longer following $side"
     }
-    fun play(e: SportsEvent, channelId: String = e.channelIds.first()) {
-        ctx.actions.playChannel(channelId, e.title, e.channelIds.map { it to e.title })
+    val scope = rememberCoroutineScope()
+    val country = remember(zone) { viewerCountry(zone) }
+    fun play(e: SportsEvent, channelId: String? = null) {
+        if (channelId != null) { ctx.actions.playChannel(channelId, e.title, e.channelIds.map { it to e.title }); return }
+        // The best of the game's channels: the sharpest picture, the viewer's own country's.
+        scope.launch {
+            val names = withContext(Dispatchers.IO) { app.db.read { it.channelsByIds(e.channelIds) } }.associate { it.id to it.rawName }
+            val order = e.channelIds.sortedByDescending { watchRank(names[it] ?: "", country) }
+            ctx.actions.playChannel(order.first(), e.title, order.map { it to e.title })
+        }
     }
 
     Box(Modifier.fillMaxSize()) {
@@ -202,10 +219,11 @@ fun SportsSection(ctx: SectionContext) {
                 }
             }, onClose = { sheet = null })
         }
-        open?.let { e ->
+        // The open game as the feed has it now: its score and clock move on while the page is up.
+        open?.let { o -> all.firstOrNull { it.key == o.key } ?: o }?.let { e ->
             BackHandler { open = null }
             MatchPage(
-                app, e, now, zone, showScores, onScores = { app.updateSportsPrefs { it.copy(showScores = !it.showScores) } }, onPlay = { channel -> play(e, channel) },
+                app, e, now, zone, showScores, country, onScores = { app.updateSportsPrefs { it.copy(showScores = !it.showScores) } }, onPlay = { channel -> play(e, channel) },
                 follows = { prefs.follows(it) }, onFollow = { side, logo -> toggleTeam(side, logo) },
             )
         }
@@ -493,16 +511,26 @@ private fun watchOption(ch: ChannelRow) = WatchOption(
 /** The match page: loads the channels and ESPN's summary, then draws [MatchPageContent]. */
 @Composable
 private fun MatchPage(
-    app: com.evcalex.testcard.tv.AppController, e: SportsEvent, now: Long, zone: ZoneId, showScores: Boolean, onScores: () -> Unit, onPlay: (String) -> Unit,
+    app: com.evcalex.testcard.tv.AppController, e: SportsEvent, now: Long, zone: ZoneId, showScores: Boolean, country: String?, onScores: () -> Unit, onPlay: (String) -> Unit,
     follows: (String) -> Boolean, onFollow: (String, String?) -> Unit,
 ) {
     var options by remember(e.key) { mutableStateOf<List<WatchOption>>(emptyList()) }
     var details by remember(e.key) { mutableStateOf<MatchDetails?>(null) }
     LaunchedEffect(e.key) {
         val rows = withContext(Dispatchers.IO) { app.db.read { it.channelsByIds(e.channelIds) } }.associateBy { it.id }
-        options = e.channelIds.mapNotNull { rows[it] }.map { watchOption(it) }
-        val fixture = e.fixture
-        if (fixture != null) details = withContext(Dispatchers.IO) { runCatching { fetchMatchDetails(app.http, fixture) }.getOrNull() }
+        // The best channel first: the sharpest picture, the viewer's own country's.
+        options = e.channelIds.mapNotNull { rows[it] }.sortedByDescending { watchRank(it.rawName, country) }.map { watchOption(it) }
+    }
+    val fixture = e.fixture
+    val playing = fixture != null && isInPlay(fixture, now)
+    LaunchedEffect(e.key, playing) {
+        if (fixture == null) return@LaunchedEffect
+        // A game being played is asked for again every half minute: its goals, cards and stats as they happen.
+        while (true) {
+            withContext(Dispatchers.IO) { runCatching { fetchMatchDetails(app.http, fixture) }.getOrNull() }?.let { details = it }
+            if (!playing) break
+            delay(30_000)
+        }
     }
     MatchPageContent(e, now, zone, showScores, options, details, onScores, onPlay, follows, onFollow)
 }
@@ -538,17 +566,24 @@ internal fun MatchPageContent(
         Column(Modifier.fillMaxSize().padding(top = 100.dp)) {
             // The band: home at the left, away at the right, the score or the time between.
             Box(
-                Modifier.padding(horizontal = 44.dp).fillMaxWidth().height(250.dp)
-                    .background(Brush.horizontalGradient(listOf(homeColor.copy(alpha = 0.45f), Color(0xFF161B21), Color(0xFF161B21), awayColor.copy(alpha = 0.35f))), RoundedCornerShape(22.dp)),
+                Modifier.padding(horizontal = 44.dp).fillMaxWidth().height(250.dp).clip(RoundedCornerShape(26.dp))
+                    .background(Brush.horizontalGradient(0f to homeColor.copy(alpha = 0.75f), 0.42f to Color(0xFF12161B), 0.58f to Color(0xFF12161B), 1f to awayColor.copy(alpha = 0.6f))),
             ) {
+                if (f?.homeLogo != null) AsyncImage(f.homeLogo, null, Modifier.size(380.dp).align(Alignment.CenterStart).offset(x = (-110).dp).graphicsLayer { alpha = 0.13f }, contentScale = ContentScale.Fit)
+                if (f?.awayLogo != null) AsyncImage(f.awayLogo, null, Modifier.size(380.dp).align(Alignment.CenterEnd).offset(x = 110.dp).graphicsLayer { alpha = 0.13f }, contentScale = ContentScale.Fit)
+                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color(0x8C0B0E12)))))
                 Row(Modifier.fillMaxSize().padding(horizontal = 40.dp, vertical = 20.dp), verticalAlignment = Alignment.CenterVertically) {
                     TeamBlock(home, f?.homeLogo, if (s != null) scorers(details, lineups.firstOrNull { it.home }?.team ?: home) else emptyList(), Modifier.weight(1f))
                     Column(Modifier.width(520.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         AppText(listOfNotNull(competitionOf(e).name.takeIf { e.league != null }, f?.venue ?: details?.venue).joinToString("  ·  ").uppercase(Locale.UK), 17, Color(0xCCF2EEE7), FontWeight.SemiBold, maxLines = 1, letterSpacing = 1f)
                         Spacer(Modifier.height(6.dp))
-                        if (s != null) AppText("${s.first}  –  ${s.second}", 80, Palette.foreground, FontWeight.Bold, maxLines = 1)
-                        else AppText("v", 50, Color(0x99F2EEE7), FontWeight.Medium, maxLines = 1)
-                        StatusLabel(e, now, zone, 24)
+                        when {
+                            s != null -> AppText("${s.first}  –  ${s.second}", 80, Palette.foreground, FontWeight.Bold, maxLines = 1)
+                            isLive(e, now) -> AppText("LIVE", 64, Palette.foreground, FontWeight.Bold, maxLines = 1, letterSpacing = 2f)
+                            e.startsAt != null && e.timeKnown && f?.state != "post" -> AppText(DateTimeFormatter.ofPattern("HH:mm").format(Instant.ofEpochMilli(e.startsAt!!).atZone(zone)), 72, Palette.foreground, FontWeight.Bold, maxLines = 1)
+                            else -> AppText("v", 50, Color(0x99F2EEE7), FontWeight.Medium, maxLines = 1)
+                        }
+                        HeroStatus(e, now, zone)
                     }
                     if (away.isNotEmpty()) TeamBlock(away, f?.awayLogo, if (s != null) scorers(details, lineups.firstOrNull { !it.home }?.team ?: away) else emptyList(), Modifier.weight(1f))
                     else Spacer(Modifier.weight(1f))
@@ -595,18 +630,41 @@ internal fun MatchPageContent(
                     when {
                         f == null -> AppText("No lineups for this event.", 20, Palette.faint)
                         details == null -> AppText("Getting the lineups…", 20, Palette.faint)
-                        lineups.isEmpty() -> AppText(if (isLive(e, now) || e.replay) "ESPN has no lineups for this game." else "Lineups come out about an hour before the start.", 20, Palette.faint)
+                        lineups.isEmpty() -> Column {
+                            AppText(if (isLive(e, now) || e.replay) "ESPN has no lineups for this game." else "Lineups come out about an hour before the start.", 20, Palette.faint)
+                            // Until then, how the two have done against each other.
+                            if (details.meetings.isNotEmpty()) {
+                                AppText("LAST MEETINGS", 16, Palette.accent, FontWeight.SemiBold, Modifier.padding(top = 30.dp, bottom = 12.dp), letterSpacing = 1.2f)
+                                MeetingsBlock(details.meetings)
+                            }
+                        }
                         else -> LineupPitch(lineups.firstOrNull { it.home }, lineups.firstOrNull { !it.home }, homeColor, awayColor, Modifier.fillMaxWidth().weight(1f))
                     }
                 }
-                // Stats, with scores on: they tell how the game went.
+                // Stats, with scores on: they tell how the game went. Otherwise (before it, or with scores off) the sides' form and the table.
                 val stats = details?.stats.orEmpty()
+                val form = details?.form.orEmpty().filter { it.games.isNotEmpty() }
+                val table = details?.table.orEmpty()
+                val homeNames = listOfNotNull(home, lineups.firstOrNull { it.home }?.team, details?.form?.getOrNull(0)?.team)
+                val awayNames = listOfNotNull(away.ifEmpty { null }, lineups.firstOrNull { !it.home }?.team, details?.form?.getOrNull(1)?.team)
                 if (showScores && stats.isNotEmpty()) {
                     Spacer(Modifier.width(32.dp))
                     Column(Modifier.width(380.dp).fillMaxHeight()) {
                         AppText("MATCH STATS", 16, Palette.accent, FontWeight.SemiBold, letterSpacing = 1.2f)
                         Spacer(Modifier.height(14.dp))
                         for (st in stats) StatBar(st.label, st.home, st.away, homeColor, awayColor)
+                    }
+                } else if (form.isNotEmpty() || table.isNotEmpty()) {
+                    Spacer(Modifier.width(32.dp))
+                    Column(Modifier.width(380.dp).fillMaxHeight()) {
+                        if (form.isNotEmpty()) {
+                            AppText("FORM", 16, Palette.accent, FontWeight.SemiBold, Modifier.padding(bottom = 12.dp), letterSpacing = 1.2f)
+                            FormBlock(form, home to homeNames, away to awayNames)
+                        }
+                        if (table.isNotEmpty()) {
+                            AppText("TABLE", 16, Palette.accent, FontWeight.SemiBold, Modifier.padding(top = 6.dp, bottom = 6.dp), letterSpacing = 1.2f)
+                            TableBlock(table, homeNames + awayNames)
+                        }
                     }
                 }
             }
@@ -618,7 +676,7 @@ internal fun MatchPageContent(
 private fun TeamBlock(name: String, logo: String?, goals: List<String>, modifier: Modifier) {
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         // Smaller crest when the scorers need the room.
-        Crest(name, logo, if (goals.isEmpty()) 110 else 84)
+        Crest(name, logo, if (goals.isEmpty()) 120 else 84, disc = true)
         AppText(name, 30, Palette.foreground, FontWeight.Bold, Modifier.padding(top = 6.dp), maxLines = 1)
         for (g in goals.take(3)) AppText("⚽  $g", 16, Color(0xCCF2EEE7), maxLines = 1)
         if (goals.size > 3) AppText("+ ${goals.size - 3} more", 14, Color(0x99F2EEE7), maxLines = 1)
@@ -733,5 +791,74 @@ private fun PlayerDot(p: com.evcalex.testcard.core.sports.Player, color: Color, 
             AppText(p.number ?: "", 17, if (color.luma() > 0.6f) Color(0xFF111111) else Color.White, FontWeight.Bold, maxLines = 1)
         }
         AppText(p.shortName.substringAfterLast(". "), 14, Color.White, FontWeight.SemiBold, Modifier.padding(top = 2.dp), maxLines = 1)
+    }
+}
+
+/** Each side's last five games, oldest to latest: a coloured W, D or L over the opponent. */
+@Composable
+private fun FormBlock(form: List<TeamForm>, home: Pair<String, List<String>>, away: Pair<String, List<String>>) {
+    for ((side, names) in listOf(home, away).filter { it.first.isNotEmpty() }) {
+        val f = form.firstOrNull { t -> names.any { sameSide(t.team, it) } } ?: continue
+        AppText(side, 19, Palette.foreground, FontWeight.SemiBold, Modifier.padding(bottom = 8.dp), maxLines = 1)
+        Row(Modifier.padding(bottom = 18.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            for (g in f.games.takeLast(5)) {
+                val color = when (g.result) { "W" -> Color(0xFF2E9E5B); "L" -> Color(0xFFD0453A); else -> Color(0xFF6B7280) }
+                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(62.dp)) {
+                    Box(Modifier.size(40.dp).background(color, RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) {
+                        AppText(g.result, 20, Color.White, FontWeight.Bold, maxLines = 1)
+                    }
+                    AppText((if (g.home) "" else "@") + g.opponent, 13, Palette.muted, modifier = Modifier.padding(top = 4.dp), maxLines = 1)
+                }
+            }
+        }
+    }
+}
+
+/** The part of the league table around the two sides, theirs lit. */
+@Composable
+private fun TableBlock(table: List<TableRow>, names: List<String>) {
+    val mine = table.filter { r -> names.any { sameSide(r.team, it) } }.map { it.rank }
+    if (mine.isEmpty()) return
+    val lo = (mine.min() - 2).coerceAtLeast(1)
+    val hi = (mine.max() + 2).coerceAtMost(table.size)
+    val rows = if (hi - lo <= 7) table.filter { it.rank in lo..hi } else table.filter { r -> mine.any { Math.abs(it - r.rank) <= 1 } }
+    Row(Modifier.padding(horizontal = 10.dp, vertical = 4.dp)) {
+        AppText("", 14, Palette.faint, modifier = Modifier.weight(1f))
+        for (h in listOf("P", "GD", "Pts")) AppText(h, 14, Palette.faint, FontWeight.SemiBold, Modifier.width(44.dp), align = TextAlign.End)
+    }
+    var last = 0
+    for (r in rows) {
+        if (last != 0 && r.rank != last + 1) Box(Modifier.fillMaxWidth().height(1.dp).background(Palette.border))
+        last = r.rank
+        val lit = r.rank in mine
+        Row(
+            Modifier.fillMaxWidth().height(40.dp).background(if (lit) Color(0x26E8D2A8) else Color.Transparent, RoundedCornerShape(8.dp)).padding(horizontal = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            AppText("${r.rank}", 16, if (lit) Palette.accent else Palette.muted, FontWeight.SemiBold, Modifier.width(30.dp), maxLines = 1)
+            Crest(r.team, r.logo, 24)
+            AppText(r.team, 17, if (lit) Palette.foreground else Palette.muted, if (lit) FontWeight.SemiBold else FontWeight.Normal, Modifier.weight(1f).padding(start = 10.dp), maxLines = 1)
+            AppText(r.played, 16, Palette.muted, modifier = Modifier.width(44.dp), maxLines = 1, align = TextAlign.End)
+            AppText(r.goalDiff, 16, Palette.muted, modifier = Modifier.width(44.dp), maxLines = 1, align = TextAlign.End)
+            AppText(r.points, 16, if (lit) Palette.foreground else Palette.muted, FontWeight.Bold, Modifier.width(44.dp), maxLines = 1, align = TextAlign.End)
+        }
+    }
+}
+
+/** The sides' last meetings, newest first. */
+@Composable
+private fun MeetingsBlock(meetings: List<Meeting>) {
+    val fmt = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.UK)
+    for (m in meetings.take(5)) {
+        val date = runCatching { java.time.LocalDate.parse(m.date).format(fmt) }.getOrDefault(m.date)
+        val h = m.homeScore.toIntOrNull() ?: 0
+        val a = m.awayScore.toIntOrNull() ?: 0
+        Row(Modifier.fillMaxWidth().height(48.dp).background(Palette.card, RoundedCornerShape(10.dp)).padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically) {
+            AppText(date, 16, Palette.faint, modifier = Modifier.width(130.dp), maxLines = 1)
+            AppText(m.home, 18, if (h >= a) Palette.foreground else Palette.muted, FontWeight.Medium, Modifier.weight(1f), maxLines = 1, align = TextAlign.End)
+            AppText("${m.homeScore} – ${m.awayScore}", 19, Palette.foreground, FontWeight.Bold, Modifier.width(90.dp), maxLines = 1, align = TextAlign.Center)
+            AppText(m.away, 18, if (a >= h) Palette.foreground else Palette.muted, FontWeight.Medium, Modifier.weight(1f), maxLines = 1)
+        }
+        Spacer(Modifier.height(8.dp))
     }
 }

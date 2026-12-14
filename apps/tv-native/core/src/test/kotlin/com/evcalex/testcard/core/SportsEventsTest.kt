@@ -248,4 +248,38 @@ class SportsEventsTest {
         assertEquals(listOf("1", "2"), listOf(game("1", "Hull", "Spurs"), game("2", "Leeds", "Hull"), game("3", "Leeds", "Wigan")).filter { prefs.followsAny(it) }.map { it.key })
         assertEquals(false, prefs.toggleTeam("Hull", null).follows("Hull"))
     }
+
+    @Test fun `a slot of several games has no sides, and what follows a bar is not the team`() {
+        val several = com.evcalex.testcard.core.sports.parseEventName("US| ESPN+ 12 : QUC vs SHU • JUS vs. NAU @ 7:00 PM ET")
+        assertEquals(null, several?.sides)
+        val barred = com.evcalex.testcard.core.sports.parseEventName("UK| Event 04 : Warrington Wolves vs Castleford Tigers | Rugby League @ 8:00 PM")
+        assertEquals("Castleford Tigers", barred?.sides?.second)
+    }
+
+    @Test fun `one side alone files a replay only under its very name`() {
+        val now = 1_800_000_000_000L
+        val wolves = com.evcalex.testcard.core.sports.Fixture("championship", "Wolves", "Derby", now - 26 * 3_600_000L, id = "1", state = "post")
+        val slot = com.evcalex.testcard.core.sports.SportsEvent("a", "Warrington Wolves v Castleford Tigers", null, "Warrington Wolves" to "Castleford Tigers", now, listOf("c1"))
+        val out = com.evcalex.testcard.core.sports.fileByFixtures(listOf(slot), listOf(wolves)).single()
+        assertEquals(null, out.league)
+        assertEquals(false, out.replay)
+    }
+
+    @Test fun `the best channel to watch on is the sharpest picture, then the viewers country, backups last`() {
+        val names = listOf("US| ESPN SD", "UK| Sky Sports Main Event HD", "US| ESPN FHD", "UK| Sky Sports Main Event FHD BACKUP")
+        assertEquals("US| ESPN FHD", names.maxByOrNull { com.evcalex.testcard.core.sports.watchRank(it, "GB") })
+        assertEquals("UK| Sky Sports Main Event HD", names.filter { "FHD" !in it }.maxByOrNull { com.evcalex.testcard.core.sports.watchRank(it, "GB") })
+    }
+
+    @Test fun `the summary's form, meetings and table are read`() {
+        val json = """{"lastFiveGames":[{"team":{"displayName":"Hull City"},"events":[{"gameResult":"W","atVs":"vs","score":"2-0","opponent":{"abbreviation":"BHA"}}]}],
+          "seasonseries":[{"type":"head-to-head","events":[{"date":"2017-05-21T14:00:00Z","statusType":{"state":"post"},"competitors":[
+            {"homeAway":"home","score":"1","team":{"displayName":"Hull City"}},{"homeAway":"away","score":"7","team":{"displayName":"Tottenham Hotspur"}}]}]}],
+          "standings":{"groups":[{"standings":{"entries":[{"team":"Hull City","logo":null,"stats":[{"name":"rank","displayValue":"11"},{"name":"points","displayValue":"21"},{"name":"gamesPlayed","displayValue":"14"},{"name":"pointDifferential","displayValue":"+5"}]}]}}]}}"""
+        val d = com.evcalex.testcard.core.sports.parseEspnSummary(json)
+        assertEquals("W", d.form.single().games.single().result)
+        assertEquals("7", d.meetings.single().awayScore)
+        assertEquals(11, d.table.single().rank)
+        assertEquals("21", d.table.single().points)
+    }
 }

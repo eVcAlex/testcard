@@ -55,3 +55,29 @@ fun SQLiteConnection.writeSportsPrefs(prefs: SportsPrefs) {
     run("INSERT OR REPLACE INTO schema_meta (key, value) VALUES (?, ?)", SPORTS_PREFS_KEY, lines.joinToString("\n"))
 }
 
+
+private val UHD = Regex("""\b(4K|UHD|2160p?)\b""", RegexOption.IGNORE_CASE)
+private val FHD = Regex("""\b(FHD|1080[pi]?)\b""", RegexOption.IGNORE_CASE)
+private val HD = Regex("""\b(HD|720p?)\b""", RegexOption.IGNORE_CASE)
+private val SD = Regex("""\bSD\b""", RegexOption.IGNORE_CASE)
+private val BACKUP = Regex("""\b(backup|alt|b/u)\b""", RegexOption.IGNORE_CASE)
+
+/** The country a channel's name leads with ("UK| Sky Sports", "US: ESPN", "CA - TSN"), as two letters, or null. */
+fun channelCountry(name: String): String? =
+    Regex("""^\s*\[?([A-Z]{2,3})\]?\s*[|:\-]""").find(name)?.groupValues?.get(1)?.let { if (it == "GB") "UK" else it }
+
+/**
+ * How good a channel is to watch a game on, higher first: its picture (4K, then FHD, HD, nothing said, SD), a channel of the
+ * viewer's own country before others, a backup feed last.
+ */
+fun watchRank(name: String, viewerCountry: String?): Int {
+    val picture = when {
+        UHD.containsMatchIn(name) -> 40
+        FHD.containsMatchIn(name) -> 30
+        HD.containsMatchIn(name) -> 20
+        SD.containsMatchIn(name) -> 0
+        else -> 10
+    }
+    val home = viewerCountry?.let { c -> val mine = if (c == "GB") "UK" else c; if (channelCountry(name) == mine) 5 else 0 } ?: 0
+    return picture + home - (if (BACKUP.containsMatchIn(name)) 25 else 0)
+}
