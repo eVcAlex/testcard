@@ -152,7 +152,7 @@ fun HomeScreen(
     LaunchedEffect(backToTop) {
         if (backToTop == 0 || !moved) return@LaunchedEffect
         moved = false
-        listState.scrollToItem(0)
+        listState.requestScrollToItem(0)
         scrolled = false
         rowOnFocus = -1
         pendingKey = null

@@ -126,7 +126,7 @@ const val PANEL_ROW = 64
 /** A list whose highlighted row (`at`) is kept near the middle, scrolled in whole rows. */
 @Composable
 fun PanelList(count: Int, at: Int, state: LazyListState, row: @Composable (index: Int, lit: Boolean) -> Unit) {
-    LaunchedEffect(at) { state.scrollToItem(Math.max(0, at - 3)) }
+    LaunchedEffect(at) { state.requestScrollToItem(Math.max(0, at - 3)) }
     LazyColumn(Modifier.fillMaxSize(), state) {
         itemsIndexed(List(count) { it }) { index, _ -> row(index, index == at) }
     }

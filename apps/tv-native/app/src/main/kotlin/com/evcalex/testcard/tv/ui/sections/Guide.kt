@@ -23,6 +23,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateMapOf
@@ -308,7 +309,7 @@ fun GuideScreen(ctx: SectionContext) {
         if (ctx.backToTop != seenBack[0]) {
             seenBack[0] = ctx.backToTop
             offsetMin = 0
-            gridState.scrollToItem(0)
+            gridState.requestScrollToItem(0)
             focused = null
         }
     }
@@ -325,7 +326,9 @@ fun GuideScreen(ctx: SectionContext) {
         scope.launch {
             // The separator after "recent" is an item of its own. One item above the current list stays in view, so a list that
             // starts its section still shows the section's heading (the country) over it.
-            railState.scrollToItem(Math.max(0, railItemIndex(lists.orEmpty(), current, collapsed) - 1))
+            railState.requestScrollToItem(Math.max(0, railItemIndex(lists.orEmpty(), current, collapsed) - 1))
+            // The scroll lands in the next frame's layout: wait that one out, then one more for the item to be there.
+            androidx.compose.runtime.withFrameNanos { }
             androidx.compose.runtime.withFrameNanos { }
             runCatching { railRequesters[current]?.requestFocus() }
         }
@@ -338,7 +341,7 @@ fun GuideScreen(ctx: SectionContext) {
             val keep = focused?.channel?.id
             val index = channels.orEmpty().indexOfFirst { it.id == keep }.coerceAtLeast(0)
             offsetMin = 0
-            gridState.scrollToItem(index)
+            gridState.requestScrollToItem(index)
             wantFocus = channels.orEmpty().getOrNull(index)?.let { it.id to nowMs() }
             railOpen = false
         }
@@ -347,7 +350,7 @@ fun GuideScreen(ctx: SectionContext) {
     // The list on screen kept in view in the rail while the remote is in the guide (a list picked from Home, say).
     LaunchedEffect(shownList, lists) {
         val current = shownList ?: return@LaunchedEffect
-        if (!railOpen) railState.scrollToItem(Math.max(0, railItemIndex(lists.orEmpty(), current, collapsed) - 1))
+        if (!railOpen) railState.requestScrollToItem(Math.max(0, railItemIndex(lists.orEmpty(), current, collapsed) - 1))
     }
     // Asked for from a pinned row on Home ("Go to category"): that list opens with its first channel under the remote.
     LaunchedEffect(ctx.goToCategory, lists) {
@@ -469,7 +472,10 @@ fun GuideScreen(ctx: SectionContext) {
                                 24, if (focused) Palette.foreground else Palette.muted, modifier = Modifier.padding(16.dp),
                             )
                         }
-                        else LazyColumn(Modifier.fillMaxSize().focusRestorer(), gridState) {
+                        // A list of its own for each category's channels: rows the last category kept pinned (the focused one, the
+                        // one to come back to) go with it. Carried into a list without them, Compose 1.8 placed one twice and crashed
+                        // ("Place was called on a node which was placed already") while categories were changed quickly.
+                        else key(channelsFor) { LazyColumn(Modifier.fillMaxSize().focusRestorer(), gridState) {
                             itemsIndexed(rows, key = { _, channel -> channel.id }) { index, channel ->
                                 GuideRow(
                                     channel, listings[channel.id], from, to, pxPerMs, now,
@@ -482,7 +488,7 @@ fun GuideScreen(ctx: SectionContext) {
                                     onUpEdge = if (index == 0) ({ ctx.focusNav(); true }) else null,
                                 )
                             }
-                        }
+                        } }
                         if (rows.isNotEmpty() && now in from until to) Box(Modifier.offset(x = (CHANNEL_W + (now - from) * pxPerMs).dp).width(3.dp).fillMaxHeight().background(Palette.live.copy(alpha = 0.8f)))
                     }
                 }
