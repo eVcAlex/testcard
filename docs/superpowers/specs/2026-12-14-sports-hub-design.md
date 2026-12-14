@@ -40,38 +40,43 @@ can spoil). What we don't: box scores, lineups and stats (a lot of screen for a 
 
 ### Sports tab (new top tab, between Live TV and Movies)
 
-Laid out like a football scores app (the viewer's reference: a day strip, "All games" with live and total counts, **Favourite
-competitions** pinned on top, then **every competition A–Z by country**), but on the Live TV pattern the viewer already knows: a rail
-on the left, the games on the right.
+Redesigned 2026-12-14 after the viewer called the rail-and-list version poor: shelves of match cards, laid out like Home, so the
+tab looks like the rest of the app and every game shows its two sides at a glance.
 
-- **Day strip** across the top: Yesterday … Today … six days ahead; Today is picked on opening. Left/Right moves the day.
-- **Sport chips** under it: All, Football, American football, Basketball, Ice hockey, Fighting, Motorsport, Rugby, Cricket, Darts, Golf,
-  Tennis; only sports with games that day show.
-- **Rail** (each line: flag or sport mark, name, country underneath, a red live count, the total):
-  1. **All games** — every game of the day.
-  2. **Live now**.
-  3. **Your teams** — games of followed teams.
-  4. **Favourite competitions** — any competition the viewer stars, in their order (hold OK → Move up/down).
-  5. **Competitions A–Z** — every other competition with games that day, by country then name (England, Scotland, … USA), then
-     "Other events" for games whose competition is unknown.
-- **Games list** (right): the chosen line's games by kick-off. Each row: "LIVE" (red) or the time, the two sides (or the event title),
-  the competition when the line mixes them, and how many channels show it. Scores only with the setting on.
+- **Hero** at the top: the game to watch now: a live game in one of the viewer's competitions, else their next one, else any live
+  game ESPN knows. Competition and venue, both sides with crests, the kick-off or LIVE with the match clock, **Watch** (plays the
+  best channel) and **Match details**.
+- **Shelves**, in order: **Live now** (games ESPN knows first, shows with no sides last), each of the viewer's competitions (marked
+  Pinned, in their order), **Later today**, then every other competition by country and name, then **Other events**.
+- **Match card**: LIVE with the clock, or "Today 20:00", "Sat 20 Dec · TBC", "Replay · Today 17:45"; both sides with their crests
+  (initials until the crest loads, or when ESPN has none); the competition on mixed shelves; how many channels show it. Scores only
+  with scores on.
+- **OK on a card** opens the match page. **Hold OK** adds the card's competition to the viewer's competitions, or takes it out.
 
-Any competition can be a favourite: **hold OK on a rail line → Add to favourites / Remove / Hide competition**. Favourites and hidden
-competitions sync like channel favourites. On first open the favourites are seeded by the viewer's country (UK: Premier League,
-Championship, Scottish Premiership, Champions League; US: NFL, NBA, NHL, MLB, NCAA football), and the viewer changes them from there.
+Any competition can be one of the viewer's. On first open they are seeded by the viewer's country (a UK time zone counts as UK, since
+a Fire TV is often set to US English): UK: Premier League, Championship, Scottish Premiership, UEFA competitions; US: NFL, NBA, NHL,
+MLB, college football. Hidden competitions, reordering and syncing them like channel favourites come later.
 
-Competitions come from a native competitions table in `core/sports/` (key, name, country, sport, name patterns, ESPN slug), wider than
-the Live TV league lists (which stay in step with the TypeScript tables): every ESPN league we fetch plus the English and Scottish
-pyramids and cups, so a game is filed under "Scottish Championship", not just "Football".
+Competitions come from a native competitions table in `core/sports/` (key, name, country, sport, ESPN slug), wider than the Live TV
+league lists: every ESPN league we fetch plus the English and Scottish pyramids and cups.
 
-OK on a game plays the **best channel** (see Matching): HD before SD, an official broadcaster before an event slot, the last one the
-viewer picked for this competition first. **Hold OK** opens the event sheet.
+### Match page
 
-### Event sheet
+Left: competition and venue, both crests and names, "v" (or the score with scores on) and the time or LIVE with the clock. **Watch
+on**: every channel showing the game, by its service name ("ESPN+ 005", "NCAAB 01") with its quality (4K, FHD, HD), OK plays it;
+the first takes focus. **Show scores / Hide scores**.
 
-The event's channels (best first, quality shown), then: **Remind me** (the existing reminders), **Watch in Multi view** (adds to the
-queue), **Follow Arsenal** / **Follow Chelsea** / **Add Premier League to favourites**.
+Right: **Lineups** from ESPN's game summary once announced (about an hour before the start): each side's formation, the starting
+eleven with shirt numbers and positions, the bench. With scores on, **Key moments**: goals and cards with the minute and the team.
+Back returns to the card the viewer came from.
+
+Later: **Remind me**, **Watch in Multi view**, **Follow** a side; a formation drawn on a pitch, the stats ESPN gives (possession, shots), each side's last five games and the table.
+
+### Replays
+
+Many slots show a game again under today's date. A slot is a **replay**, never live and never the hero, when its two sides played each
+other in the three days before (a finished ESPN game), or when a side played in those days and has no game near the slot's time. A
+replay keeps the game's crests and lineups and shows "Replay · Today 17:45". The three days before are fetched from ESPN once.
 
 ### In the player
 

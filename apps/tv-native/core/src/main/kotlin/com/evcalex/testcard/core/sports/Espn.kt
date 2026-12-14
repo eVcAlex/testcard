@@ -27,18 +27,32 @@ val ESPN_LEAGUES: Map<String, String> = linkedMapOf(
 )
 
 /** The games of one ESPN scoreboard answer, filed under [league]; anything it cannot read is skipped. */
-fun parseEspnScoreboard(json: String, league: String?): List<Fixture> {
+fun parseEspnScoreboard(json: String, league: String?, path: String? = null): List<Fixture> {
     val events = runCatching { Json.parseToJsonElement(json).jsonObject["events"]?.jsonArray }.getOrNull() ?: return emptyList()
     return events.mapNotNull { e ->
         runCatching {
             val o = e.jsonObject
             val at = OffsetDateTime.parse(o["date"]!!.jsonPrimitive.content).toInstant().toEpochMilli()
-            val sides = o["competitions"]!!.jsonArray[0].jsonObject["competitors"]!!.jsonArray.map { c ->
-                val team = c.jsonObject["team"] as? JsonObject
-                val athlete = c.jsonObject["athlete"] as? JsonObject
-                (team?.get("shortDisplayName") ?: team?.get("displayName") ?: athlete?.get("displayName"))?.jsonPrimitive?.content ?: ""
+            val competition = o["competitions"]!!.jsonArray[0].jsonObject
+            val competitors = competition["competitors"]!!.jsonArray.map { it.jsonObject }
+            fun name(c: JsonObject): String {
+                val team = c["team"] as? JsonObject
+                val athlete = c["athlete"] as? JsonObject
+                return (team?.get("shortDisplayName") ?: team?.get("displayName") ?: athlete?.get("displayName"))?.jsonPrimitive?.content ?: ""
             }
-            if (sides.size == 2 && sides.all { it.isNotBlank() }) Fixture(league, sides[1], sides[0], at) else null
+            fun logo(c: JsonObject) = ((c["team"] as? JsonObject)?.get("logo") ?: ((c["athlete"] as? JsonObject)?.get("flag") as? JsonObject)?.get("href"))?.jsonPrimitive?.content
+            fun color(c: JsonObject) = (c["team"] as? JsonObject)?.str("color")
+            fun score(c: JsonObject) = c["score"]?.let { runCatching { it.jsonPrimitive.content }.getOrNull() }
+            if (competitors.size != 2) return@runCatching null
+            // Home first, as fixtures are said in Britain ("Arsenal v Chelsea" is at Arsenal).
+            val (home, away) = competitors.firstOrNull { it.str("homeAway") == "home" }?.let { h -> h to competitors.first { it !== h } } ?: (competitors[0] to competitors[1])
+            val status = (o["status"] as? JsonObject)
+            val type = status?.get("type") as? JsonObject
+            if (name(home).isBlank() || name(away).isBlank()) null
+            else Fixture(
+                league, name(home), name(away), at, o.str("id"), path, logo(home), logo(away),
+                ((competition["venue"] as? JsonObject)?.str("fullName")), type?.str("state"), status?.str("displayClock"), score(home), score(away), color(home), color(away),
+            )
         }.getOrNull()
     }
 }
@@ -49,22 +63,100 @@ fun fetchEspnFixtures(http: OkHttpClient, days: List<LocalDate>): List<Fixture> 
     for ((path, league) in ESPN_LEAGUES) for (day in days) {
         val url = "https://site.api.espn.com/apis/site/v2/sports/$path/scoreboard?dates=${day.format(DateTimeFormatter.BASIC_ISO_DATE)}"
         val body = runCatching { http.newCall(Request.Builder().url(url).build()).execute().use { if (it.isSuccessful) it.body?.string() else null } }.getOrNull() ?: continue
-        out += parseEspnScoreboard(body, league)
+        out += parseEspnScoreboard(body, league, path)
     }
     return out
 }
 
 /**
  * Files games the channel names left without a competition under the one a fixture of the same two sides, starting within three hours,
- * belongs to ("Birmingham City v Liverpool" → Championship).
+ * belongs to ("Birmingham City v Liverpool" → Championship). A slot of two sides that played each other, finished, in the three days
+ * before is a replay of that game: it keeps the slot's time, is never live, and has the game's crests and lineups.
  */
 fun fileByFixtures(events: List<SportsEvent>, fixtures: List<Fixture>): List<SportsEvent> = events.map { e ->
     val sides = e.sides
     val at = e.startsAt
-    if (e.league != null || sides == null || at == null) return@map e
-    val match = fixtures.firstOrNull { f ->
-        f.league != null && Math.abs(f.startsAt - at) <= (if (e.timeKnown) 3 else 14) * 3_600_000L &&
-            ((sameSide(sides.first, f.home) && sameSide(sides.second, f.away)) || (sameSide(sides.first, f.away) && sameSide(sides.second, f.home)))
-    } ?: return@map e
-    SportsEvent(e.key, e.title, match.league, sides, if (e.timeKnown) at else match.startsAt, e.channelIds, true)
+    if (sides == null || at == null) return@map e
+    fun same(f: Fixture) = (sameSide(sides.first, f.home) && sameSide(sides.second, f.away)) || (sameSide(sides.first, f.away) && sameSide(sides.second, f.home))
+    val match = fixtures.firstOrNull { f -> Math.abs(f.startsAt - at) <= (if (e.timeKnown) 3 else 14) * 3_600_000L && same(f) }
+    // The feed's names and order (home first) read better than a slot's ("Man Utd @ Arsenal 3pm").
+    if (match != null) return@map SportsEvent(e.key, "${match.home} v ${match.away}", e.league ?: match.league, match.home to match.away, match.startsAt, e.channelIds, true, match)
+    val past = fixtures.filter { f -> f.state == "post" && f.startsAt < at - 3 * 3_600_000L && f.startsAt > at - 3 * 86_400_000L }
+    val played = past.filter { same(it) }.maxByOrNull { it.startsAt }
+    if (played != null) return@map SportsEvent(e.key, "${played.home} v ${played.away}", e.league ?: played.league, played.home to played.away, at, e.channelIds, e.timeKnown, played, replay = true)
+    // An older game shown again: a side that played in the last three days and has no game near the slot's time is not playing now.
+    fun plays(f: Fixture) = listOf(f.home, f.away).any { sameSide(sides.first, it) || sameSide(sides.second, it) }
+    val recent = past.firstOrNull { plays(it) } ?: return@map e
+    if (fixtures.any { f -> Math.abs(f.startsAt - at) <= 12 * 3_600_000L && plays(f) }) return@map e
+    SportsEvent(e.key, e.title, e.league ?: recent.league, sides, at, e.channelIds, e.timeKnown, null, replay = true)
+}
+
+private fun JsonObject.str(key: String): String? = (this[key] as? kotlinx.serialization.json.JsonPrimitive)?.content
+
+/** A player in a lineup: name, shirt number, position ("G", "CD-L") and place in the formation (1 the goalkeeper). */
+class Player(val name: String, val shortName: String, val number: String?, val position: String?, val place: Int?, val subbedIn: Boolean = false)
+
+/** A team's lineup, once announced (about an hour before kick-off). */
+class Lineup(val team: String, val home: Boolean, val formation: String?, val starters: List<Player>, val bench: List<Player>)
+
+/** A moment of the game: "9'", "Penalty - Scored", the line ESPN writes, the team. Says the score, so shown only with scores on. */
+class KeyEvent(val clock: String, val kind: String, val text: String, val team: String?, val scoring: Boolean, val players: List<String> = emptyList())
+
+/** What ESPN's game summary adds to a fixture: the lineups and the key events. */
+class MatchDetails(val lineups: List<Lineup>, val keyEvents: List<KeyEvent>, val venue: String?, val stats: List<Stat> = emptyList())
+
+/** One line of the match stats, home and away as ESPN writes them ("53.9", "13"). */
+class Stat(val label: String, val home: String, val away: String)
+
+/** The stats shown, in order, by ESPN's name. */
+private val STATS = listOf("possessionPct" to "Possession", "totalShots" to "Shots", "shotsOnTarget" to "On target", "wonCorners" to "Corners", "foulsCommitted" to "Fouls", "yellowCards" to "Yellow cards")
+
+/** Reads ESPN's game summary; empty lists where it has none (no lineups yet). */
+fun parseEspnSummary(json: String): MatchDetails {
+    val root = runCatching { Json.parseToJsonElement(json).jsonObject }.getOrNull() ?: return MatchDetails(emptyList(), emptyList(), null)
+    val lineups = (root["rosters"] as? kotlinx.serialization.json.JsonArray).orEmpty().mapNotNull { t ->
+        runCatching {
+            val o = t.jsonObject
+            val players = (o["roster"] as? kotlinx.serialization.json.JsonArray).orEmpty().map { it.jsonObject }.map { p ->
+                val athlete = p["athlete"] as? JsonObject
+                val name = athlete?.str("displayName") ?: ""
+                p to Player(name, athlete?.str("shortName") ?: name, p.str("jersey"), (p["position"] as? JsonObject)?.str("abbreviation"), p.str("formationPlace")?.toIntOrNull(), p.str("subbedIn") == "true")
+            }.filter { it.second.name.isNotBlank() }
+            val formation = (o["formation"] as? kotlinx.serialization.json.JsonPrimitive)?.content ?: (o["formation"] as? JsonObject)?.str("name")
+            Lineup(
+                (o["team"] as? JsonObject)?.str("displayName") ?: "", o.str("homeAway") == "home", formation,
+                players.filter { (p, _) -> p.str("starter") == "true" }.map { it.second }.sortedBy { it.place ?: 99 },
+                players.filter { (p, _) -> p.str("starter") != "true" }.map { it.second },
+            )
+        }.getOrNull()
+    }.filter { it.starters.isNotEmpty() }.sortedBy { if (it.home) 0 else 1 }
+    val events = (root["keyEvents"] as? kotlinx.serialization.json.JsonArray).orEmpty().mapNotNull { k ->
+        runCatching {
+            val o = k.jsonObject
+            KeyEvent(
+                (o["clock"] as? JsonObject)?.str("displayValue") ?: "", (o["type"] as? JsonObject)?.str("text") ?: "", o.str("text") ?: "",
+                (o["team"] as? JsonObject)?.str("displayName"), o.str("scoringPlay") == "true",
+                (o["participants"] as? kotlinx.serialization.json.JsonArray).orEmpty().mapNotNull { ((it as? JsonObject)?.get("athlete") as? JsonObject)?.str("displayName") },
+            )
+        }.getOrNull()
+    }
+    val venue = ((root["gameInfo"] as? JsonObject)?.get("venue") as? JsonObject)?.str("fullName")
+    // Box score: one entry a team, home first as the lineups are.
+    val teams = ((root["boxscore"] as? JsonObject)?.get("teams") as? kotlinx.serialization.json.JsonArray).orEmpty().mapNotNull { it as? JsonObject }
+    val byTeam = teams.map { t -> (t["statistics"] as? kotlinx.serialization.json.JsonArray).orEmpty().mapNotNull { it as? JsonObject }.associate { (it.str("name") ?: "") to (it.str("displayValue") ?: "") } }
+    val homeFirst = if (teams.size == 2 && teams[1].str("homeAway") == "home") byTeam.reversed() else byTeam
+    val stats = if (homeFirst.size != 2) emptyList() else STATS.mapNotNull { (key, label) ->
+        val h = homeFirst[0][key]; val a = homeFirst[1][key]
+        if (h.isNullOrBlank() || a.isNullOrBlank()) null else Stat(label, h, a)
+    }
+    return MatchDetails(lineups, events, venue, stats)
+}
+
+/** A fixture's summary from ESPN, or null when it cannot be had. Blocking: call off the main thread. */
+fun fetchMatchDetails(http: OkHttpClient, fixture: Fixture): MatchDetails? {
+    val path = fixture.path ?: return null
+    val id = fixture.id ?: return null
+    val url = "https://site.api.espn.com/apis/site/v2/sports/$path/summary?event=$id"
+    val body = runCatching { http.newCall(Request.Builder().url(url).build()).execute().use { if (it.isSuccessful) it.body?.string() else null } }.getOrNull() ?: return null
+    return parseEspnSummary(body)
 }

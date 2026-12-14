@@ -195,4 +195,40 @@ class SportsEventsTest {
         assertEquals("championship", com.evcalex.testcard.core.sports.fileByFixtures(events, fixtures)[0].league)
         assertTrue(com.evcalex.testcard.core.sports.parseEspnScoreboard("not json", null).isEmpty())
     }
+
+    @Test fun `reads the lineups and key events of an ESPN summary, home side first`() {
+        val json = """{"rosters":[
+          {"homeAway":"away","team":{"displayName":"Southby"},"formation":"4-4-2","roster":[{"athlete":{"displayName":"Bo Two","shortName":"B. Two"},"jersey":"9","position":{"abbreviation":"F"},"starter":true,"formationPlace":"11"},{"athlete":{"displayName":"Al One"},"jersey":"1","starter":true,"formationPlace":"1"},{"athlete":{"displayName":"Sub Man"},"starter":false}]},
+          {"homeAway":"home","team":{"displayName":"Northby"},"formation":"4-3-3","roster":[{"athlete":{"displayName":"Cy Three"},"starter":true,"formationPlace":"1"}]}],
+          "keyEvents":[{"clock":{"displayValue":"9'"},"type":{"text":"Goal"},"text":"Goal! Northby 1, Southby 0.","team":{"displayName":"Northby"},"scoringPlay":true,"participants":[{"athlete":{"displayName":"Cy Three"}}]}],
+          "boxscore":{"teams":[{"homeAway":"away","statistics":[{"name":"possessionPct","displayValue":"40"}]},{"homeAway":"home","statistics":[{"name":"possessionPct","displayValue":"60"}]}]},
+          "gameInfo":{"venue":{"fullName":"North Park"}}}"""
+        val d = com.evcalex.testcard.core.sports.parseEspnSummary(json)
+        assertEquals(listOf("Northby", "Southby"), d.lineups.map { it.team })
+        assertEquals(listOf("Al One", "Bo Two"), d.lineups[1].starters.map { it.name })
+        assertEquals(listOf("Sub Man"), d.lineups[1].bench.map { it.name })
+        assertEquals("4-4-2", d.lineups[1].formation)
+        assertTrue(d.keyEvents.single().scoring)
+        assertEquals("North Park", d.venue)
+        assertEquals(listOf("Cy Three"), d.keyEvents.single().players)
+        assertEquals("60", d.stats.single().home)
+        assertTrue(com.evcalex.testcard.core.sports.parseEspnSummary("{}").lineups.isEmpty())
+    }
+
+    @Test fun `a slot of a game played on an earlier day is a replay, never live`() {
+        val now = 1_800_000_000_000L
+        val slot = com.evcalex.testcard.core.sports.SportsEvent("k", "Northby v Southby", null, "Northby" to "Southby", now, listOf("c1"))
+        val played = com.evcalex.testcard.core.sports.Fixture("epl", "Northby", "Southby", now - 2 * 86_400_000L, state = "post")
+        val e = com.evcalex.testcard.core.sports.fileByFixtures(listOf(slot), listOf(played)).single()
+        assertTrue(e.replay)
+        assertEquals("epl", e.league)
+        assertEquals(now, e.startsAt)
+        assertTrue(com.evcalex.testcard.core.sports.liveNow(listOf(e), now).isEmpty())
+        // Today's own game is not a replay.
+        val today = com.evcalex.testcard.core.sports.Fixture("epl", "Northby", "Southby", now, state = "pre")
+        assertFalse(com.evcalex.testcard.core.sports.fileByFixtures(listOf(slot), listOf(played, today)).single().replay)
+        // An older meeting: Northby played someone else yesterday and plays no one now.
+        val other = com.evcalex.testcard.core.sports.Fixture("epl", "Westby", "Northby", now - 86_400_000L, state = "post")
+        assertTrue(com.evcalex.testcard.core.sports.fileByFixtures(listOf(slot), listOf(other)).single().replay)
+    }
 }

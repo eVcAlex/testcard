@@ -74,6 +74,8 @@ android {
     if (betaApp) sourceSets.getByName("release").res.srcDir("src/beta/res")
 
     compileOptions {
+        // java.time (the Sports tab's kick-off times and zones) on Android 7, which has it only from Android 8.
+        isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
@@ -110,6 +112,7 @@ tasks.withType<Test>().configureEach {
 }
 
 dependencies {
+    coreLibraryDesugaring(libs.desugar.jdk.libs)
     implementation(project(":core"))
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)

@@ -30,13 +30,26 @@ class SportsEvent(
     val channelIds: List<String>,
     /** False when the channels say only the day: [startsAt] is then midday of that day, and the time is to be confirmed. */
     val timeKnown: Boolean = true,
+    /** The feed's game it is, when one matched: crests, venue, lineups. */
+    val fixture: Fixture? = null,
+    /** A showing again of a game already played, on an earlier day: [startsAt] is then the showing's time, the fixture the game's. */
+    val replay: Boolean = false,
 )
 
 /** One event channel and what its name says. */
 class EventSlot(val channelId: String, val name: EventName)
 
-/** A game from a fixtures feed (ESPN, Phase 2): who plays and when, in epoch ms. */
-class Fixture(val league: String?, val home: String, val away: String, val startsAt: Long)
+/**
+ * A game from a fixtures feed (ESPN): who plays and when, in epoch ms, and what the feed says about it: its id and scoreboard path (for
+ * the lineups), crests, venue, state ("pre", "in", "post"), the match clock and the score (shown only when the viewer asks for scores).
+ */
+class Fixture(
+    val league: String?, val home: String, val away: String, val startsAt: Long,
+    val id: String? = null, val path: String? = null, val homeLogo: String? = null, val awayLogo: String? = null, val venue: String? = null,
+    val state: String? = null, val clock: String? = null, val homeScore: String? = null, val awayScore: String? = null,
+    /** The clubs' colours, "e20520" (no #), for the shirts on the lineup pitch and the hero's wash. */
+    val homeColor: String? = null, val awayColor: String? = null,
+)
 
 /** The zone most providers write event times in (measured: four of five services on the test account). */
 val DEFAULT_EVENT_ZONE: ZoneId = ZoneId.of("America/New_York")
@@ -181,7 +194,7 @@ private fun score(draft: Draft): Int {
 
 /** On now: started (or starting within 10 minutes) and not over. */
 fun liveNow(events: List<SportsEvent>, now: Long): List<SportsEvent> =
-    events.filter { e -> e.timeKnown && e.startsAt != null && e.startsAt - 10 * 60_000L <= now && now < e.startsAt + durationOf(e.league) }
+    events.filter { e -> !e.replay && e.timeKnown && e.startsAt != null && e.startsAt - 10 * 60_000L <= now && now < e.startsAt + durationOf(e.league) }
 
 /** Later today: starts after the next 10 minutes and before the end of the viewer's day (or within 12 hours, late at night). */
 fun laterToday(events: List<SportsEvent>, now: Long, zone: ZoneId = ZoneId.systemDefault()): List<SportsEvent> {
