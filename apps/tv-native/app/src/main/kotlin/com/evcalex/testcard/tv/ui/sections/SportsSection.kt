@@ -252,7 +252,7 @@ internal fun SportsHome(
     }
     val shelves = remember(all, favourites, now, prefs.teams, hero) { shelvesOf(all, favourites, prefs, now, zone, hero) }
     // Below the tabs, not behind them: a list reaching up under the tabs is not found by Down from a tab.
-    LazyColumn(Modifier.fillMaxSize().padding(top = 100.dp), rememberLazyListState(), contentPadding = PaddingValues(top = 4.dp, bottom = 60.dp)) {
+    LazyColumn(Modifier.fillMaxSize().padding(top = 100.dp), rememberLazyListState(), contentPadding = PaddingValues(top = 28.dp, bottom = 60.dp)) {
         if (hero != null) item("hero") {
             val requester = cardFocus.getOrPut("hero") { FocusRequester() }
             Hero(hero, now, zone, showScores, requester, onWatch = { onPlay(hero) }, onDetails = { onOpen(hero, "hero") })
@@ -563,7 +563,7 @@ internal fun MatchPageContent(
     val s = score(e, showScores)
     val lineups = details?.lineups.orEmpty()
     Box(Modifier.fillMaxSize().background(Palette.background).trapFocus()) {
-        Column(Modifier.fillMaxSize().padding(top = 100.dp)) {
+        Column(Modifier.fillMaxSize().padding(top = 124.dp)) {
             // The band: home at the left, away at the right, the score or the time between.
             Box(
                 Modifier.padding(horizontal = 44.dp).fillMaxWidth().height(250.dp).clip(RoundedCornerShape(26.dp))
